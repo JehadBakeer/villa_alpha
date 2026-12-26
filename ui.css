@@ -140,7 +140,9 @@ html[dir="ltr"] .wx-menu { inset-inline-start: calc(var(--edge) + var(--safe-l))
 .wx-bottom::before { content: ''; position: absolute; inset: auto 0 0 0; height: calc(190px + var(--safe-b)); background: linear-gradient(0deg, rgba(20, 16, 12, 0.42), rgba(20, 16, 12, 0)); pointer-events: none; z-index: -1; }
 .wx-caption { display: flex; align-items: center; justify-content: center; gap: 10px; width: min(84%, 520px); min-height: 50px; margin-bottom: 14px; padding: 10px 22px; border-radius: 999px; background: var(--pill); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); text-align: center; font-size: 16px; line-height: 1.45; }
 .wx-caption b { font-weight: 800; color: #9cc2d4; }
-.wx-progress { position: relative; width: min(84%, 520px); height: 3px; margin-bottom: 14px; border-radius: 3px; background: rgba(255, 255, 255, 0.34); overflow: hidden; }
+.wx-progress { display: flex; align-items: center; gap: 4px; width: min(84%, 520px); height: 5px; margin-bottom: 13px; }
+.wx-progress b { position: relative; flex: 1 1 0; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.34); overflow: hidden; transition: height 0.3s ease, flex-grow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.wx-progress b.is-on { height: 5px; flex-grow: 2; }
 .wx-progress i { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; width: 0; background: var(--yellow); border-radius: 3px; }
 .wx-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: min(93%, 460px); height: var(--bar-h); padding: 0 12px; border-radius: 999px; background: var(--bar); -webkit-backdrop-filter: blur(12px) saturate(1.15); backdrop-filter: blur(12px) saturate(1.15); pointer-events: auto; }
 .wx-bar-label { flex: 1; text-align: center; font-size: 17px; font-weight: 400; color: #fff; opacity: 0.95; }
@@ -174,7 +176,8 @@ html[dir="rtl"] .wx-flip svg { transform: scaleX(-1); }
 .wx-plan-head { position: absolute; top: calc(12px + var(--safe-t)); inset-inline: calc(12px + var(--safe-r)) calc(12px + var(--safe-l)); display: flex; justify-content: center; }
 .wx-tabs { pointer-events: auto; display: flex; gap: 4px; width: min(100%, 440px); padding: 5px; border-radius: 999px; background: var(--track); }
 .wx-tabs button { flex: 1; min-height: 46px; border-radius: 999px; color: #fff; font-size: 16px; font-weight: 700; transition: background 0.25s ease, color 0.25s ease; }
-.wx-tabs button[aria-selected="true"] { background: #fff; color: var(--ink-deep); }
+/* the white pill under the chosen floor, sliding to the one tapped (ui.js --at) */
+.wx-tabs button[aria-selected="true"] { color: var(--ink-deep); }
 @media (hover: hover) { .wx-tabs button:hover:not([aria-selected="true"]) { background: rgba(255, 255, 255, 0.08); } }
 .wx-card { position: absolute; border-radius: 28px; box-shadow: 0 0 0 1px rgba(36, 52, 60, 0.06), 0 16px 34px rgba(36, 52, 60, 0.12); pointer-events: none; }
 .wx-hit { position: absolute; pointer-events: auto; touch-action: none; cursor: grab; border-radius: 28px; }
@@ -693,7 +696,7 @@ html.small .wx-bar-room { padding: 0 6px; }
 .wx-images-slide img { --shape: 1.7778; display: block; max-width: 100%; max-height: 100%; width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); object-fit: cover; border-radius: 18px; background: rgba(255, 255, 255, 0.08); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3); }
 .wx-images-thumbs { flex: none; display: flex; gap: 10px; max-width: 100%; margin-inline: auto; padding: 4px var(--edge); overflow-x: auto; scrollbar-width: none; }
 .wx-images-thumbs button { flex: none; width: 92px; height: 54px; border-radius: 12px; overflow: hidden; opacity: 0.6; transition: opacity 0.2s ease, box-shadow 0.2s ease; }
-.wx-images-thumbs button.is-on { opacity: 1; box-shadow: 0 0 0 3px #fff; }
+.wx-images-thumbs button.is-on { opacity: 1; }
 @media (hover: hover) { .wx-images-thumbs button:hover { opacity: 1; } }
 .wx-images-thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .wx.wx-images-open .wx-roomtop, .wx.wx-images-open .wx-progress, .wx.wx-images-open .wx-caption, .wx.wx-images-open .wx-hintline { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -786,3 +789,26 @@ html.small .wx-bar-room .wx-sep { margin-inline: 2px; }
 .wx.wx-looking[data-screen="room"]:not([data-bar="off"]) .wx-bar-room { transform: scale(0.66); }
 .wx.wx-looking[data-screen="room"]:not([data-bar="off"]) :is(.wx-progress, .wx-caption) { transform: translateY(calc(var(--bar-h) * 0.34)); }
 .wx.wx-looking[data-screen="room"]:not([data-bar="off"]) .wx-progress { transform: translateY(calc(var(--bar-h) * 0.34)) scaleX(0.66); }
+
+/* Four small movements (2026-12-26, owner, from a reel he sent: "Add all"). */
+/* the floor buttons' white pill slides */
+.wx-tabs { position: relative; --tab-pad: 5px; --tab-gap: 4px; }
+.wx .wx-plan .wx-tabs { --tab-pad: 3px; --tab-gap: 2px; }
+.wx-tabs::before { content: ''; position: absolute; top: var(--tab-pad); bottom: var(--tab-pad); inset-inline-start: var(--tab-pad); width: calc((100% - 2 * var(--tab-pad) - 2 * var(--tab-gap)) / 3); border-radius: 999px; background: #fff; transform: translateX(calc((100% + var(--tab-gap)) * var(--at, 0) * var(--dir, 1))); }
+.wx-tabs.is-sliding::before { transition: transform 0.5s cubic-bezier(0.3, 1.25, 0.4, 1); }
+.wx-tabs button { position: relative; }
+html[dir="rtl"] .wx { --dir: -1; }
+/* the images' number rolls and the white frame slides along the small pictures */
+.wx-images-count { line-height: 1.5; }
+.wx-roll { display: inline-flex; gap: 0.3em; }
+.wx-roll-n { display: block; height: 1.5em; overflow: hidden; }
+.wx-roll-n i { display: block; font-style: normal; transform: translateY(calc(-1.5em * var(--at, 0))); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.wx-roll-n b { display: block; height: 1.5em; font-weight: inherit; text-align: center; }
+.wx-images-thumbs { position: relative; --tw: 92px; --th: 54px; --tr: 12px; --tp: 4px; }
+.wx-images-thumbs::before { content: ''; position: absolute; z-index: 1; top: var(--tp); inset-inline-start: var(--edge); width: var(--tw); height: var(--th); border-radius: var(--tr); box-shadow: 0 0 0 3px #fff; pointer-events: none; transform: translateX(calc((100% + 10px) * var(--at, 0) * var(--dir, 1))); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (max-height: 500px) { .wx-images-thumbs { --tw: 54px; --th: 32px; --tr: 8px; --tp: 3px; } }
+/* the settings gear turns into a × while they are open */
+.wx-gear svg { position: absolute; inset: 0; margin: auto; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease; }
+.wx-gear svg + svg, .wx-gear[aria-expanded="true"] svg:first-child { opacity: 0; transform: rotate(90deg) scale(0.5); }
+.wx-gear svg + svg { transform: rotate(-90deg) scale(0.5); }
+.wx-gear[aria-expanded="true"] svg + svg { opacity: 1; transform: none; }
