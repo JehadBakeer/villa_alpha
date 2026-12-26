@@ -65,8 +65,20 @@
     orbitAgain: ['إعادة المحاولة', 'Try again'],
     restHintOrbitTouch: ['اسحب لتدوير المنزل، واضغط على دور لتراه، ثم اضغط مرة أخرى لتدخله', 'Drag to turn the house, tap a floor to see it, tap again to go in'],
     freeNote: ['اختر غرفة لتدخلها، أو ابدأ جولة الدور', 'Pick a room to go in, or start the floor tour'],
-    /* One line per loading page picture, in the order of SHOWS */
-    landFacts: [['فيلا وريف A28 في الرياض', 'Wareef A28 villa, Riyadh'], ['٤ غرف نوم، بناء نحو ٣٦٤ م²', '4 bedrooms, about 364 m² built'], ['مجلس بنافذة عالية على المدخل', 'A majlis with a tall window to the entrance'], ['فناء داخلي تطل عليه غرفة الطعام', 'A courtyard, with the dining room looking onto it'], ['مطبخ بجزيرة من الحجر', 'A kitchen with a stone island']],
+    /* Each loading page picture's name and what it shows, in the order of SHOWS (2026-12-26, owner: "a description for each") */
+    landShows: [
+      ['فيلا وريف A28', 'فيلا في الرياض من دورين وملحق على السطح، ٤ غرف نوم وبناء نحو ٣٦٤ م².', 'Wareef A28 villa', 'A villa in Riyadh: two floors and a roof annex, 4 bedrooms and about 364 m² built.'],
+      ['المجلس', 'جلسة للضيوف بجوار نافذة عالية تطل على المدخل.', 'Majlis', 'Seating for guests beside a tall window that looks onto the entrance.'],
+      ['صالة العائلة', 'جلسة واسعة بجوار الدرج، بزجاج يطل على الفناء.', 'Family living', 'A wide sofa beside the stair, with glass onto the courtyard.'],
+      ['غرفة الطعام', 'طاولة لثمانية أشخاص بجوار زجاج عالٍ يطل على الفناء.', 'Dining room', 'A table for eight beside tall glass onto the courtyard.'],
+      ['الفناء', 'فناء مكشوف في وسط المنزل، يُرى عبر الزجاج من غرفة الطعام وصالة العائلة.', 'Courtyard', 'An open court in the middle of the house, seen through glass from the dining and family rooms.'],
+      ['المطبخ', 'جزيرة من الحجر وخزائن من الخشب، بجوار الحديقة الخلفية.', 'Kitchen', 'A stone island and wood cabinets, beside the rear garden.'],
+      ['الحديقة الخلفية', 'حديقة مسوّرة خلف المنزل، بجلسة تحت برجولة.', 'Rear garden', 'A walled garden behind the house, with seating under a pergola.'],
+    ],
+    landCity: ['حي وريف، الرياض', 'Wareef, Riyadh'],
+    landGround: ['الدور الأرضي', 'Ground floor'],
+    landNext: ['الصورة التالية', 'Next picture'],
+    landPrev: ['الصورة السابقة', 'Previous picture'],
     mute: ['بدون صوت', 'Mute'],
     unmute: ['تشغيل الصوت', 'Turn sound on'],
     lang: ['English', 'العربية'],
@@ -195,6 +207,7 @@
     plan: '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="20" height="20" rx="1.6"/><path d="M3 12.5h7.5M10.5 3v6.5M16 12.5h7M16 12.5V23"/></svg>',
     images: '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="20" height="20" rx="3.4"/><circle cx="9.2" cy="9.4" r="2.2"/><path d="m3.6 19.6 5.2-5 3.4 3.2 5.2-5.6 5.2 5.4"/></svg>',
     map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9l4.55-2.27a2 2 0 0 1 1.8 0z"/><path d="M15 5.76v15M9 3.24v15"/></svg>',
+    out: '<svg class="wx-out" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7 6h7v7"/></svg>',
     chevron: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>',
     close: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="m5.5 5.5 9 9m0-9-9 9"/></svg>',
     plus: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>',
@@ -209,15 +222,32 @@
   /* ---------- The pieces ---------- */
   root.innerHTML = `
     <div class="wx-load" data-el="load">
-      <div class="wx-load-shows" data-el="loadShows" aria-hidden="true"></div>
-      <div class="wx-load-brand"><b data-t="brand"></b><span>A28</span></div>
-      <button class="wx-pill wx-load-lang" type="button" data-el="lang0"></button>
-      <div class="wx-load-device" data-el="deviceRow" role="group"></div>
-      <div class="wx-load-device wx-load-quality" data-el="qualityRow" role="group"></div>
-      <div class="wx-load-track"><span class="wx-load-fill" data-el="loadFill"></span></div>
-      <p data-el="loadText" role="status" aria-live="polite"></p>
-      <p class="wx-load-fact" data-el="loadFact"></p>
-      <button class="wx-cta wx-load-play" type="button" data-el="playBtn" data-t="startTour" hidden></button>
+      <div class="wx-land-scene"><div class="wx-load-shows" data-el="loadShows" aria-hidden="true"></div><h1 class="wx-land-word is-on" data-el="loadWord" data-t="brand"></h1><i class="wx-land-front" data-el="loadFront" aria-hidden="true"></i></div>
+      <div class="wx-land-top">
+        <div class="wx-land-pills" data-el="qualityRow" role="group"></div>
+        <div class="wx-land-pills wx-land-device" data-el="deviceRow" role="group"></div>
+        <button class="wx-land-link" type="button" data-el="bookLoad"><span data-t="visitBtn"></span>${ICON.out}</button>
+        <button class="wx-land-link" type="button" data-el="lang0"></button>
+      </div>
+      <div class="wx-land-foot">
+        <div class="wx-land-about" data-el="loadAbout"><b data-el="loadCount"></b><p data-el="loadNote"></p></div>
+        <div class="wx-land-steps">
+          <button type="button" data-el="loadPrev">${ICON.chevron}</button>
+          <span class="wx-land-line" aria-hidden="true"><i data-el="loadLine"></i></span>
+          <button type="button" data-el="loadNext">${ICON.chevron}</button>
+        </div>
+        <div class="wx-land-side">
+          <div class="wx-land-thumbs" data-el="loadThumbs"></div>
+          <div class="wx-land-card">
+            <div><h2 data-el="loadName"></h2><p data-el="loadPlace"></p></div>
+            <div class="wx-land-go">
+              <p data-el="loadText" role="status" aria-live="polite"></p>
+              <div class="wx-load-track"><span class="wx-load-fill" data-el="loadFill"></span></div>
+              <button class="wx-land-start" type="button" data-el="playBtn" hidden><span data-t="startTour"></span>${ICON.out}</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="wx-fader" data-el="fader"></div>
     <button class="wx-pill wx-intro-skip" type="button" data-el="introSkip"></button>
@@ -312,7 +342,7 @@
         <button class="wx-text" type="button" data-el="footAlt" hidden></button>
       </div>
     </section>
-    <div data-el="layer"></div>
+    <div class="wx-layer" data-el="layer"></div>
     <div class="wx-wait" aria-hidden="true"><i></i></div>
     <div class="wx-trouble" data-el="trouble" hidden>
       <p data-t="trouble"></p>
@@ -358,7 +388,7 @@
     if (sheet && sheet.paint) sheet.paint();
     if (detailsOpen) fillDetails();
     paintLoad();
-    paintFact();
+    paintShow();
   };
   $.lang.addEventListener('click', () => switchLanguage());
   $.lang0.addEventListener('click', () => switchLanguage());
@@ -586,39 +616,105 @@
       (window.top || window).location.href = new URL(target, location.href).href;
     });
   })();
-  /* The newest ground floor renders (owner 12-22: "use the best renders that u have"): made from pictures/0-ground/, a wide
-     and an upright copy of each. One at a time, the next fetched only once the last is showing, so they never crowd the
+  /* The look of the reel the owner picked (12-26): the villa's name stands behind the house, small pictures and a white card
+     at the side, arrows and a line at the foot. The house is a flat view cut from the street's 360 (shots/0-ground/outside.jpg);
+     landing/mask/ is its outline, so a second copy of it can stand in front of the name. The rooms are made from
+     pictures/0-ground/ (owner 12-22: "use the best renders that u have"), a wide and an upright copy of each. One at a time, the next fetched only once the last is showing, so they never crowd the
      downloads Start waits for. */
-  const SHOWS = ['house', 'living', 'majlis', 'courtyard', 'kitchen'];
+  const SHOWS = ['house-front', 'majlis', 'living-room', 'dining', 'court', 'kitchen', 'garden'];
+  const SHOW_MS = 6500; /* long enough to read the description */
+  const upright = () => (innerHeight > innerWidth ? '-tall' : '');
   const showEls = SHOWS.map(() => { const el = document.createElement('i'); $.loadShows.append(el); return el; });
+  const showThumbs = SHOWS.map((name, i) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button' });
+    b.addEventListener('click', () => stepShow(i - showWanted));
+    $.loadThumbs.append(b);
+    return b;
+  });
+  const showsIn = [];
   let showAt = 0;
+  let showWanted = 0;
   let showTimer = 0;
   let showsOver = false;
-  const paintFact = () => { $.loadFact.textContent = TEXT.landFacts[showAt][ar() ? 0 : 1]; };
-  const fetchShow = async (i) => {
-    const file = `landing/${SHOWS[i]}${innerHeight > innerWidth ? '-tall' : ''}.webp`;
-    const src = i ? SiteNet.picture(file) : file; /* the first is already asked for (index.html) */
-    const img = new Image();
-    img.src = src;
-    await img.decode();
-    showEls[i].style.backgroundImage = `url("${src}")`;
+  let showsByHand = false; /* the visitor has moved them: they stop turning by themselves */
+  const paintShow = () => {
+    const two = (n) => num(String(n).padStart(2, '0'));
+    const [nameAr, noteAr, nameEn, noteEn] = TEXT.landShows[showAt];
+    $.loadName.textContent = ar() ? nameAr : nameEn;
+    $.loadNote.textContent = ar() ? noteAr : noteEn;
+    $.loadPlace.textContent = t(showAt ? 'landGround' : 'landCity');
+    $.loadCount.textContent = `${two(showAt + 1)} / ${two(SHOWS.length)}`;
+    $.loadLine.style.width = `${((showAt + 1) / SHOWS.length) * 100}%`;
+    /* the picture on screen sits on the card, the next two above it; the rest wait out of sight */
+    showThumbs.forEach((b, k) => {
+      const ahead = (k - showAt + SHOWS.length) % SHOWS.length;
+      b.style.setProperty('--at', ahead === SHOWS.length - 1 ? -1 : Math.min(ahead, 3));
+      b.classList.toggle('is-on', ahead === 0);
+      b.inert = ahead > 2;
+      b.setAttribute('aria-label', TEXT.landShows[k][ar() ? 0 : 2]);
+      b.setAttribute('aria-current', String(ahead === 0));
+    });
+    $.loadPrev.setAttribute('aria-label', t('landPrev'));
+    $.loadNext.setAttribute('aria-label', t('landNext'));
   };
-  const playShows = async () => {
-    for (let i = 0; !showsOver; i = (i + 1) % SHOWS.length) {
-      const held = i || showEls[0].style.backgroundImage ? new Promise((done) => { showTimer = setTimeout(done, 4800); }) : null;
-      const here = await fetchShow(i).then(() => true, () => false);
-      await held;
-      if (showsOver) return;
-      if (here) {
-        showAt = i;
-        showEls.forEach((el, k) => el.classList.toggle('is-on', k === i));
-        paintFact();
-      }
-      if (reduce) return;
+  const fetchShow = (i) => {
+    if (!showsIn[i]) {
+      const file = `landing/${SHOWS[i]}${upright()}.webp`;
+      const src = i ? SiteNet.picture(file) : file; /* the first is already asked for (index.html) */
+      const img = new Image();
+      img.src = src;
+      showsIn[i] = img.decode().then(async () => {
+        showEls[i].style.backgroundImage = `url("${src}")`;
+        if (i) return;
+        /* the house again, cut to its outline, in front of the name; without the outline the name simply stands in front */
+        const mask = Object.assign(new Image(), { src: `landing/mask/${SHOWS[0]}${upright()}.webp` });
+        if (!await mask.decode().then(() => true, () => false)) return;
+        Object.assign($.loadFront.style, { backgroundImage: `url("${src}")`, maskImage: `url("${mask.src}")`, webkitMaskImage: `url("${mask.src}")` });
+        showThumbs.forEach((b, k) => { b.style.backgroundImage = `url("landing/thumb/${SHOWS[k]}.webp")`; });
+      });
+      showsIn[i].catch(() => { showsIn[i] = null; }); /* asked for again the next time round */
     }
+    return showsIn[i];
   };
-  paintFact();
-  playShows();
+  /* The picture and its words change together, once it is in; of several quick presses only the last one shows. */
+  const goShow = async (i) => {
+    showWanted = (i + SHOWS.length) % SHOWS.length;
+    const mine = showWanted;
+    clearTimeout(showTimer);
+    const here = await fetchShow(mine).then(() => true, () => false);
+    if (showsOver || mine !== showWanted) return;
+    if (here) {
+      showAt = mine;
+      showEls.forEach((el, k) => el.classList.toggle('is-on', k === mine));
+      [$.loadWord, $.loadFront].forEach((el) => el.classList.toggle('is-on', mine === 0));
+      paintShow();
+    } else if (showsByHand) showWanted = showAt;
+    clearTimeout(showTimer);
+    if (!reduce && !showsByHand) showTimer = setTimeout(() => goShow(mine + 1), here ? SHOW_MS : 1000);
+    if (here && (showsByHand || !reduce)) fetchShow((mine + 1) % SHOWS.length).catch(() => {});
+  };
+  /* Back and forward by hand (2026-12-26, owner: "an ability to go back and forth"): the buttons, a swipe, the arrow keys. */
+  const stepShow = (by) => {
+    if (showsOver) return;
+    showsByHand = true;
+    $.loadAbout.setAttribute('aria-live', 'polite');
+    goShow(showWanted + by);
+  };
+  $.loadPrev.addEventListener('click', () => stepShow(-1));
+  $.loadNext.addEventListener('click', () => stepShow(1));
+  let swipeFrom = null;
+  $.load.addEventListener('pointerdown', (e) => { swipeFrom = e.isPrimary && e.button === 0 && !e.target.closest('button') ? { x: e.clientX, y: e.clientY } : null; });
+  $.load.addEventListener('pointercancel', () => { swipeFrom = null; });
+  $.load.addEventListener('pointerup', (e) => {
+    if (!swipeFrom || !e.isPrimary) return;
+    const dx = e.clientX - swipeFrom.x;
+    const dy = e.clientY - swipeFrom.y;
+    swipeFrom = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    stepShow((dx > 0) === ar() ? 1 : -1); /* Arabic reads the other way */
+  });
+  paintShow();
+  goShow(0);
   const stopShows = () => { showsOver = true; clearTimeout(showTimer); };
   /* ---------- Loading ---------- */
   const paintLoad = () => {
@@ -2501,7 +2597,7 @@
     });
     mine.leave = leave;
   };
-  [$.bookRest, $.bookPlan, $.bookRoom].forEach((b) => b.addEventListener('click', () => { closeMenu(); closeDetails(false); showVisit(); }));
+  [$.bookLoad, $.bookRest, $.bookPlan, $.bookRoom].forEach((b) => b.addEventListener('click', () => { closeMenu(); closeDetails(false); showVisit(); }));
   const welcomeBack = (last) => {
     openSheet((el) => {
       el.setAttribute('aria-labelledby', 'wx-welcome-title');
@@ -2660,6 +2756,7 @@
     const typing = event.target && event.target.closest && event.target.closest('input, textarea, select');
     if (event.key === 'Escape') { if (back()) event.preventDefault(); return; }
     if (typing || sheet) return;
+    if (screen === 'loading' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) { stepShow((event.key === 'ArrowLeft') === ar() ? 1 : -1); event.preventDefault(); return; }
     if (event.key === ' ' || event.code === 'Space') {
       const onButton = event.target && event.target.closest && event.target.closest('button');
       if (onButton && onButton !== $.midRoom) return;
