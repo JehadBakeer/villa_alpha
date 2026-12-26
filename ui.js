@@ -253,7 +253,7 @@
     <section class="wx-images" data-el="images" role="dialog" aria-labelledby="wx-images-title" hidden>
       <div class="wx-images-head">
         <h2 id="wx-images-title" data-el="imagesTitle"></h2>
-        <span class="wx-images-count" data-el="imagesCount" aria-live="polite"></span>
+        <span class="wx-images-count"><span class="wx-sr" data-el="imagesCount" aria-live="polite"></span><span class="wx-roll" data-el="imagesRoll" aria-hidden="true"></span></span>
         <button class="wx-iconbtn wx-images-close" type="button" data-el="imagesClose">${ICON.close}</button>
       </div>
       <div class="wx-images-track" data-el="imagesTrack"></div>
@@ -261,7 +261,7 @@
     </section>
     <div class="wx-bottom" data-el="bottom">
       <div class="wx-caption" data-el="caption" role="status" aria-live="polite" hidden></div>
-      <div class="wx-progress" data-el="progress" aria-hidden="true"><i data-el="progFill"></i></div>
+      <div class="wx-progress" data-el="progress" aria-hidden="true"></div>
       <div class="wx-bar wx-bar-room" data-el="barRoom">
         <button class="wx-planbtn" type="button" data-el="planBtn">${ICON.plan}<span data-t="plan"></span></button>
         <span class="wx-sep" aria-hidden="true"></span>
@@ -401,7 +401,7 @@
   const SPEEDS = [0.75, 1, 1.25, 1.5];
   const switchRow = (key, label, on) => `<button type="button" class="wx-set-row" role="switch" aria-checked="${on}" data-set="${key}"><span>${label}</span><i class="wx-switch${on ? ' is-on' : ''}"><b></b></i></button>`;
   const paintMoves = () => {
-    [$.setBtn, $.setBtn2].forEach((b) => { b.innerHTML = GEAR; b.title = ar() ? 'الإعدادات' : 'Settings'; b.setAttribute('aria-label', b.title); });
+    [$.setBtn, $.setBtn2].forEach((b) => { if (!b.firstChild) b.innerHTML = GEAR + ICON.close; /* the gear turns into the × while the settings are open (ui.css) */ b.title = ar() ? 'الإعدادات' : 'Settings'; b.setAttribute('aria-label', b.title); });
     if ($.settings.hidden) return;
     const g = G();
     const sp = g ? g.speed : 1;
@@ -1467,10 +1467,11 @@
     paintMid();
   });
 
-  /* Tabs */
+  /* Tabs. The floor just tapped, while its film plays: the white pill goes to it at once. */
+  let switchTo = null;
   const paintTabs = () => {
     const h = H();
-    const level = h && h.planLevel != null ? h.planLevel : (planCtx && planCtx.level != null ? planCtx.level : (pv ? pv.level : 0));
+    const level = switchTo != null ? switchTo : h && h.planLevel != null ? h.planLevel : (planCtx && planCtx.level != null ? planCtx.level : (pv ? pv.level : 0));
     if (!$.tabs.children.length) {
       [0, 1, 2].forEach((lv) => {
         const b = Object.assign(document.createElement('button'), { type: 'button' });
@@ -1486,6 +1487,7 @@
       b.setAttribute('aria-selected', String(lv === level));
       b.tabIndex = lv === level ? 0 : -1;
     });
+    $.tabs.style.setProperty('--at', level);
     $.planLabel.textContent = t('planOf', level);
   };
   $.tabs.addEventListener('keydown', (event) => {
@@ -1509,9 +1511,15 @@
     touchedPlan();
     switching = true;
     focusStop = null;
+    /* the pill slides only for a tap; a floor opened any other way has it in place already */
+    switchTo = level;
+    $.tabs.classList.add('is-sliding');
+    paintTabs();
     await tweenView({ zoom: homeZoom(), panX: 0, panY: 0 }, 250);
     await h.switchFloor(level);
     switching = false;
+    switchTo = null;
+    $.tabs.classList.remove('is-sliding');
     if (pv && pv.level !== h.planLevel) {
       pv.level = h.planLevel;
       const pad = root.classList.contains('wx-cardpad') && !sideLayout ? cardPadFor(cardBox, h.planLevel, pv.rot) : null;
@@ -2202,7 +2210,19 @@
   };
   const paintImageAt = () => {
     const thumbs = [...$.imagesThumbs.children];
-    $.imagesCount.textContent = t('imageAt', imageAt + 1, thumbs.length);
+    const said = t('imageAt', imageAt + 1, thumbs.length);
+    if ($.imagesCount.textContent !== said) $.imagesCount.textContent = said;
+    /* The number shown rolls to the next one: every number in one column, moved by ui.css. */
+    const rest = said.slice(num(imageAt + 1).length);
+    if ($.imagesRoll.dataset.rest !== rest) {
+      $.imagesRoll.dataset.rest = rest;
+      const column = document.createElement('i');
+      column.append(...thumbs.map((b, i) => Object.assign(document.createElement('b'), { textContent: num(i + 1) })));
+      const reel = Object.assign(document.createElement('span'), { className: 'wx-roll-n' });
+      reel.append(column);
+      $.imagesRoll.replaceChildren(reel, Object.assign(document.createElement('span'), { textContent: rest.trim() }));
+    }
+    $.images.style.setProperty('--at', imageAt);
     thumbs.forEach((b, i) => { b.classList.toggle('is-on', i === imageAt); b.setAttribute('aria-current', String(i === imageAt)); });
     const b = thumbs[imageAt];
     const strip = $.imagesThumbs;
@@ -2557,11 +2577,7 @@
     }
     if (mode !== lastMode) { lastMode = mode; if (mode === 'floor') { paintTabs(); renderFoot(); } }
     /* progress */
-    let p = 0;
-    if (screen === 'room') { const g = G(); p = g && g.running ? g.floorProgress() : p; }
-    /* written only when changed (PERFORMANCE PHASE 01: the same values were written every frame) */
-    const width = `${(clamp(p, 0, 1) * 100).toFixed(2)}%`;
-    if (width !== lastProg) { lastProg = width; $.progFill.style.width = width; }
+    if (screen === 'room') paintProgress();
     if (screen === 'plan') paintMarksIfChanged();
     else { if ($.marks.style.display !== 'none') $.marks.style.display = 'none'; if (!$.markLabel.hidden) $.markLabel.hidden = true; }
     if (capTarget && !$.caption.hidden) placeLine();
@@ -2577,7 +2593,29 @@
     const troubleOff = !(busySince && performance.now() - busySince > 25000);
     if ($.trouble.hidden !== troubleOff) { $.trouble.hidden = troubleOff; root.classList.toggle('wx-in-trouble', !troubleOff); }
   };
+  /* The guided tour's line, one piece for each room of the floor: the rooms done are full, the one being shown is wider and
+     fills with the guide's words. Written only when changed (PERFORMANCE PHASE 01). */
   let lastProg = '';
+  let progAt = null;
+  const paintProgress = () => {
+    const g = G();
+    const p = g && g.running ? g.roomProgress() : null;
+    const count = p ? p.count : 0;
+    if ($.progress.children.length !== count) {
+      $.progress.replaceChildren(...Array.from({ length: count }, () => { const piece = document.createElement('b'); piece.append(document.createElement('i')); return piece; }));
+      progAt = null;
+      lastProg = '';
+    }
+    if (!p) return;
+    const pieces = $.progress.children;
+    if (progAt !== p.at) {
+      progAt = p.at;
+      lastProg = '';
+      [...pieces].forEach((piece, i) => { piece.classList.toggle('is-on', i === p.at); piece.firstChild.style.width = i < p.at ? '100%' : '0%'; });
+    }
+    const width = `${(clamp(p.part, 0, 1) * 100).toFixed(1)}%`;
+    if (width !== lastProg && pieces[p.at]) { lastProg = width; pieces[p.at].firstChild.style.width = width; }
+  };
   /* The plan's marks and room names laid out only when something they depend on changes (PERFORMANCE PHASE 01: the
      names' overlap check measured ~10 boxes every frame on a still plan, ~74 layouts a second), and at least every
      half second in case of a change not listed here. */

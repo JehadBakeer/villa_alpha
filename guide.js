@@ -768,12 +768,13 @@
     },
     stop: () => finish(run),
     progress: partProgress,
-    /* Progress through the floor the guide is on: parts done plus the share of this one. */
-    floorProgress() {
-      if (current < 0) return 0;
-      const list = window.SiteGuide.floorParts(levelOfPart(PARTS[current]));
-      const k = list.indexOf(current);
-      return k < 0 ? 0 : (k + partProgress()) / list.length;
+    /* The progress line's pieces: how many rooms the floor's tour has, which one it is in
+       (-1 on the floor's plan) and how far through it. */
+    roomProgress() {
+      if (current < 0) return null;
+      const list = window.SiteGuide.floorParts(levelOfPart(PARTS[current])).filter((i) => PARTS[i].plan === undefined);
+      const at = list.indexOf(current);
+      return { count: list.length, at, part: at < 0 ? 0 : partProgress() };
     },
     welcome: () => sayAlone('01_opening.mp3', OPENING_CUES),
     /* its recording asked for ahead of the film it goes with */
