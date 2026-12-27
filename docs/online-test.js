@@ -34,7 +34,7 @@ const began = Date.now(); const say = (m) => console.error(((Date.now() - began)
     await send('Network.enable'); await send('Runtime.enable'); await send('Page.enable');
     if (dev === 'phone') { await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true, screenWidth: 390, screenHeight: 844 }); await send('Emulation.setTouchEmulationEnabled', { enabled: true }); }
     // the pick, straight from the running site, each time it changes
-    await send('Page.addScriptToEvaluateOnNewDocument', { source: `${process.env.QUALITY ? `localStorage.setItem('site-res','${process.env.QUALITY}');` : ''}window.PICKS=[];addEventListener('DOMContentLoaded',()=>{let was='';setInterval(()=>{if(!window.SiteNet)return;const now=SiteNet.choice+'/'+SiteNet.level;if(now!==was){was=now;PICKS.push({ms:Math.round(performance.now()),choice:SiteNet.choice,level:SiteNet.level,mbps:SiteNet.mbps&&+SiteNet.mbps.toFixed(2)});}},50);});` });
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `${process.env.QUALITY ? `addEventListener('DOMContentLoaded',()=>SiteNet.choose('${process.env.QUALITY}'));` : ''}window.PICKS=[];addEventListener('DOMContentLoaded',()=>{let was='';setInterval(()=>{if(!window.SiteNet)return;const now=SiteNet.choice+'/'+SiteNet.level;if(now!==was){was=now;PICKS.push({ms:Math.round(performance.now()),choice:SiteNet.choice,level:SiteNet.level,mbps:SiteNet.mbps&&+SiteNet.mbps.toFixed(2)});}},50);});` });
     await send('Page.navigate', { url }); say('opened');
     const pick = () => run(`({choice:SiteNet.choice,level:SiteNet.level,mbpsTheSiteMeasured:SiteNet.mbps&&+SiteNet.mbps.toFixed(2)})`);
     out.startButton = await until(`window.SiteTimes&&SiteTimes.view!==null`, 180);
