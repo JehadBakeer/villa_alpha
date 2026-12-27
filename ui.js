@@ -149,6 +149,7 @@
     send: ['إرسال الطلب', 'Send request'],
     cancel: ['إلغاء', 'Cancel'],
     sending: ['جاري الإرسال…', 'Sending…'],
+    sentShort: ['تم الإرسال ✓', 'Sent ✓'],
     sent: ['وصل طلبك. سنتواصل معك لتنسيق الموعد.', 'Your request arrived. We will contact you to arrange a time.'],
     failed: ['تعذر إرسال الطلب حاليا. بياناتك محفوظة هنا، حاول مرة أخرى بعد قليل.', 'We could not send your request just now. Your details are kept here; please try again shortly.'],
     failedContact: ['تعذر إرسال الطلب حاليا. تواصل معنا مباشرة:', 'We could not send your request just now. Reach us directly:'],
@@ -430,9 +431,12 @@
   const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
   const SPEEDS = [0.75, 1, 1.25, 1.5];
   const switchRow = (key, label, on) => `<button type="button" class="wx-set-row" role="switch" aria-checked="${on}" data-set="${key}"><span>${label}</span><i class="wx-switch${on ? ' is-on' : ''}"><b></b></i></button>`;
+  /* The panel grows out of its gear and shrinks back into it (2026-12-27, ui.css), so it is hidden only once it has shrunk. */
+  let setOpen = false;
+  let setHide = 0;
   const paintMoves = () => {
     [$.setBtn, $.setBtn2].forEach((b) => { if (!b.firstChild) b.innerHTML = GEAR + ICON.close; /* the gear turns into the × while the settings are open (ui.css) */ b.title = ar() ? 'الإعدادات' : 'Settings'; b.setAttribute('aria-label', b.title); });
-    if ($.settings.hidden) return;
+    if (!setOpen) return;
     const g = G();
     const sp = g ? g.speed : 1;
     $.settings.innerHTML = `<h3>${ar() ? 'الإعدادات' : 'Settings'}</h3>`
@@ -460,27 +464,52 @@
   /* only the words change, so a finger or the keyboard on the button is not disturbed */
   window.addEventListener('site-quality', () => root.querySelectorAll('[data-quality="auto"]').forEach((b) => { b.textContent = autoLabel(); }));
   let setFrom = null;
-  const closeSettings = () => { if ($.settings.hidden) return; $.settings.hidden = true; [$.setBtn, $.setBtn2].forEach((b) => b.setAttribute('aria-expanded', 'false')); };
+  const closeSettings = () => {
+    if (!setOpen) return;
+    setOpen = false;
+    $.settings.classList.remove('is-open');
+    $.settings.inert = true;
+    setHide = setTimeout(() => { $.settings.hidden = true; }, reduce ? 0 : 230);
+    [$.setBtn, $.setBtn2].forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  };
   const openSettings = (from) => {
-    if (!$.settings.hidden && setFrom === from) { closeSettings(); return; }
+    if (setOpen && setFrom === from) { closeSettings(); return; }
+    clearTimeout(setHide);
     setFrom = from;
+    setOpen = true;
     $.settings.hidden = false;
+    $.settings.inert = false;
     from.setAttribute('aria-expanded', 'true');
     const r = from.getBoundingClientRect();
     const rtl = document.documentElement.dir === 'rtl';
     $.settings.style.top = `${Math.round(r.bottom + 8)}px`;
-    $.settings.style.left = rtl ? `${Math.round(Math.max(8, r.left))}px` : '';
-    $.settings.style.right = rtl ? '' : `${Math.round(Math.max(8, innerWidth - r.right))}px`;
+    const edge = Math.round(Math.max(8, rtl ? r.left : innerWidth - r.right));
+    $.settings.style.left = rtl ? `${edge}px` : '';
+    $.settings.style.right = rtl ? '' : `${edge}px`;
+    const middle = Math.round((rtl ? r.left : innerWidth - r.right) + r.width / 2 - edge);
+    $.settings.style.transformOrigin = `${rtl ? `${middle}px` : `calc(100% - ${middle}px)`} ${Math.round(-8 - r.height / 2)}px`;
     paintMoves();
+    void $.settings.offsetWidth; /* it starts small, at the gear */
+    $.settings.classList.add('is-open');
   };
   $.setBtn.addEventListener('click', (e) => { e.stopPropagation(); openSettings($.setBtn); });
   $.setBtn2.addEventListener('click', (e) => { e.stopPropagation(); openSettings($.setBtn2); });
+  /* turned over in place, not painted anew, so the knob is seen sliding, squashed a little on the way */
+  const flipSwitch = (row, on) => {
+    row.setAttribute('aria-checked', String(on));
+    row.querySelector('.wx-switch').classList.toggle('is-on', on);
+    if (!reduce) row.querySelector('.wx-switch b').animate([{}, { transform: 'scale(1.3, 0.72)', offset: 0.45 }, {}], { duration: 380, easing: 'ease-out' });
+  };
   $.settings.addEventListener('click', (e) => {
     e.stopPropagation();
     const row = e.target.closest('[data-set]');
     const sp = e.target.closest('[data-speed]');
     const g = G();
-    if (row && row.dataset.set === 'pics' && g) g.skipPictures = !g.skipPictures;
+    if (row && row.dataset.set === 'pics' && g) {
+      g.skipPictures = !g.skipPictures;
+      flipSwitch(row, !g.skipPictures);
+      return;
+    }
     if (sp && g) g.speed = Number(sp.dataset.speed);
     const quality = e.target.closest('[data-quality]');
     if (quality) { SiteNet.choose(quality.dataset.quality); paintQuality(); }
@@ -488,8 +517,8 @@
   });
   $.settings.addEventListener('pointerdown', (e) => e.stopPropagation());
   $.settings.addEventListener('wheel', (e) => e.stopPropagation());
-  document.addEventListener('pointerdown', (e) => { if (!$.settings.hidden && !e.target.closest('.wx-gear, .wx-settings')) closeSettings(); }, true);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$.settings.hidden) { closeSettings(); e.stopPropagation(); } }, true);
+  document.addEventListener('pointerdown', (e) => { if (setOpen && !e.target.closest('.wx-gear, .wx-settings')) closeSettings(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && setOpen) { closeSettings(); e.stopPropagation(); } }, true);
   paintMoves();
 
   const canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !touch;
@@ -2362,9 +2391,13 @@
     $.imagesTrack.replaceChildren(...list.map((p, i) => {
       const slide = Object.assign(document.createElement('div'), { className: 'wx-images-slide' });
       const img = Object.assign(document.createElement('img'), { alt: `${t('imagesOf', roomName(key))}, ${t('imageAt', i + 1, list.length)}`, draggable: false });
-      img.addEventListener('load', () => img.style.setProperty('--shape', img.naturalWidth / img.naturalHeight));
+      /* a soft shimmer until the picture is here, then it melts in (2026-12-27, ui.css) */
+      const pic = Object.assign(document.createElement('div'), { className: 'wx-images-pic' });
+      img.addEventListener('load', () => { pic.style.setProperty('--shape', img.naturalWidth / img.naturalHeight); pic.classList.add('is-in'); });
+      img.addEventListener('error', () => pic.classList.add('is-in'));
       SiteNet.show(img, p.file, false);
-      slide.append(img);
+      pic.append(img);
+      slide.append(pic);
       return slide;
     }));
     $.imagesThumbs.replaceChildren(...list.map((p, i) => {
@@ -2403,7 +2436,7 @@
   $.imagesBtn.addEventListener('click', () => (imagesOpen ? closeImages() : openImages()));
   $.imagesClose.addEventListener('click', () => closeImages());
   /* A click beside the image closes them too (2026-12-22, owner); not one between the small pictures, a near miss. */
-  $.images.addEventListener('click', (event) => { if (!event.target.closest('img, button, h2, .wx-images-thumbs')) closeImages(); });
+  $.images.addEventListener('click', (event) => { if (!event.target.closest('.wx-images-pic, button, h2, .wx-images-thumbs')) closeImages(); });
 
   /* ---------- Sheets: the end, the visit request, the welcome back (board 9) ---------- */
   let sheet = null;
@@ -2528,7 +2561,7 @@
           <input name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" class="wx-trap">
           <p id="wx-visit-msg" class="wx-msg${state.status === 'failed' || state.error ? ' is-bad' : ''}" data-x="msg" role="status" aria-live="polite" tabindex="-1">${state.error || (state.status === 'failed' ? (hasContact() ? t('failedContact') : t('failed')) : '')}</p>
           ${state.status === 'failed' ? callLink() : ''}
-          <button class="wx-main" type="submit" data-x="send">${state.status === 'failed' ? t('retry') : t('send')}</button>
+          <button class="wx-main wx-send" type="submit" data-x="send">${state.status === 'failed' ? t('retry') : t('send')}</button>
           ${whatsappButton()}
           <button class="wx-text" type="button" data-x="cancel">${t('cancel')}</button>
         </form>`;
@@ -2587,12 +2620,21 @@
         visitAt = Date.now();
         store.set('wareef-visit-at', visitAt);
         sendBtn.disabled = true;
-        sendBtn.textContent = t('sending');
+        /* the button fills while the request is on its way; only a request that arrived fills it whole (2026-12-27) */
+        const sendLabel = Object.assign(document.createElement('span'), { textContent: t('sending') });
+        sendBtn.replaceChildren(document.createElement('i'), sendLabel);
+        void sendBtn.offsetWidth;
+        sendBtn.classList.add('is-sending');
         msg.textContent = '';
         let ok = false;
         try { ok = await sendVisit(state); } catch (error) { ok = false; }
         state.status = ok ? 'sent' : 'failed';
         if (ok) visitDraft = null;
+        if (sheet === mine && sendBtn.isConnected) {
+          sendBtn.classList.replace('is-sending', ok ? 'is-sent' : 'is-back');
+          if (ok) sendLabel.textContent = t('sentShort');
+          await new Promise((done) => setTimeout(done, reduce ? 0 : ok ? 700 : 250));
+        }
         if (sheet === mine) {
           sheet.paint();
           if (ok) { el.tabIndex = -1; el.style.outline = 'none'; el.focus({ preventScroll: true }); }

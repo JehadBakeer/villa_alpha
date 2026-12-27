@@ -440,12 +440,12 @@ html[dir="rtl"] .wx-details.is-desk { inset: calc(78px + var(--safe-t)) auto cal
 .wx-rest-floors:focus-within { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 
 /* Settings (owner 12-18): gear in the top corner / room row, a small warm sheet with the tour's options. */
-.wx-settings { position: fixed; z-index: 60; width: 270px; padding: 14px; border-radius: 22px; background: var(--warm); color: var(--ink-deep); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28); pointer-events: auto; animation: wx-pop 0.18s ease-out; font-size: 15px; }
+.wx-settings { position: fixed; z-index: 60; width: 270px; padding: 14px; border-radius: 22px; background: var(--warm); color: var(--ink-deep); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28); pointer-events: auto; font-size: 15px; }
 .wx-settings h3 { margin: 2px 4px 10px; font-size: 16px; font-weight: 700; }
 .wx-set-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 6px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; cursor: pointer; text-align: start; }
 .wx-set-row:hover { background: rgba(36, 52, 60, 0.06); }
 .wx-set-row .wx-switch { position: relative; flex: none; display: inline-block; width: 38px; height: 22px; border-radius: 999px; background: rgba(36, 52, 60, 0.22); transition: background 0.2s ease; }
-.wx-set-row .wx-switch b { position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: inset-inline-start 0.2s ease; }
+.wx-set-row .wx-switch b { position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: inset-inline-start 0.38s ease-in-out, background 0.2s ease; }
 .wx-set-row .wx-switch.is-on { background: #24343c; }
 .wx-set-row .wx-switch.is-on b { inset-inline-start: 19px; background: #5e8fa6; }
 .wx-set-speed { padding: 10px 6px 4px; }
@@ -666,7 +666,7 @@ html.small .wx-bar-room { padding: 0 6px; }
 .wx-images-track { flex: 1; min-height: 0; margin: 14px 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; }
 .wx-images-track::-webkit-scrollbar, .wx-images-thumbs::-webkit-scrollbar { display: none; }
 .wx-images-slide { flex: none; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; padding: 0 calc(var(--edge) + var(--safe-r)) 0 calc(var(--edge) + var(--safe-l)); container-type: size; }
-.wx-images-slide img { --shape: 1.7778; display: block; max-width: 100%; max-height: 100%; width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); object-fit: cover; border-radius: 18px; background: rgba(255, 255, 255, 0.08); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3); }
+.wx-images-pic { --shape: 1.7778; position: relative; overflow: hidden; max-width: 100%; max-height: 100%; width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); border-radius: 18px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3); }
 .wx-images-thumbs { flex: none; display: flex; gap: 10px; max-width: 100%; margin-inline: auto; padding: 4px var(--edge); overflow-x: auto; scrollbar-width: none; }
 .wx-images-thumbs button { flex: none; width: 92px; height: 54px; border-radius: 12px; overflow: hidden; opacity: 0.6; transition: opacity 0.2s ease, box-shadow 0.2s ease; }
 .wx-images-thumbs button.is-on { opacity: 1; }
@@ -785,6 +785,27 @@ html[dir="rtl"] .wx { --dir: -1; }
 .wx-gear svg + svg, .wx-gear[aria-expanded="true"] svg:first-child { opacity: 0; transform: rotate(90deg) scale(0.5); }
 .wx-gear svg + svg { transform: rotate(-90deg) scale(0.5); }
 .wx-gear[aria-expanded="true"] svg + svg { opacity: 1; transform: none; }
+
+/* Four more (2026-12-27, owner, after a moving before and after: "Apply all"); the switch's squash is in ui.js flipSwitch. */
+/* the settings grow out of the gear and shrink back into it (ui.js sets the point they grow from) */
+.wx-settings { opacity: 0; transform: scale(0.1); transition: transform 0.22s ease-in, opacity 0.2s ease; }
+.wx-settings.is-open { opacity: 1; transform: none; transition: transform 0.42s cubic-bezier(0.2, 1.15, 0.35, 1), opacity 0.14s ease; }
+/* a room's picture: a warm shimmer until it is here, then it melts in, blurred to sharp */
+.wx-images-pic::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, #6d5a49 30%, #8d7863 50%, #6d5a49 70%) 0 0 / 250% 100%; animation: wx-shimmer 1.3s linear infinite; transition: opacity 0.6s ease; }
+.wx-images-pic img { position: relative; display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; filter: blur(12px); transform: scale(1.05); }
+.wx-images-pic.is-in::before { opacity: 0; animation-play-state: paused; }
+.wx-images-pic.is-in img { opacity: 1; filter: none; transform: none; transition: opacity 0.6s ease, filter 0.7s ease, transform 0.7s ease; }
+.wx-images-thumbs button { background: #6d5a49; }
+@keyframes wx-shimmer { from { background-position: 100% 0; } to { background-position: -25% 0; } }
+@media (prefers-reduced-motion: reduce) { .wx .wx-images-pic::before { animation: none; } }
+/* the visit request's button fills from the side the language starts on */
+.wx-send { position: relative; overflow: hidden; }
+.wx-send i { position: absolute; inset: 0; background: #5e8fa6; transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease; }
+html[dir="rtl"] .wx-send i { transform-origin: right; }
+.wx-send span { position: relative; }
+.wx-sheet .wx-send:is(.is-sending, .is-sent, .is-back):disabled { opacity: 1; }
+.wx-send.is-sending i { transform: scaleX(0.88); transition: transform 1.4s cubic-bezier(0.2, 0.6, 0.4, 1); }
+.wx-send.is-sent i { transform: none; transition-duration: 0.2s; }
 
 /* ---------- Landing page (2026-12-26, owner's two reels): the villa's name behind the house, the words at the foot, small
    pictures over a white card at the side (the first reel's Homevia page), arrows and a line between them (the bike page). */
