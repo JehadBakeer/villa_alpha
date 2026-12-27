@@ -445,8 +445,10 @@
       + `<div class="wx-set-speed wx-set-quality"><span>${ar() ? 'الجودة' : 'Quality'}</span><div>${qualityButtons()}</div></div>`;
   };
   /* The quality (2026-12-24, owner: "add the adaptive quality", "also in the settings"): the same choice on the loading page
-     and in the settings. Auto follows the line (touch.js SiteNet). */
-  const qualityButtons = () => SiteNet.levels.map((v) => `<button type="button" data-quality="${v}" class="${v === SiteNet.choice ? 'is-on' : ''}" aria-pressed="${v === SiteNet.choice}">${v === 'auto' ? (ar() ? 'تلقائي' : 'Auto') : v === 'max' ? (ar() ? 'الأقصى' : 'Max') : ar() ? num(v) : v}</button>`).join('');
+     and in the settings. Auto follows the line (touch.js SiteNet) and says which quality it is on now (2026-12-27, owner:
+     "so that i can know what the automatic is"). */
+  const autoLabel = () => (ar() ? 'تلقائي' : 'Auto') + (SiteNet.choice === 'auto' ? ` (${num(SiteNet.level)})` : '');
+  const qualityButtons = () => SiteNet.levels.map((v) => `<button type="button" data-quality="${v}" class="${v === SiteNet.choice ? 'is-on' : ''}" aria-pressed="${v === SiteNet.choice}">${v === 'auto' ? autoLabel() : v === 'max' ? (ar() ? 'الأقصى' : 'Max') : ar() ? num(v) : v}</button>`).join('');
   const paintQuality = () => {
     $.qualityRow.setAttribute('aria-label', ar() ? 'الجودة' : 'Quality');
     $.qualityRow.innerHTML = qualityButtons();
@@ -459,6 +461,8 @@
     $.qualityRow.querySelector('.is-on').focus({ preventScroll: true });
   });
   paintQuality();
+  /* only the words change, so a finger or the keyboard on the button is not disturbed */
+  window.addEventListener('site-quality', () => root.querySelectorAll('[data-quality="auto"]').forEach((b) => { b.textContent = autoLabel(); }));
   let setFrom = null;
   const closeSettings = () => {
     if (!setOpen) return;
