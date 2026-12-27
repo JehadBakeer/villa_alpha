@@ -1,6 +1,6 @@
 # Quality (Auto / 480 / 720 / 1080 / Max)
 
-The choice is on the loading page and in the settings (ui.js), kept in `localStorage 'site-res'`; `SiteNet` in touch.js decides the level. All copies were made from the full files, nothing was rendered.
+The choice is on the loading page and in the settings (ui.js), and is not kept: every visit and refresh starts on Automatic; `SiteNet` in touch.js decides the level. All copies were made from the full files, nothing was rendered.
 
 | | 480 | 720 | 1080 |
 |---|---|---|---|

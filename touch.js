@@ -31,7 +31,8 @@ window.SiteWait = (() => {
 /* The quality (2026-12-22, owner: "make the downloads adaptive to the connecton speed"; 2026-12-24: "add the adaptive
    quality", automatic with a menu: Auto / 480 / 720 / 1080, on the loading page and in the settings).
    SiteNet.level is '480', '720' or '1080'. On Auto it is judged from the site's own downloads as they come in, and again
-   with each one (STEPS, Mbit/s); a level chosen by hand holds whatever the line does, and is kept for the next visit.
+   with each one (STEPS, Mbit/s); a level chosen by hand holds whatever the line does,
+   until the page is loaded again: every visit and refresh starts on Auto (2026-12-27, owner).
    SiteNet.film(src) gives the copy to fetch now for a film of the site, SiteNet.panos(image) a room picture's copies.
    On Auto what is already here is never fetched twice, except to be made sharper: a room's lighter picture and the house's
    lighter copy are followed by the full ones (walkthrough.js sharpen, app.js sharpenHouse). 'site-quality' tells of a
@@ -44,8 +45,7 @@ window.SiteNet = (() => {
   const seen = [];
   let auto = saver ? '480' : '1080';
   let choice = 'auto';
-  try { choice = localStorage.getItem('site-res') || 'auto'; } catch (error) { /* private window */ }
-  if (![...LEVELS, 'max'].includes(choice)) choice = 'auto';
+  try { localStorage.removeItem('site-res'); } catch (error) { /* private window */ } /* kept by the site until 2026-12-27 */
   const net = { mbps: null, saver };
   const touch = () => !!(window.SiteTouch && SiteTouch.touch);
   Object.defineProperties(net, {
@@ -63,7 +63,6 @@ window.SiteNet = (() => {
   net.choose = (level) => {
     if (level === choice || !net.levels.includes(level)) return;
     choice = level;
-    try { localStorage.setItem('site-res', level); } catch (error) { /* private window */ }
     window.dispatchEvent(new CustomEvent('site-quality', { detail: { level: net.level, by: 'hand' } }));
   };
   /* A film's copies, lightest first; the last is the full one. The upright phone films have copies of their own; the
