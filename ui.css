@@ -845,28 +845,38 @@ html[dir="rtl"] .wx-land-steps button:last-child svg { transform: rotate(90deg);
   html[lang="en"] .wx-land-word { top: 22%; font-size: min(calc(var(--w) * 0.26), 27vw); }
   .wx-load::before { background: linear-gradient(180deg, rgba(20, 17, 14, 0.5) 0%, rgba(20, 17, 14, 0) 22%, rgba(20, 17, 14, 0) 45%, rgba(20, 17, 14, 0.82) 72%, rgba(20, 17, 14, 0.9) 100%); }
 }
-/* Upright phones: one column, the card across the foot, no small pictures. */
-@media (max-width: 699px) and (orientation: portrait) {
-  .wx-load { padding: calc(14px + var(--safe-t)) 18px calc(18px + var(--safe-b)); }
-  .wx-land-top { flex-wrap: wrap; justify-content: space-between; }
+/* Phones, both ways up (2026-12-27, owner: "too crowded"): the picture, its name and description, two bare arrows and Start.
+   The white card opens up into the foot; the quality choice stays in the settings. */
+@media (max-width: 699px) and (orientation: portrait), (max-height: 500px) {
+  .wx-land-top { justify-content: space-between; }
+  .wx-land-pills[data-el="qualityRow"], .wx-land-thumbs, .wx-land-line, .wx-land-about b, .wx-land-card [data-el="loadPlace"], .wx-land-link .wx-out { display: none; }
+  .wx-land-link { font-size: 15px; }
   .wx-land-link[data-el="bookLoad"] { margin: 0; }
-  .wx-land-pills { order: 3; width: 100%; }
-  .wx-land-pills button { flex: 1 1 auto; padding: 0 6px; }
-  .wx-land-foot { grid-template-columns: 1fr; gap: 14px; }
-  .wx-land-about p { max-width: none; min-height: 3.2em; font-size: 17px; }
-  .wx-land-line { flex: 1; }
-  .wx-land-side { width: 100%; }
-  .wx-land-thumbs { display: none; }
+  .wx-land-side, .wx-land-card { display: contents; }
+  .wx-land-foot { grid-template: "name steps" auto "about about" auto "go go" auto / 1fr auto; align-items: center; gap: 0 16px; }
+  .wx-land-card > div:first-child { grid-area: name; }
+  .wx-land-card h2 { font-size: 24px; color: #fff; }
+  .wx-land-about { grid-area: about; }
+  .wx-land-about p { max-width: none; min-height: 3.2em; margin: 2px 0 0; font-size: 15px; color: rgba(255, 255, 255, 0.85); }
+  .wx-land-steps { grid-area: steps; gap: 4px; margin-inline-end: -10px; }
+  .wx-land-steps button { width: 44px; height: 44px; border: 0; }
+  .wx-land-go { grid-area: go; min-height: 52px; margin-top: 16px; }
+  .wx-land-go p { color: #fff; }
+  .wx-land-go .wx-load-track { background: rgba(255, 255, 255, 0.3); }
+  .wx-land-start { min-height: 52px; background: var(--warm); color: var(--ink-deep) !important; }
 }
-/* Phones held sideways */
+@media (max-width: 699px) and (orientation: portrait) {
+  .wx-load { padding: calc(14px + var(--safe-t)) 20px calc(20px + var(--safe-b)); }
+  .wx-load::before { background: linear-gradient(180deg, rgba(20, 17, 14, 0.45) 0%, rgba(20, 17, 14, 0) 16%, rgba(20, 17, 14, 0) 58%, rgba(20, 17, 14, 0.8) 82%, rgba(20, 17, 14, 0.9) 100%); }
+}
+/* Phones held sideways: the same in one row */
 @media (max-height: 500px) {
-  .wx-load { padding-top: calc(12px + var(--safe-t)); padding-bottom: calc(12px + var(--safe-b)); }
-  .wx-land-foot { gap: 20px; }
-  .wx-land-about p { margin-top: 2px; min-height: 0; font-size: 15px; }
-  .wx-land-line { width: 60px; }
-  .wx-land-steps { gap: 10px; }
-  .wx-land-thumbs { display: none; }
-  .wx-land-card { padding: 10px 12px; gap: 6px; }
+  .wx-load { padding-top: calc(12px + var(--safe-t)); padding-bottom: calc(16px + var(--safe-b)); }
+  .wx-land-foot { grid-template: "name steps go" auto "about steps go" auto / 1fr auto 220px; gap: 0 20px; }
+  .wx-land-card h2 { font-size: 20px; }
+  .wx-land-about p { min-height: 0; }
+  .wx-land-steps { margin: 0; }
+  .wx-land-go { margin: 0; }
   .wx-land-word { top: 12%; font-size: calc(var(--w) * 0.15); }
   html[lang="en"] .wx-land-word { top: 17%; font-size: calc(var(--w) * 0.13); }
 }
