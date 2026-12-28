@@ -33,9 +33,9 @@
       [6.96, ['Courtyard']], [7.61, ['Family Living']], [8.4, ['Family Living', 'Kitchen']], [9.05, ['Family Living', 'Kitchen', 'Rear Garden']], [10.35, []],
       [10.6, ['Service Room']], [11.7, ['Service Room', 'Guard Room']], [13.05, []],
     ] }] },
-    { id: 'street', file: '05_street.mp3', stop: 'outside', arrive: [-179.5, 7.92], steps: [
-      { from: 0, to: 5.86, looks: [[0, -179.5, 12, 1.6], [5.2, -115, 1, 1.6]] },
-      { from: 6.18, to: 8.28, looks: [[1.72, 115, 1, 2.2]] },
+    { id: 'street', file: '05_street.mp3', stop: 'outside', arrive: [178, 1], steps: [
+      { from: 0, to: 5.86, looks: [[0, 178, 12, 1.6], [5.2, -115, 1, 1.6]] },
+      { from: 6.18, to: 8.28, looks: [[1.72, 13, -2, 2.2]] },
       { from: 8.56, to: 10.31 },
     ] },
     /* No stop at the entrance (2026-12-23, owner: "remove the entrance node and connect the outside with the majlis"): the
@@ -58,7 +58,7 @@
       { from: 0, to: 7.3, looks: [[3.4, 124.9, -4.4, 1.4]] },
     ] },
     { id: 'garden', file: '11_back_garden.mp3', stop: 'garden', from: 'living', steps: [
-      { from: 0, to: 4.59, looks: [[2.8, 147.9, -16.8, 1.3]] },
+      { from: 0, to: 4.59, looks: [[2.8, -180, -13, 1.3]] },
     ] },
     { id: 'sidepath', file: '12_side_passage.mp3', stop: 'sidepath', from: 'garden', steps: [
       { from: 0, to: 3.82, looks: [[1.0, 0, -3, 1.6]] },

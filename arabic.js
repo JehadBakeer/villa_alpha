@@ -240,7 +240,7 @@
     'An induction hob under a black hood, a built-in oven with a glass front, an undermount sink and a built-in dishwasher.': 'موقد حثّي تحت شفاط أسود، وفرن مدمج بواجهة زجاجية، وحوض تحت السطح، وغسالة أطباق مدمجة.',
     'Fridge': 'الثلاجة',
     'A stainless French-door fridge with a water dispenser.': 'ثلاجة ستانلس ببابين فرنسيين وموزّع ماء.',
-    'Two low two-seat sofas facing each other across a low slatted table, under a pergola.': 'كنبتان منخفضتان بمقعدين متقابلتان حول طاولة منخفضة من الشرائح، تحت برجولة.',
+    'Four armchairs around a low timber table, under a pergola.': 'أربعة مقاعد حول طاولة خشبية منخفضة، تحت برجولة.',
     'Palm': 'نخلة',
     'A small feathery ornamental palm.': 'نخلة زينة صغيرة بسعف ريشي.',
     'Stair': 'الدرج',
