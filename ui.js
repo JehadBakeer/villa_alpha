@@ -179,6 +179,7 @@
   const floorTitle = (level) => (ar() ? FLOORS[level][1] : FLOORS[level][2]);
   const ROOMS = {
     outside: ['أمام الفيلا', 'In front of the villa'],
+    frontcourt: ['المدخل الرئيسي', 'Main entrance'],
     majlis: ['المجلس', 'Majlis'],
     dining: ['غرفة الطعام', 'Dining room'],
     courtyard: ['الفناء الداخلي', 'Inner courtyard'],
@@ -1363,7 +1364,7 @@
   let labelsLevel = -1;
   let labelItems = [];
   let labelsWidth = 0;
-  /* the front court is the 'outside' stop: named and reachable from the ground floor plan (owner 12-17) */
+  /* the front court is the 'frontcourt' stop: named and reachable from the ground floor plan (owner 12-17) */
   const NOT_LABELLED = ['Guard Room', 'Guard Bath'];
   const buildLabels = (level) => {
     labelsLevel = level;
@@ -2082,7 +2083,9 @@
     }
     /* on a walk of the visitor's own: Next ends it at the stop it leads to, as in the guided tour */
     if (by > 0 && w && w.busy && w.finishMove && w.finishMove()) return;
+    /* the entrance has no words of its own: it counts with the street, and Back from it goes to the street */
     const at = g.partOfStop(w && w.room);
+    if (by < 0 && w && w.room === 'frontcourt') { g.start(at); return; }
     const to = clamp((at < 0 ? 0 : at) + by, 0, g.PARTS.length - 1);
     if (by > 0 && at >= g.PARTS.length - 1) { showEnd(); return; }
     g.start(to, { continuing: by === 1 && g.PARTS[to].from === (w && w.room) });

@@ -703,7 +703,10 @@
   const started = new Promise((done) => { if (window.SiteStarted) done(); else window.addEventListener('site-start', done, { once: true }); });
   /* The first floor's film, then the house, then the other films, all from Start on (2026-12-23: nothing of them is
      downloaded for someone who never presses it); they come in while the opening plays. */
-  const firstLooksOf = (level) => { const f = plans && plans.floors.find((item) => item.level === level); return f && window.Walkthrough && Walkthrough.firstLooks ? Walkthrough.firstLooks(f.rooms.map((r) => r.stop).filter(Boolean)) : null; };
+  /* A floor's stops: its rooms', and on the ground floor the street too, which has no room on the plan (2026-12-28: the
+     front court on the plan is now the entrance's own stop). */
+  const stopsOn = (f) => [...(f.level === 0 ? ['outside'] : []), ...f.rooms.map((r) => r.stop).filter(Boolean)];
+  const firstLooksOf = (level) => { const f = plans && plans.floors.find((item) => item.level === level); return f && window.Walkthrough && Walkthrough.firstLooks ? Walkthrough.firstLooks(stopsOn(f)) : null; };
   let floorFetch = null;
   const fetchFloors = () => {
     if (floorFetch) return floorFetch;
@@ -1679,7 +1682,7 @@
   const tourStopOn = (level) => {
     if (!tour) return null;
     const f = plans.floors.find((item) => item.level === level);
-    const onFloor = Object.keys(tour.rooms).filter((key) => f.rooms.some((r) => r.stop === key));
+    const onFloor = Object.keys(tour.rooms).filter((key) => stopsOn(f).includes(key));
     if (!onFloor.length) return null;
     return onFloor.includes(tour.start) ? tour.start : onFloor[0];
   };
@@ -1739,7 +1742,7 @@
      also made ready to show). */
   const planAhead = (f, pointed = null) => {
     if (!tour || !window.Walkthrough || !Walkthrough.preload) return;
-    const stops = f.rooms.map((r) => r.stop).filter((key) => key && tour.rooms[key]);
+    const stops = stopsOn(f).filter((key) => tour.rooms[key]);
     /* The guide's own order (2026-12-24, owner: "after going over the ground floor the outside takes too long to load"):
        the stop he goes to from this plan is fetched at once, the others behind it as he reaches them. They came in the
        plan's order, which has the outside, his first stop, last. */
@@ -2251,7 +2254,7 @@
 
   /* ---------- The walkthrough ---------- */
   const W = window.Walkthrough;
-  const levelOfStop = (key) => { const f = plans.floors.find((item) => item.rooms.some((r) => r.stop === key)); return f ? f.level : null; };
+  const levelOfStop = (key) => { const f = plans.floors.find((item) => stopsOn(item).includes(key)); return f ? f.level : null; };
   async function enterTour(key) { return enterTourAt(key, null); }
   async function enterTourAt(key, end) {
     if (busy) return;
