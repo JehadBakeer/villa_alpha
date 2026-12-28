@@ -3124,6 +3124,6 @@
     await tweenView({ zoom: homeZoom(), panX: 0, panY: 0 }, reduce ? 0 : 1700, (k) => k * k * (3 - 2 * k));
     await planWait(reduce ? 0 : 500);
   };
-  window.SiteUIHooks = { hurry: (on) => { hurryPlan = on; }, beforeEnterFromPlan: (stop) => drawIn(stop), back, guideZoomFrom, guideZoomOut };
+  window.SiteUIHooks = { viewFree: () => screen === 'room' && canPull() && !pinch, hurry: (on) => { hurryPlan = on; }, beforeEnterFromPlan: (stop) => drawIn(stop), back, guideZoomFrom, guideZoomOut };
   paint();
 })();

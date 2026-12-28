@@ -1135,11 +1135,82 @@
     }
   };
 
+  /* ---------- Back to the stop's own view (2026-12-28, owner: "make the camera come back to its preferred angle"). ----------
+     Once the visitor has turned or zoomed the view, or walked in through a doorway still facing their own way, and has then
+     left it alone for HOME_AFTER, it glides back to the view the stop opens on (tour.json yaw, pitch), zoom included. A
+     press, wheel or key stops it at once and the wait starts again. It never moves while the guide is speaking or while
+     something is open over the room (ui.js viewFree). */
+  const HOME_AFTER = 4000;
+  /* the most it turns, in degrees a second, at the middle of the glide */
+  const HOME_PEAK = 60;
+  let homeTimer = 0;
+  let stirredAt = 0;
+  let homing = false;
+  const guideLeads = () => { const g = window.SiteGuide; return !!g && g.running && (!g.paused || g.resuming); };
+  const viewFree = () => !busy && !drag && !!shown && !(window.SiteUIHooks && SiteUIHooks.viewFree && !SiteUIHooks.viewFree());
+  const forgetHome = () => { clearTimeout(homeTimer); homeTimer = 0; };
+  const homeAfter = (ms) => { clearTimeout(homeTimer); homeTimer = setTimeout(homeDue, ms); };
+  const waitForHome = () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    stirredAt = performance.now();
+    if (!homeTimer) homeAfter(HOME_AFTER);
+  };
+  const homeDue = () => {
+    homeTimer = 0;
+    /* the guide has the view again and turns it itself */
+    if (!room || guideLeads()) return;
+    const left = stirredAt + HOME_AFTER - performance.now();
+    if (left > 0) { homeAfter(left); return; }
+    if (!viewFree()) { homeAfter(500); return; }
+    glideHome();
+  };
+  const glideHome = async () => {
+    const stop = tour.rooms[room];
+    const from = { yaw: view.yaw, pitch: view.pitch, zoom };
+    const turn = wrap(stop.yaw - from.yaw);
+    const tilt = stop.pitch - from.pitch;
+    const most = Math.max(Math.abs(turn), Math.abs(tilt), (from.zoom - 1) * 40);
+    if (most < 0.5) return;
+    const time = Math.max(1200, (most * 1.875 * 1000) / HOME_PEAK);
+    /* everything else that takes the view raises zoomRun, which ends the glide */
+    zoomRun += 1;
+    const mine = zoomRun;
+    homing = true;
+    let done = 0;
+    let last = performance.now();
+    while (done < time) {
+      await frame();
+      if (mine !== zoomRun) { homing = false; return; }
+      if (guideLeads()) { homing = false; return; }
+      if (!viewFree()) { homing = false; waitForHome(); return; }
+      const now = performance.now();
+      /* a slow frame, or a page that was hidden, makes the glide longer rather than making it jump */
+      done = Math.min(time, done + Math.min(now - last, 100));
+      last = now;
+      const t = done / time;
+      const k = t * t * t * (t * (t * 6 - 15) + 10);
+      view.yaw = wrap(from.yaw + turn * k);
+      view.pitch = from.pitch + tilt * k;
+      zoom = from.zoom + (1 - from.zoom) * k;
+      draw();
+    }
+    restPitch = stop.pitch;
+    homing = false;
+  };
+  window.addEventListener('walk-drag', waitForHome);
+  ['pointerdown', 'wheel', 'keydown'].forEach((type) => window.addEventListener(type, () => {
+    if (homing) { homing = false; zoomRun += 1; waitForHome(); } else stirredAt = performance.now();
+  }, { capture: true, passive: true }));
+  /* A mouse on its way to a doorway, or a finger still on the glass, is not stillness; a glide under way carries on. */
+  ['pointermove', 'pointerup'].forEach((type) => window.addEventListener(type, () => { stirredAt = performance.now(); }, { capture: true, passive: true }));
+
   /* ---------- Going from stop to stop. ---------- */
   /* `facing` ({ yaw, pitch }): the direction the visitor was looking, kept in the new stop (go, below); without it the stop
      opens on `end`, or on its own view. */
   const arrive = async (key, end, facing = null) => {
     room = key;
+    forgetHome();
+    homing = false;
     if (REAL_CAMERAS[key] && !realReady) checkReal();
     give = 1;
     zoomRun += 1;
@@ -1394,6 +1465,8 @@
     showButtons();
     if (window.dragHint && window.dragHint.hold) window.dragHint.hold(false);
     prepareNext();
+    /* walked in facing the visitor's own way: the stop's view comes after the same wait */
+    if (facing) waitForHome();
     window.dispatchEvent(new CustomEvent('walk-stop', { detail: link.to }));
   };
 
@@ -1440,6 +1513,9 @@
     leave() {
       stage.hidden = true;
       room = null;
+      forgetHome();
+      homing = false;
+      zoomRun += 1;
       ahead.jobs = [];
     },
     /* For app.js (a floor's plan): these stops' picture files fetched into memory, and the ones in `ready` also made ready
