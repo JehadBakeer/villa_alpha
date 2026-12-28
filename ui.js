@@ -68,11 +68,12 @@
     /* Each loading page picture's name and what it shows, in the order of SHOWS (2026-12-26, owner: "a description for each") */
     landShows: [
       ['فيلا وريف A28', 'فيلا في الرياض من دورين وملحق على السطح، ٤ غرف نوم وبناء نحو ٣٦٤ م².', 'Wareef A28 villa', 'A villa in Riyadh: two floors and a roof annex, 4 bedrooms and about 364 m² built.'],
+      ['المدخل الرئيسي', 'باب من الخشب بين إضاءتين هادئتين، وبجواره نافذة المجلس.', 'Main entrance', 'A wooden door between two soft wall lights, with the majlis window beside it.'],
       ['المجلس', 'جلسة للضيوف بجوار نافذة عالية تطل على المدخل.', 'Majlis', 'Seating for guests beside a tall window that looks onto the entrance.'],
       ['صالة العائلة', 'جلسة واسعة بجوار الدرج، بزجاج يطل على الفناء.', 'Family living', 'A wide sofa beside the stair, with glass onto the courtyard.'],
       ['غرفة الطعام', 'طاولة لثمانية أشخاص بجوار زجاج عالٍ يطل على الفناء.', 'Dining room', 'A table for eight beside tall glass onto the courtyard.'],
       ['الفناء', 'فناء مكشوف في وسط المنزل، يُرى عبر الزجاج من غرفة الطعام وصالة العائلة.', 'Courtyard', 'An open court in the middle of the house, seen through glass from the dining and family rooms.'],
-      ['المطبخ', 'جزيرة من الحجر وخزائن من الخشب، بجوار الحديقة الخلفية.', 'Kitchen', 'A stone island and wood cabinets, beside the rear garden.'],
+      ['المطبخ', 'جزيرة واسعة وخزائن فاتحة بلمسات من الخشب، بجوار الحديقة الخلفية.', 'Kitchen', 'A wide island and light cabinets with touches of wood, beside the rear garden.'],
       ['الحديقة الخلفية', 'حديقة مسوّرة خلف المنزل، بجلسة تحت برجولة.', 'Rear garden', 'A walled garden behind the house, with seating under a pergola.'],
     ],
     landCity: ['حي وريف، الرياض', 'Wareef, Riyadh'],
@@ -651,11 +652,13 @@
     });
   })();
   /* The look of the reel the owner picked (12-26): the villa's name stands behind the house, small pictures and a white card
-     at the side, arrows and a line at the foot. The house is a flat view cut from the old street 360 (in git before 2026-12-28);
-     landing/mask/ is its outline, so a second copy of it can stand in front of the name. The rooms are made from
-     pictures/0-ground/ (owner 12-22: "use the best renders that u have"), a wide and an upright copy of each. One at a time, the next fetched only once the last is showing, so they never crowd the
+     at the side, arrows and a line at the foot. Every picture is a flat view
+     cut from the ground floor's photoreal 360s (12-28, owner: "Use any new rendered images"), a wide and an upright copy of
+     each; the house comes from the street 360. landing/mask/ is the outline of all that stands against its sky, so a second
+     copy of it can stand in front of the name: a new house picture needs a new mask of the same size.
+     One at a time, the next fetched only once the last is showing, so they never crowd the
      downloads Start waits for. */
-  const SHOWS = ['house-front', 'majlis', 'living-room', 'dining', 'court', 'kitchen', 'garden'];
+  const SHOWS = ['house-v2', 'entrance', 'majlis-v2', 'living-v2', 'dining-v2', 'courtyard-v2', 'kitchen-v2', 'garden-v2'];
   const SHOW_MS = 6500; /* long enough to read the description */
   const upright = () => (innerHeight > innerWidth ? '-tall' : '');
   const showEls = SHOWS.map(() => { const el = document.createElement('i'); $.loadShows.append(el); return el; });
