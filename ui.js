@@ -650,7 +650,7 @@
     });
   })();
   /* The look of the reel the owner picked (12-26): the villa's name stands behind the house, small pictures and a white card
-     at the side, arrows and a line at the foot. The house is a flat view cut from the street's 360 (shots/0-ground/outside.jpg);
+     at the side, arrows and a line at the foot. The house is a flat view cut from the old street 360 (in git before 2026-12-28);
      landing/mask/ is its outline, so a second copy of it can stand in front of the name. The rooms are made from
      pictures/0-ground/ (owner 12-22: "use the best renders that u have"), a wide and an upright copy of each. One at a time, the next fetched only once the last is showing, so they never crowd the
      downloads Start waits for. */
