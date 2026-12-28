@@ -140,7 +140,7 @@
     'Ground': 'الأرضي', 'First': 'الأول',
 
     /* Rooms and places */
-    'Outside': 'الخارج',
+    'Outside': 'الخارج', 'Main entrance': 'المدخل الرئيسي',
     'Entry': 'المدخل', 'Entry hall': 'بهو المدخل', 'Back entrance': 'المدخل الخلفي',
     'Majlis': 'المجلس', 'Dining': 'غرفة الطعام', 'Dining room': 'غرفة الطعام', 'Courtyard': 'الفناء',
     'Family Living': 'صالة العائلة', 'Kitchen': 'المطبخ', 'Rear Garden': 'الحديقة الخلفية', 'Stair Hall': 'بهو الدرج',

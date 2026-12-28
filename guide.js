@@ -33,15 +33,15 @@
       [6.96, ['Courtyard']], [7.61, ['Family Living']], [8.4, ['Family Living', 'Kitchen']], [9.05, ['Family Living', 'Kitchen', 'Rear Garden']], [10.35, []],
       [10.6, ['Service Room']], [11.7, ['Service Room', 'Guard Room']], [13.05, []],
     ] }] },
-    { id: 'street', file: '05_street.mp3', stop: 'outside', arrive: [178, 1], steps: [
+    { id: 'street', file: '05_street.mp3', stop: 'outside', arrive: [178, 5], steps: [
       { from: 0, to: 5.86, looks: [[0, 178, 12, 1.6], [5.2, -115, 1, 1.6]] },
-      { from: 6.18, to: 8.28, looks: [[1.72, 13, -2, 2.2]] },
+      { from: 6.18, to: 8.28, looks: [[1.72, 115, 1, 2.2]] },
       { from: 8.56, to: 10.31 },
     ] },
     /* No stop at the entrance (2026-12-23, owner: "remove the entrance node and connect the outside with the majlis"): the
-       walk goes from the street straight into the majlis; of the entrance's recording only the guest WC and basins are
+       walk goes from the street through the front court (2026-12-28, its own picture) into the majlis, with no words there; of the entrance's recording only the guest WC and basins are
        still played, in the majlis. */
-    { id: 'majlis', file: '07_majlis.mp3', stop: 'majlis', from: 'outside', steps: [
+    { id: 'majlis', file: '07_majlis.mp3', stop: 'majlis', from: 'outside', via: ['frontcourt', 'majlis'], steps: [
       { from: 0, to: 4.86, looks: [[0, -90, -9, 1.2]] },
       /* "And here are the guest WC and washbasins": the WC, then the basins, as he names them. */
       { file: '06_entrance.mp3', from: 7.04, to: null, pics: [[0.74, 4], [2.09, 5]], afterLooks: true },
@@ -129,7 +129,7 @@
       { from: 6.98, to: null, afterLooks: true, looks: [[0, -40.6, -6.5, 1.6]] },
     ] },
   ];
-  const partAt = (stop) => PARTS.findIndex((p) => p.stop === stop);
+  const partAt = (stop) => PARTS.findIndex((p) => p.stop === (stop === 'frontcourt' ? 'outside' : stop));
 
   /* ---------- The voice ---------- */
   const voices = new Map();
