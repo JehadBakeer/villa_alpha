@@ -664,7 +664,7 @@
      copy of it can stand in front of the name: a new house picture needs a new mask of the same size.
      One at a time, the next fetched only once the last is showing, so they never crowd the
      downloads Start waits for. */
-  const SHOWS = ['house-v2', 'entrance', 'majlis-v2', 'living-v2', 'dining-v2', 'courtyard-v2', 'kitchen-v2', 'garden-v2'];
+  const SHOWS = ['house-v3', 'entrance', 'majlis-v2', 'living-v2', 'dining-v2', 'courtyard-v2', 'kitchen-v2', 'garden-v2'];
   const SHOW_MS = 6500; /* long enough to read the description */
   const upright = () => (innerHeight > innerWidth ? '-tall' : '');
   const showEls = SHOWS.map(() => { const el = document.createElement('i'); $.loadShows.append(el); return el; });
