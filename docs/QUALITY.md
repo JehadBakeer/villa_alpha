@@ -9,6 +9,7 @@ The choice is on the loading page and in the settings (ui.js), and is not kept: 
 | Room view drawn at | 1280 x 720 | 1280 x 720 | 1920 x 1080 |
 | Films, computer | `flights/phone/` | `flights/720/` | `flights/` |
 | Upright phone films of the drop and the ground floor | `flights/phone/480/` | `flights/phone/light/` | `flights/phone/` |
+| Films between rooms | `moves/480/` | `moves/720/` (ground floor), `moves/` (upper floors) | `moves/` (phone as 720) |
 | Turning house: file | `splat/orbit-light.sog` | `splat/orbit-light.sog` | `splat/orbit.sog` |
 | Turning house: pixels at most | 854 x 480 | 1280 x 720 | 1920 x 1080 (phone 3 million) |
 | Phone films held sideways, floor switches on phones | `flights/phone/` | `flights/phone/` | `flights/720/` |
@@ -34,3 +35,4 @@ One size only: the upright phone films of the first floor and the roof (`flights
     python3 docs/make-copies.py pictures/FLOOR/NAME.jpg
     # a film: every frame kept (the site counts them)
     ffmpeg -i flights/NAME.mp4 -an -vf scale=1280:720:flags=lanczos -c:v libx264 -preset slow -crf 25 -g 30 -pix_fmt yuv420p -fps_mode passthrough -movflags +faststart flights/720/NAME.mp4
+    # a film between rooms: moves/720/ the same way (ground floor, -hd, only) and moves/480/ with scale=854:480, -crf 26

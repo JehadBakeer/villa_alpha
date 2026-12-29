@@ -25,6 +25,8 @@
   const frame = window.SiteFrame || (() => new Promise((done) => requestAnimationFrame(done)));
 
   let tour = null;
+  /* The films between rooms switched off in the settings (ui.js): every move is then a fade. Kept for the next visit. */
+  let skipMoves = (() => { try { return localStorage.getItem('wareef-moves') === 'off'; } catch (error) { return false; } })();
   let room = null;
   const view = { yaw: 0, pitch: 0, fov: 56 };
   let busy = false;
@@ -216,6 +218,16 @@
     Object.keys(tour.rooms).forEach((key) => !order.includes(key) && order.push(key));
     return order;
   };
+  /* The way from one stop to another: a link, or a trip through a stop that has one film for the whole way (tour.json
+     trips; the guide's walk from the street to the majlis, past the main entrance). */
+  const wayOf = (from, to) => tour.links.find((l) => l.from === from && l.to === to) || (tour.trips || []).find((l) => l.from === from && l.to === to);
+  /* The copy of a move's film to use: the line's, or on Auto the sharpest one already here. */
+  const filmOf = (clip) => {
+    const copies = SiteNet.copies(clip.file);
+    if (SiteNet.choice === 'auto') for (let i = copies.length - 1; i >= 0; i -= 1) if (fileSizes.has(copies[i])) return copies[i];
+    return SiteNet.film(clip.file);
+  };
+  const filmsOf = (way) => (skipMoves || !way ? [] : (way.clips || []).map(filmOf));
   const windowOf = (from) => {
     const order = guidedOrder();
     const i = Math.max(0, order.indexOf(from));
@@ -226,7 +238,7 @@
       const stop = tour.rooms[key];
       blobs.push(imageNow(key));
       const prev = j ? stops[j - 1] : null;
-      tour.links.forEach((link) => { if (link.to === key && link.from === prev) (link.clips || []).forEach((clip) => clip && clip.file && blobs.push(clip.file)); });
+      if (prev) blobs.push(...filmsOf(wayOf(prev, key)));
       (stop.pictures || []).forEach((p) => p && p.file && stills.push(SiteNet.picture(p.file)));
     });
     return { blobs: [...new Set(blobs.filter(Boolean))], stills: [...new Set(stills)] };
@@ -239,7 +251,7 @@
       keep.add(imageNow(room));
       tour.links.forEach((link) => {
         if (link.from !== room && link.to !== room) return;
-        (link.clips || []).forEach((clip) => clip && clip.file && keep.add(clip.file));
+        filmsOf(link).forEach((file) => keep.add(file));
         const other = link.from === room ? link.to : link.from;
         if (tour.rooms[other]) keep.add(imageNow(other));
       });
@@ -1054,7 +1066,7 @@
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
     /* From memory when its file is already here. */
-    video.src = fileUrls.get(file) || SiteNet.film(file);
+    video.src = fileUrls.get(file) || file;
     clipsBox.append(video);
     videos.set(file, SiteWait.film(video));
     return video;
@@ -1070,7 +1082,9 @@
      kept in memory, then its player made ready on its first frame), then the pictures of the stops they lead to. */
   const prepareNext = () => {
     const out = tour.links.filter((link) => link.from === room && !noButton(link));
-    const wanted = new Set(out.flatMap((link) => link.clips.map((clip) => clip.file)));
+    const guided = guideLeads();
+    const trips = (tour.trips || []).filter((way) => guided && way.from === room);
+    const wanted = new Set([...trips, ...out].flatMap(filmsOf));
     videos.forEach((video, file) => {
       if (!wanted.has(file) && !video.classList.contains('on')) {
         video.removeAttribute('src');
@@ -1094,10 +1108,10 @@
     const here = order.indexOf(room);
     const steps = (key) => (order.indexOf(key) - here + order.length) % order.length;
     const stops = [...new Set(out.map((link) => link.to))].sort((a, b) => steps(a) - steps(b)).map((key, i) => () => (TOUCH || i >= ON_CARD - 1 ? fileOf(imageNow(key), true) : loadPicture(key, true)));
-    /* First this room made sharp, in the line's copy (the visitor is looking at it); then the ways on, light copies first; then this room's full picture, where the line's was a lighter one. */
+    /* First this room made sharp, in the line's copy (the visitor is looking at it); then the ways on, light copies first, then the films to them; then this room's full picture, where the line's was a lighter one. */
     const stop = room;
     const light = [...new Set(out.map((link) => link.to))].map((key) => () => fileOf(lightImage(key), true));
-    planAhead([() => sharpen(stop, imageNow, true), ...films, ...light, ...stops, () => sharpen(stop, imageBest)]);
+    planAhead([() => sharpen(stop, imageNow, true), ...light, ...films, ...stops, () => sharpen(stop, imageBest)]);
   };
   /* Resolves once the video's first frame is on screen. */
   const firstFrame = (video) => new Promise((done) => {
@@ -1336,9 +1350,26 @@
       },
     };
   };
+  /* The film's file in memory, or false if the line is too slow for it: the move is then a fade, never a long wait. The
+     film goes on loading for the next time. */
+  const FILM_WAIT = 2500;
+  const filmHere = async (link) => {
+    if (fromFile) return true;
+    const file = filmOf(clipFor(link, view.yaw));
+    if (fileUrls.has(file)) return true;
+    const here = fileUrlOf(file).then(() => true, () => false);
+    return SiteWait.on(Promise.race([here, new Promise((done) => setTimeout(done, FILM_WAIT, false)), trip.whenCut]));
+  };
+  /* Where a stop's 360 is newer than the film, or taken from another spot, the two melt into each other (2026-12-29;
+     tour.json clip.soft: [leaving, arriving]). Upstairs the film and the pictures are the same, and join with no seam. */
+  const SOFT_IN = 350;
+  const SOFT_OUT = 600;
+  const melt = (video, from, to, ms) => video.animate([{ opacity: from }, { opacity: to }], { duration: ms, easing: 'ease-in-out', fill: 'both' });
   const playMove = async (link, onStart) => {
     const clip = clipFor(link, view.yaw);
-    const video = videoFor(clip.file);
+    const video = videoFor(filmOf(clip));
+    const [softIn, softOut] = clip.soft || [false, false];
+    let melting = null;
     const next = loadPicture(link.to);
     /* The video is wound to its start while the view turns, so it plays the moment the turn ends. */
     if (video.currentTime !== 0) video.currentTime = 0;
@@ -1368,6 +1399,7 @@
       const flat = video.videoWidth / (video.videoHeight || 1) > 1.9;
       flatRun = flat && gl ? flatCrop(video, link, clip) : null;
       video.classList.toggle('flat', flat && !gl);
+      if (softIn && !flat) melting = melt(video, 0, 1, SOFT_IN);
       video.classList.add('on');
       motion = { link, clip, video };
       if (paused) video.pause();
@@ -1383,14 +1415,29 @@
       await frame();
       /* Phones and tablets (2026-12-17, owner: "when it ends the screen shows the old panorama for a moment"): their
          graphics put the new stop's picture on screen a few frames after it is drawn, so the film stays over it longer. */
+      const landing = softOut && !flat && link.end;
+      if (landing) { view.yaw = wrap(clip.endYaw); draw(); }
       if (TOUCH) { await frame(); await frame(); await frame(); }
+      if (landing) {
+        /* The room comes up facing the way the film ends, and turns on to the view it opens on as the film melts away. */
+        if (melting) melting.cancel();
+        melting = melt(video, 1, 0, SOFT_OUT);
+        const turn = Math.abs(wrap(link.end.yaw - clip.endYaw));
+        await orCut(Promise.all([melting.finished, turnTo(link.end.yaw, Math.max(SOFT_OUT / 1000, (turn * 1.875) / PEAK))]));
+      }
       video.classList.remove('on');
+      if (melting) melting.cancel();
       video.style.opacity = '';
       if (flat && !gl) await new Promise((done) => setTimeout(done, FLAT_FADE));
       video.pause();
     } catch (error) {
-      if (error === CUT) { if (flatRun) flatRun.stop(); throw CUT; }
+      if (error === CUT) {
+        if (flatRun) flatRun.stop();
+        if (melting) { const o = getComputedStyle(video).opacity; melting.cancel(); video.style.opacity = o; }
+        throw CUT;
+      }
       console.warn(error);
+      if (melting) melting.cancel();
       motion = null;
       video.style.opacity = '';
       video.classList.remove('on');
@@ -1410,11 +1457,11 @@
     canvas.style.opacity = '1';
     setTimeout(() => { canvas.style.transition = ''; }, 220);
   };
-  /* Every way between rooms is a quick fade, on all floors (2026-12-23, owner: "remove the moves from the site", "make
-     transintioning through the rooms a fade"). The view on screen melts straight into the next stop, facing the same way
-     (go, above) or, in the guided tour, on the view its film used to land on; the old view is held as a copy over the canvas and fades. The films (moves/) are off the site: they
-     are in the owner's backup "with moves" and in git at 88bd854. tour.json still lists them, unread; playMove stays for
-     a film added later (put its folder back and take out the line that empties link.clips below). */
+  /* The films between rooms are back (2026-12-29, owner: "add the moves again"). A way with no film in tour.json is a quick
+     fade: leaving bedrooms 02, 03 and 04 (owner, 2026-12-22), and a trip through several stops with no film of its own. So
+     is every move with the films switched off in the settings, or when a slow line does not bring the film in time. In a
+     fade the view on screen melts straight into the next stop, facing the same way (go, above) or, in the guided tour, on
+     the view its film lands on; the old view is held as a copy over the canvas and fades. */
   /* One way (2026-12-22, owner: "bedrooms that are not the primary have no going back to the hall"): these bedrooms show no
      button back to the upper hall; the way on is Next or the floor plan. The guided tour still finds its way by the link. */
   const ONE_WAY = ['bed02', 'bed03', 'bed04'];
@@ -1453,7 +1500,11 @@
     if (window.dragHint && window.dragHint.hold) window.dragHint.hold(true);
     const link = path[path.length - 1];
     try {
-      if (path.length === 1 && link.clips.length) await playMove(link, onStart);
+      const whole = path.length === 1 ? link : wayOf(path[0].from, link.to);
+      const way = whole && whole.clips.length && !skipMoves ? { ...whole, end: link.end } : null;
+      const here = way && (await filmHere(way));
+      if (trip.cut) throw CUT;
+      if (here) await playMove(way, onStart);
       else await fadeTo(link, asked, facing, onStart);
     } catch (error) {
       if (error !== CUT) console.warn(error);
@@ -1488,11 +1539,6 @@
       /* tour.js carries the same data for a page opened straight from the folder; served, tour.json is read fresh. */
       tour = fromFile && window.TOUR_DATA ? window.TOUR_DATA : await fetch('tour.json', { cache: 'no-cache' }).then((response) => response.json()).catch(() => window.TOUR_DATA);
       if (!tour) throw new Error('tour.json and tour.js are both missing');
-      /* And the moves between stops: 854 x 480 copies in moves/phone/ (24 MB instead of 71 MB, 2026-12-15, owner: a phone
-         on a bad connection). */
-      /* Every move fades: no film is listed, so none is fetched. */
-      tour.links.forEach((link) => { link.clips = []; });
-      if (PHONE) tour.links.forEach((link) => (link.clips || []).forEach((clip) => { if (/^moves\/(?!phone\/).+\.mp4$/.test(clip.file)) clip.file = clip.file.replace('moves/', 'moves/phone/'); }));
       loading.classList.add('off');
       return tour;
     })(),
@@ -1584,6 +1630,12 @@
     set paused(value) {
       paused = !!value;
       if (motion && motion.video) { if (paused) motion.video.pause(); else motion.video.play().catch(() => {}); }
+    },
+    get skipMoves() { return skipMoves; },
+    set skipMoves(value) {
+      skipMoves = !!value;
+      try { localStorage.setItem('wareef-moves', skipMoves ? 'off' : 'on'); } catch (error) { /* private window */ }
+      if (room && !busy) prepareNext();
     },
     /* The pull to leave the room (ui.js), 0..1: two fingers no longer turn the view, and the room draws back a little, never
        past the edge of a part-circle picture. */
