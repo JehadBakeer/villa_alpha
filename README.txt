@@ -311,8 +311,9 @@ smoothness\: "before orbit keyframes", "before room card pop", "before freeze fi
   Moves       2026-12-19 owner: the photoreal clips are removed again ("remove the photo real transitions keep the panoramas");
               the six moves are the earlier filmed ones. walkthrough.js still knows how to play a flat 2:1 photoreal clip
               (flatCrop, tour.json clip crop/pano) if one is added later.
-  (2026-12-23: the films between rooms are gone, every move is a fade; moves/ is only in git, up to 88bd854.)
-  Folders     shots/, shots/phone/, moves/, moves/phone/, pictures/ and photos/ each hold 0-ground, 1-first, 2-roof
+  (2026-12-23: the films between rooms were taken out; 2026-12-29: they are back, moves/. tour.json clips: startYaw and
+              endYaw are the film's own first and last views, soft [leaving, arriving] melts it into a 360 that differs from it.)
+  Folders     shots/, shots/phone/, moves/, moves/480/, moves/720/, pictures/ and photos/ each hold 0-ground, 1-first, 2-roof
               (a move goes in the floor it leaves from).
   Removed     unused: 7 moves with no way any more (hall->courtyard, hall->living, living->courtyard, majlis->courtyard,
               majlis->living, majlis->outside x2) and their phone copies, ui/facade.jpg, ui/opening-first.jpg, the old

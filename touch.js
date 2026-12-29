@@ -75,6 +75,12 @@ window.SiteNet = (() => {
     /* a phone's wide films (held sideways, and the floor switches): the 720 copy is their full one */
     const small = /^flights\/phone\/((?!.*-tall\.)[^/]+\.mp4)$/.exec(src || '');
     if (small) return [src, src, `flights/720/${small[1]}`];
+    /* the films between rooms: the ground floor's (-hd) are 1080, the others 720; a phone stops at 720 */
+    const move = /^moves\/(\d-[^/]+\/[^/]+\.mp4)$/.exec(src || '');
+    if (move) {
+      const mid = /-hd\.mp4$/.test(src) ? `moves/720/${move[1]}` : src;
+      return [`moves/480/${move[1]}`, mid, window.SiteTouch && SiteTouch.small ? mid : src];
+    }
     return [src, src, src];
   };
   net.film = (src) => net.copies(src)[LEVELS.indexOf(net.level)];
