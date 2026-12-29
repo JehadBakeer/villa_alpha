@@ -33,8 +33,8 @@
       [6.96, ['Courtyard']], [7.61, ['Family Living']], [8.4, ['Family Living', 'Kitchen']], [9.05, ['Family Living', 'Kitchen', 'Rear Garden']], [10.35, []],
       [10.6, ['Service Room']], [11.7, ['Service Room', 'Guard Room']], [13.05, []],
     ] }] },
-    { id: 'street', file: '05_street.mp3', stop: 'outside', arrive: [178, 5], steps: [
-      { from: 0, to: 5.86, looks: [[0, 178, 12, 1.6], [5.2, -115, 1, 1.6]] },
+    { id: 'street', file: '05_street.mp3', stop: 'outside', arrive: [176, 5], steps: [
+      { from: 0, to: 5.86, looks: [[0, 176, 12, 1.6], [5.2, -115, 1, 1.6]] },
       { from: 6.18, to: 8.28, looks: [[1.72, 115, 1, 2.2]] },
       { from: 8.56, to: 10.31 },
     ] },
