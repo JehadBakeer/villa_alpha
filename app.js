@@ -1646,14 +1646,14 @@
       if (mode !== 'floor' || !livePlan || busy || !planView || houseMove) return;
       const from = { ...planTurn };
       const home = homeTurn(cardFit(planView));
-      const to = tools.closeTo(from.angle, home.angle);
+      const to = tools.closeTo(home.angle, from.angle); // the short way round
       if (Math.abs(to - from.angle) + Math.abs(home.elev - from.elev) < 0.1) return;
       await moveHouse(ms, (t) => { if (mode !== 'floor' || !livePlan || busy) return; const u = easeSine(t); planTurn.angle = between(from.angle, to, u); planTurn.elev = between(from.elev, home.elev, u); drawPlan(); });
     },
     get planTurned() { return livePlan ? [planTurn.angle, planTurn.elev] : null; },
     /* Where a place of the plan would be on the stage in a card's view, and how much of the stage the whole floor takes. */
     livePlanPoint: (v, p) => house.project([inModel(p)], liveViewOf(v))[0],
-    livePlanSize: (v) => house.planSize(liveViewOf(v, true)),
+    livePlanSize: (v, turned = false) => house.planSize(liveViewOf(v, !turned)), // at its own angle, or as turned now
     /* Pinch to leave (2026-12-17, owner: "give an indication that if i keep pinching it will leave the house"): k 0..1 shows
        the way out's first moments, following the fingers; let go there, exitFloor carries on from them. */
     peekOut(k) {

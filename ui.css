@@ -189,7 +189,7 @@ html[dir="rtl"] .wx-flip svg { transform: scaleX(-1); }
 .wx-plan-note { margin: 0; font-size: 16px; font-weight: 700; color: #24343c; text-align: center; min-height: 22px; }
 .wx-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .wx-label { position: absolute; left: 0; top: 0; max-width: 170px; padding: 2px 6px; border-radius: 8px; font-size: 11px; font-weight: 700; line-height: 1.25; color: #4a565c; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(255, 255, 255, 0.55); }
-.wx-label.is-go { pointer-events: auto; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: var(--ink-deep); background: rgba(255, 255, 255, 0.92); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14); }
+.wx-label.is-go { pointer-events: auto; touch-action: none !important; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: var(--ink-deep); background: rgba(255, 255, 255, 0.92); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14); }
 @media (hover: hover) { .wx-label.is-go:hover { background: var(--yellow); } }
 .wx-main { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; width: min(78%, 360px); min-height: 58px; padding: 0 26px; border-radius: 999px; background: var(--ink); color: #fff !important; font-size: 17px; font-weight: 800 !important; box-shadow: 0 10px 24px rgba(28, 42, 49, 0.25); }
 @media (hover: hover) { .wx-main:hover { background: var(--ink-deep); } }

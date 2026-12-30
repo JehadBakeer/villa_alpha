@@ -1249,11 +1249,13 @@
     return [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c];
   };
   const ZOOM_MAX = 3.2;
-  const clampPan = (v) => {
+  /* The live plan can be moved a little even when all of it shows (two fingers always move it); slack: that much of the card. */
+  const clampPan = (v, slack = 0.25) => {
     v.zoom = clamp(v.zoom, 1, ZOOM_MAX);
-    const at = placeOf(v);
-    const mx = at.ew > v.box.w ? (at.ew - v.box.w) / 2 + 18 : 0;
-    const my = at.eh > v.box.h ? (at.eh - v.box.h) / 2 + 18 : 0;
+    const live = isLive(v.level);
+    const at = live ? H().livePlanSize(v, true) : placeOf(v);
+    const mx = Math.max(live ? v.box.w * slack : 0, at.ew > v.box.w ? (at.ew - v.box.w) / 2 + 18 : 0);
+    const my = Math.max(live ? v.box.h * slack : 0, at.eh > v.box.h ? (at.eh - v.box.h) / 2 + 18 : 0);
     v.panX = clamp(v.panX, -mx, mx);
     v.panY = clamp(v.panY, -my, my);
   };
@@ -1276,7 +1278,7 @@
     const [mx, my] = fitMid(v);
     probe.panX = mx - x;
     probe.panY = my - y;
-    clampPan(probe);
+    clampPan(probe, 0);
     return probe;
   };
   let tweenId = 0;
@@ -1719,72 +1721,170 @@
     renderFoot();
   });
 
-  /* Gestures on the card: drag pans, pinch and wheel zoom, all within the floor (board 4); the first stops the tour. */
+  /* Gestures on the card (2026-12-30, owner: "sometimes swiping turns the model, other times moves it"): the same at every
+     zoom. One finger (or the mouse) turns and tilts the live plan; two fingers (or the right mouse button) move it, and a
+     pinch zooms; a tap picks a room. The old plan pictures cannot turn: there one finger moves too. The first gesture
+     stops the tour. A gesture may begin on a room's name as well: the names cover much of the plan on a phone. */
   const pointers = new Map();
   let gesture = null;
+  let dragged = false; // the press now on, or just ended, was a drag: a room's name under it is not pressed
   const stagePoint = (event) => { const st = stageRect(); return [event.clientX - st.left, event.clientY - st.top]; };
-  $.hit.addEventListener('pointerdown', (event) => {
-    if (!pv || screen !== 'plan') return;
-    $.hit.setPointerCapture(event.pointerId);
-    pointers.set(event.pointerId, stagePoint(event));
-    tweenId += 1;
-    gesture = { moved: false, start: stagePoint(event), pan: [pv.panX, pv.panY], pinch: null };
-    if (pointers.size === 2) {
-      const [a, b] = [...pointers.values()];
-      gesture.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), zoom: pv.zoom, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], pan: [pv.panX, pv.panY] };
+  const gapOf = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const midOf = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const twoBegin = () => {
+    const ids = [...pointers.keys()].slice(0, 2);
+    const [a, b] = ids.map((id) => pointers.get(id));
+    /* zoomed in, two fingers move and zoom at once; at its normal size the plan waits to see which it is (twoKind) */
+    return { ids, a, b, d: Math.max(10, gapOf(a, b)), mid: midOf(a, b), zoom: pv.zoom, pan: [pv.panX, pv.panY], kind: pv.zoom > 1.01 ? 'both' : null };
+  };
+  /* At normal size fingers drawn together pull the way out of the house, so a move must not be taken for that: both
+     fingers going the same way is a move, and anything else a pinch. */
+  const twoKind = (p, a, b) => {
+    const va = [a[0] - p.a[0], a[1] - p.a[1]];
+    const vb = [b[0] - p.b[0], b[1] - p.b[1]];
+    const la = Math.hypot(...va);
+    const lb = Math.hypot(...vb);
+    if (Math.max(la, lb) < 6) return null;
+    if (Math.min(la, lb) < 4 && Math.max(la, lb) < 24) return null; // one finger is still: is the other only first?
+    const closing = Math.abs(gapOf(a, b) - p.d);
+    const travel = gapOf(midOf(a, b), p.mid);
+    return va[0] * vb[0] + va[1] * vb[1] >= 0 && travel >= closing ? 'move' : 'pinch';
+  };
+  const dragOn = () => {
+    gesture.moved = true;
+    dragged = true;
+    $.hit.classList.add('is-dragging');
+    pointers.forEach((at, id) => { try { $.hit.setPointerCapture(id); } catch (error) { /* already up */ } });
+  };
+  /* Once a frame, when both fingers' places are known: they are told one at a time. */
+  const twoMove = () => {
+    if (!gesture || !gesture.pinch || !pv) return;
+    cancelAnimationFrame(gesture.frame);
+    gesture.frame = 0;
+    const p = gesture.pinch;
+    const [a, b] = p.ids.map((id) => pointers.get(id));
+    if (!a || !b) return;
+    if (!p.kind) p.kind = twoKind(p, a, b);
+    if (!p.kind) return;
+    if (!gesture.moved) dragOn();
+    const d = gapOf(a, b);
+    const mid = midOf(a, b);
+    if (p.kind === 'move') {
+      if (p.d - d > 60 && p.d - d > 2 * gapOf(mid, p.mid)) { p.kind = 'pinch'; p.d = d; } // it became a pinch after all
+      else if (d > p.d * 1.15) { p.kind = 'both'; p.d *= 1.15; }
     }
-  });
-  $.hit.addEventListener('pointermove', (event) => {
-    if (!gesture || !pointers.has(event.pointerId) || !pv) return;
-    pointers.set(event.pointerId, stagePoint(event));
-    if (pointers.size >= 2 && gesture.pinch) {
-      const [a, b] = [...pointers.values()];
-      const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      if (gesture.pinch.zoom <= 1.01 && (d < gesture.pinch.d || pull > 0) && d / Math.max(10, gesture.pinch.d) < 1.02) {
-        gesture.moved = true;
-        gesture.pulling = true;
-        pullSet((gesture.pinch.d - d) * 0.9);
+    if (p.kind === 'pinch') {
+      if (d < p.d * 1.02) {
+        if (d < p.d || pull > 0) { gesture.pulling = true; pullSet((p.d - d) * 0.9); }
         return;
       }
-      pv.zoom = gesture.pinch.zoom;
-      pv.panX = gesture.pinch.pan[0] + (mid[0] - gesture.pinch.mid[0]);
-      pv.panY = gesture.pinch.pan[1] + (mid[1] - gesture.pinch.mid[1]);
-      zoomAt(pv, d / Math.max(10, gesture.pinch.d), mid[0], mid[1]);
-      gesture.moved = true;
-      touchedPlan();
-      applyPlan();
+      if (gesture.pulling) { gesture.pulling = false; pullSet(0); }
+      p.kind = 'both';
+    }
+    pv.zoom = p.zoom;
+    pv.panX = p.pan[0] + (mid[0] - p.mid[0]);
+    pv.panY = p.pan[1] + (mid[1] - p.mid[1]);
+    zoomAt(pv, p.kind === 'move' ? 1 : d / p.d, mid[0], mid[1]);
+    touchedPlan();
+    applyPlan();
+  };
+  /* The place of the plan in the middle of the card: zoomed in, the plan turns about it, so what is looked at stays. */
+  const middleUV = () => {
+    const h = H();
+    const [mx, my] = fitMid(pv);
+    let uv = [0.5, 0.5];
+    for (let i = 0; i < 5; i += 1) {
+      const o = h.livePlanPoint(pv, uv);
+      const u = h.livePlanPoint(pv, [uv[0] + 0.01, uv[1]]);
+      const v = h.livePlanPoint(pv, [uv[0], uv[1] + 0.01]);
+      const m = [(u[0] - o[0]) * 100, (v[0] - o[0]) * 100, (u[1] - o[1]) * 100, (v[1] - o[1]) * 100];
+      const det = m[0] * m[3] - m[1] * m[2];
+      if (!(Math.abs(det) > 1e-6)) break;
+      const x = mx - o[0];
+      const y = my - o[1];
+      uv = [clamp(uv[0] + (m[3] * x - m[1] * y) / det, 0, 1), clamp(uv[1] + (m[0] * y - m[2] * x) / det, 0, 1)];
+    }
+    return uv;
+  };
+  const turnBy = (dx, dy) => {
+    const h = H();
+    if (pv.zoom <= 1.01) { h.turnPlan(dx, dy); return; }
+    if (!gesture.about) gesture.about = middleUV();
+    const was = h.livePlanPoint(pv, gesture.about);
+    h.turnPlan(dx, dy);
+    const now = h.livePlanPoint(pv, gesture.about);
+    pv.panX += was[0] - now[0];
+    pv.panY += was[1] - now[1];
+    clampPan(pv);
+    applyPlan();
+  };
+  /* Zoomed back out to its normal size, the plan comes back to the middle. */
+  const settlePlan = () => { if (pv && pv.zoom <= 1.01 && Math.hypot(pv.panX, pv.panY) > 0.5) tweenView({ zoom: 1, panX: 0, panY: 0 }, 220, easeOut); };
+  const pointerDown = (event) => {
+    if (!pv || screen !== 'plan') return;
+    if (gesture && gesture.pulling) pullRelease(false);
+    if (gesture) cancelAnimationFrame(gesture.frame);
+    /* from a room's name the pointer is taken over only once it drags, or the name would never be pressed */
+    if (event.currentTarget === $.hit) $.hit.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, stagePoint(event));
+    tweenId += 1;
+    dragged = false;
+    gesture = { moved: false, start: stagePoint(event), pan: [pv.panX, pv.panY], pinch: null, shift: event.pointerType === 'mouse' && event.button === 2 };
+    if (pointers.size >= 2) gesture.pinch = twoBegin();
+  };
+  const pointerMove = (event) => {
+    if (!gesture || !pointers.has(event.pointerId) || !pv) return;
+    if (event.pointerType === 'mouse' && !event.buttons) { endPointer(event); return; } // let go where it was not heard
+    pointers.set(event.pointerId, stagePoint(event));
+    if (gesture.pinch) {
+      if (!gesture.frame) gesture.frame = requestAnimationFrame(twoMove);
       return;
     }
     const p = stagePoint(event);
     const dx = p[0] - gesture.start[0];
     const dy = p[1] - gesture.start[1];
-    if (!gesture.moved && Math.hypot(dx, dy) < 6) return;
-    if (!gesture.moved) { gesture.moved = true; $.hit.classList.add('is-dragging'); }
-    /* The whole live plan turns and tilts under the hand; zoomed in, the drag moves it about. */
+    /* the finger left on the glass after two must set off anew: fingers never lift together */
+    if (!gesture.going && Math.hypot(dx, dy) < (gesture.left ? 14 : 6)) return;
+    if (!gesture.going) {
+      gesture.going = true;
+      if (gesture.left) { gesture.start = p; gesture.at = p; }
+      dragOn();
+    }
     const h = H();
-    if (h && h.livePlan && pv.zoom <= 1.01) {
+    if (h && h.livePlan && !gesture.shift) {
       const from = gesture.at || gesture.start;
       gesture.at = p;
       touchedPlan();
-      h.turnPlan(p[0] - from[0], p[1] - from[1]);
+      turnBy(p[0] - from[0], p[1] - from[1]);
       return;
     }
-    gesture.at = p;
-    pv.panX = gesture.pan[0] + dx;
-    pv.panY = gesture.pan[1] + dy;
+    pv.panX = gesture.pan[0] + (p[0] - gesture.start[0]);
+    pv.panY = gesture.pan[1] + (p[1] - gesture.start[1]);
     clampPan(pv);
-    if (pv.zoom > 1.01 || Math.hypot(dx, dy) > 12) touchedPlan();
+    if (gesture.shift || pv.zoom > 1.01 || Math.hypot(dx, dy) > 12) touchedPlan();
     applyPlan();
-  });
-  const endPointer = (event) => {
-    pointers.delete(event.pointerId);
-    if (gesture && gesture.pulling) { gesture.pulling = false; pullRelease(); }
-    if (pointers.size === 1 && gesture) {
-      const [p] = [...pointers.values()];
-      gesture = { moved: true, start: p, pan: [pv.panX, pv.panY], pinch: null };
-    } else if (!pointers.size) { gesture = null; $.hit.classList.remove('is-dragging'); }
   };
+  const endPointer = (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    if (gesture && gesture.frame) twoMove();
+    pointers.delete(event.pointerId);
+    if (!gesture) return;
+    if (gesture.pulling) { gesture.pulling = false; pullRelease(); }
+    const zoomedOut = gesture.pinch && gesture.pinch.zoom > 1.01;
+    if (pointers.size && pv) {
+      gesture = { moved: true, start: [...pointers.values()][0], pan: [pv.panX, pv.panY], pinch: null, left: true };
+      if (pointers.size >= 2) gesture.pinch = twoBegin();
+    } else { gesture = null; $.hit.classList.remove('is-dragging'); }
+    if (zoomedOut && pointers.size < 2) settlePlan();
+  };
+  [$.hit, $.labels].forEach((el) => {
+    el.addEventListener('pointerdown', pointerDown);
+    el.addEventListener('pointermove', pointerMove);
+    el.addEventListener('contextmenu', (event) => event.preventDefault());
+  });
+  $.labels.addEventListener('pointerup', endPointer);
+  $.labels.addEventListener('pointercancel', endPointer);
+  $.labels.addEventListener('click', (event) => { if (dragged && event.detail) { event.preventDefault(); event.stopPropagation(); } }, true);
   /* Pointing at a room lights it with the old plan's gold mist, and a click on a room with a stop goes in
      (2026-12-17, owner: "keep the floor plan fog over rooms when i hover"; the old plan's free moving). */
   let hoverStop = null;
@@ -1796,7 +1896,7 @@
   });
   $.hit.addEventListener('pointerleave', () => { labelItems.forEach((i) => i.el.classList.remove('is-hot')); hoverStop = null; $.hit.style.cursor = ''; if (H() && H().hoverPlanAt) H().hoverPlanAt(null); });
   $.hit.addEventListener('pointerup', (event) => {
-    if (screen !== 'plan' || !gesture || gesture.moved || pointers.size > 1 || !H() || !H().hoverPlanAt) return;
+    if (screen !== 'plan' || !gesture || gesture.moved || gesture.shift || pointers.size > 1 || !H() || !H().hoverPlanAt) return;
     const stop = H().hoverPlanAt(event.clientX, event.clientY); /* lights the pressed room; on touch it stays lit (litRoom) */
     /* A room pressed anywhere opens its window (owner 12-18: "when I press the room, anywhere in the room, open a window
        similar to the one before the UI revamp"); a second press on it, a double click, or the window's button goes in. */
@@ -1822,6 +1922,7 @@
     tweenId += 1;
     const [x, y] = stagePoint(event);
     zoomAt(pv, Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.3 : 0.025)), x, y);
+    if (pv.zoom <= 1.01) { pv.panX = 0; pv.panY = 0; }
     touchedPlan();
     applyPlan();
   }, { passive: false });
@@ -1830,6 +1931,7 @@
     touchedPlan();
     const probe = { ...pv, box: { ...pv.box }, bounds: { ...pv.bounds } };
     zoomAt(probe, factor, pv.box.x + pv.box.w / 2, pv.box.y + pv.box.h / 2);
+    if (probe.zoom <= 1.01) { probe.panX = 0; probe.panY = 0; }
     tweenView({ zoom: probe.zoom, panX: probe.panX, panY: probe.panY }, 260, easeOut);
   };
   $.zoomIn.addEventListener('click', () => zoomBy(1.6));
