@@ -89,7 +89,7 @@ const FINISH = `precision highp float;
 in vec3 p,local,albedo;
 out vec4 pix;
 uniform vec3 cameraPosition, sun;
-uniform float contextFade, cut, split, part, glass, pass,mirror,lamp,ghost;
+uniform float contextFade, cut, lid, split, part, glass, pass,mirror,lamp,ghost;
 uniform vec3 glow;
 uniform sampler2D shadowMapA;
 uniform mat4 shadowTransform;
@@ -121,7 +121,8 @@ void main(){
              (p.x>=1.92&&p.y>=15.36&&p.y<=20.74)||
              (p.x>=4.29&&p.y>=20.2&&p.y<=22.33)||
              (p.x>=5.77&&p.y>=22.12&&p.y<=30.13);
- if(!env&&!upper&&p.z>cut)discard;
+ float top=built?min(cut,lid):cut;
+ if(!env&&!upper&&p.z>top)discard;
  if(!env&&!upper&&!built&&sectionMask>.01&&p.z>mix(7.52,.34,sectionMask))discard;
  if(upper&&ghost>0.&&hsh(floor(gl_FragCoord.xy))<ghost) discard;
  if(pass>0.5){pix=vec4(1.);return;}
@@ -182,7 +183,7 @@ void main(){
  }
  if(!env&&built&&!upper&&sectionMask>.0){
   c*=1.+.045*sectionMask;
-  if(p.z>cut-.045&&part<.5)c=mix(c,vec3(.24,.163,.107),.90*sectionMask);
+  if(p.z>top-.045&&part<.5)c=mix(c,vec3(.24,.163,.107),.90*sectionMask);
  }
  if(env&&contextFade<-.1){
    float radius=length((p.xy-vec2(5.,15.))*vec2(1.,.81));
@@ -213,6 +214,7 @@ const smooth = (a, b, x) => { const v = clamp((x - a) / (b - a)); return v * v *
 /* the same angle, written so that it is the short way from another */
 export const closeTo = (a, to) => to + (((a - to) % 360 + 540) % 360 - 180);
 const LIFT = 10.3; // metres the upper floors rise
+const UNDER_CEILING = 3.25; // metres, just below the ground floor's ceiling
 const CUT = 1.77; // the height the ground floor's walls are cut at in the plan
 /* The floors as boxes [x0, y0, z0, x1, y1, z1], for the pointer. */
 const FLOORS = [
@@ -282,7 +284,7 @@ export function createLiveHouse(o) {
   const shadowSize = o.small ? 1536 : 3072;
   const basePass = target(4, 4, true); const buffer = target(4, 4, true); const district = target(4, 4, true); const shadow = target(shadowSize, shadowSize);
   const lightCam = new T.OrthographicCamera(-18.7, 18.7, 18.7, -18.7, 0.5, 93);
-  const U = uni({ contextFade: 1, cut: 45, split: 0, pass: 0, mirror: 0, lamp: 1, ghost: 0, sun: new T.Vector3(-0.58, -0.68, 0.99).normalize(), shadowMapA: null, shadowTransform: new T.Matrix4(), palette: null, glow: new T.Vector3() });
+  const U = uni({ contextFade: 1, cut: 45, lid: 60, split: 0, pass: 0, mirror: 0, lamp: 1, ghost: 0, sun: new T.Vector3(-0.58, -0.68, 0.99).normalize(), shadowMapA: null, shadowTransform: new T.Matrix4(), palette: null, glow: new T.Vector3() });
   const P = uni({ surface: buffer.texture, depth: buffer.depthTexture, baseTex: basePass.texture, baseZ: basePass.depthTexture, trans: 0, pixel: new T.Vector2(), planes: new T.Vector2(), isolation: 1, contrast: 1, focal: 1200, quality: 1, reveal: 1, frontMap: null, neighbourMap: district.texture, neighbourMix: 0 });
   const post = new T.Scene();
   {
@@ -359,6 +361,7 @@ export function createLiveHouse(o) {
     const [ctx, up, cut, high] = [around.visible, upper.visible, U.cut.value, upper.position.z];
     around.visible = false; upper.visible = key === 'exterior'; upper.position.z = 0; U.cut.value = key === 'section' ? CUT : 60;
     glassParts.forEach((m) => { m.visible = false; });
+    U.lid.value = 60;
     U.pass.value = 1; U.shadowMapA.value = null;
     R.setRenderTarget(shadow); R.clear(); R.render(world, lightCam); R.setRenderTarget(null);
     around.visible = ctx; upper.visible = up; upper.position.z = high; U.cut.value = cut;
@@ -381,6 +384,9 @@ export function createLiveHouse(o) {
     U.split.value = s; U.cut.value = mix(7.5, CUT, smooth(0.12, 0.79, s)); U.contextFade.value = 1; around.visible = false;
     upper.position.z = LIFT * smooth(0, 0.825, s); upper.visible = s < 0.913; P.trans.value = smooth(0.55, 0.913, s);
     drawShadow();
+    /* the ground floor's ceiling goes with the floors above as they leave it, so the rooms are open to view at once
+       (2026-12-30, owner: "see directly the rooms, not a white cover") */
+    U.lid.value = s > 0 ? mix(3.75, UNDER_CEILING, smooth(0, 0.05, s)) : 60;
     /* the neighbourhood, faint behind the turning house */
     const near = (1 - smooth(0, 0.10, s)) * smooth(0.1, 0.69, P.reveal.value);
     P.neighbourMix.value = near;
@@ -535,8 +541,8 @@ export function createLiveHouse(o) {
 }
 
 /* The ground floor's plan as it opens: across a wide place the street is on the right, in an upright one at the bottom. */
-export const planAngle = (w, h) => (w >= h ? -90 : 0);
-export const planTilt = (w, h) => (w >= h ? 62 : 68);
+export const planAngle = (wide) => (wide ? -90 : 0);
+export const planTilt = (wide) => (wide ? 62 : 68);
 /* How far the floors are parted at a moment (0 to 1) of the move: up first, then away. */
 export const parting = (t) => (t < 0.49 ? 0.535 * smooth(0, 0.49, t) : 0.535 + 0.465 * smooth(0.54, 0.98, t));
 export { smooth };
