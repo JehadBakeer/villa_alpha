@@ -1596,6 +1596,13 @@
       setTimeout(() => hint.classList.remove('on'), 4000);
       window.dispatchEvent(new CustomEvent('walk-stop', { detail: key }));
     },
+    /* For app.js: the view a stop opens on (as enter gives it), its lens as drawn, and where its picture was taken from. */
+    viewAt(key, end = null) {
+      const stop = tour.rooms[key];
+      const v = end && Number.isFinite(end.yaw) ? { yaw: end.yaw, pitch: end.pitch, fov: end.fov || stop.fov } : { yaw: stop.yaw, pitch: stop.pitch, fov: stop.fov };
+      if (PHONE && stop.phoneFov && window.innerHeight > window.innerWidth) v.fov = Math.max(v.fov, stop.phoneFov);
+      return { ...v, eye: stop.eye };
+    },
     leave() {
       stage.hidden = true;
       room = null;

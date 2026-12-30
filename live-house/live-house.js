@@ -89,7 +89,7 @@ const FINISH = `precision highp float;
 in vec3 p,local,albedo;
 out vec4 pix;
 uniform vec3 cameraPosition, sun;
-uniform float contextFade, cut, lid, split, part, glass, pass,mirror,lamp,ghost;
+uniform float contextFade, cut, lid, split, part, glass, pass,mirror,lamp,ghost,day;
 uniform vec3 glow;
 uniform sampler2D shadowMapA;
 uniform mat4 shadowTransform;
@@ -193,7 +193,7 @@ void main(){
  if(env&&contextFade>=-.1){
    float dist=length((p.xy-vec2(5.,14.9))*vec2(1.,.53));
    float dissolve=smoothstep(0.,1.,clamp((dist-12.)*.008+contextFade*1.25-.13+noise(p.xy*.05)*.09,0.,1.));
-   c=mix(c,vec3(.055,.067,.078),dissolve);
+   c=mix(c,mix(vec3(.055,.067,.078),vec3(.80,.82,.83),day),dissolve);
    a*=1.-smoothstep(.82,1.,dissolve);
    if(a<.002)discard;
  }
@@ -284,7 +284,7 @@ export function createLiveHouse(o) {
   const shadowSize = o.small ? 1536 : 3072;
   const basePass = target(4, 4, true); const buffer = target(4, 4, true); const district = target(4, 4, true); const shadow = target(shadowSize, shadowSize);
   const lightCam = new T.OrthographicCamera(-18.7, 18.7, 18.7, -18.7, 0.5, 93);
-  const U = uni({ contextFade: 1, cut: 45, lid: 60, split: 0, pass: 0, mirror: 0, lamp: 1, ghost: 0, sun: new T.Vector3(-0.58, -0.68, 0.99).normalize(), shadowMapA: null, shadowTransform: new T.Matrix4(), palette: null, glow: new T.Vector3() });
+  const U = uni({ contextFade: 1, cut: 45, lid: 60, split: 0, pass: 0, mirror: 0, lamp: 1, ghost: 0, day: 0, sun: new T.Vector3(-0.58, -0.68, 0.99).normalize(), shadowMapA: null, shadowTransform: new T.Matrix4(), palette: null, glow: new T.Vector3() });
   const P = uni({ surface: buffer.texture, depth: buffer.depthTexture, baseTex: basePass.texture, baseZ: basePass.depthTexture, trans: 0, pixel: new T.Vector2(), planes: new T.Vector2(), isolation: 1, contrast: 1, focal: 1200, quality: 1, reveal: 1, frontMap: null, neighbourMap: district.texture, neighbourMix: 0 });
   const post = new T.Scene();
   {
@@ -318,8 +318,9 @@ export function createLiveHouse(o) {
   /* ---------- the view ----------
      angle, elev (degrees), near, sec (the floors' parting); box: where the picture the camera is fitted to lies on the stage
      (CSS px), which the drawing goes on beyond, to the stage's edges; zoom and pan: that box made larger and moved.
-     still: another camera { p, d, reach (how far off what it looks at is), fov, box }, and k, how much of it is in the view (1: all). */
-  const view = { angle: -37, elev: 23, near: 1, sec: 0, box: null, zoom: 1, panX: 0, panY: 0, still: null, k: 0 };
+     still: another camera { p, d, reach (how far off what it looks at is), fov, box }, and k, how much of it is in the view (1: all).
+     day: the daylight street coming in round the house, 0 (the house alone, in the dark) to 1. */
+  const view = { angle: -37, elev: 23, near: 1, sec: 0, box: null, zoom: 1, panX: 0, panY: 0, still: null, k: 0, day: 0 };
   let ready = false; let disposed = false; let failed = false; let suspended = true; let rate = 0;
   let raf = 0; let last = 0; let dirty = false; let movedAt = -1e9; let shadowKey = '';
   const whole = () => ({ x: 0, y: 0, w: stage.w, h: stage.h });
@@ -388,7 +389,9 @@ export function createLiveHouse(o) {
        (2026-12-30, owner: "see directly the rooms, not a white cover") */
     U.lid.value = s > 0 ? mix(3.75, UNDER_CEILING, smooth(0, 0.05, s)) : 60;
     /* the neighbourhood, faint behind the turning house */
-    const near = (1 - smooth(0, 0.10, s)) * smooth(0.1, 0.69, P.reveal.value);
+    const day = clamp(view.day || 0);
+    U.day.value = day; U.lamp.value = 1 - 0.8 * day; P.isolation.value = 1 - day;
+    const near = (1 - day) * (1 - smooth(0, 0.10, s)) * smooth(0.1, 0.69, P.reveal.value);
     P.neighbourMix.value = near;
     if (near > 0.001) {
       const part = o.small ? 0.55 : 0.68;
@@ -397,9 +400,10 @@ export function createLiveHouse(o) {
       R.setRenderTarget(district); R.clear(); R.render(world, cam);
       house.visible = true; around.visible = false; U.contextFade.value = 1;
     }
+    if (day > 0) { around.visible = true; U.contextFade.value = 0.92 * (1 - day); }
     const pass = (out) => {
       R.setRenderTarget(out); R.clear();
-      if (q.p[2] > 6 && s < 0.999 && near < 0.01 && s > 0.05) { U.mirror.value = 1; R.render(world, cam); R.clearDepth(); U.mirror.value = 0; }
+      if (q.p[2] > 6 && s < 0.999 && near < 0.01 && s > 0.05 && !day) { U.mirror.value = 1; R.render(world, cam); R.clearDepth(); U.mirror.value = 0; }
       R.render(world, cam);
     };
     if (P.trans.value > 0 && P.trans.value < 1) {

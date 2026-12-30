@@ -31,6 +31,10 @@ move). "Whole plan" sets it straight.
 goes as soon as the floors above leave it (`lid`, `UNDER_CEILING`), so the rooms show at once. The plan lies across a wide card
 and stands in a tall one (`homeTurn`), chosen as it opens and kept while the guide's bar changes the card's height.
 
+**From the plan to the street** (`flyToStop`, 2026-12-30): one move through the model. The floors come back down, the street comes in
+round the house in daylight (`day` in live-house.js), and the camera lands on the very place, direction and lens of the outside
+stop's 360 (`stopCamera`), which melts in over it. A new street 360 needs `STREET_UP` / `STREET_DIP` measured again.
+
 **If it cannot be drawn** (no WebGL 2, no `DecompressionStream`: Safari before 16.4; or the graphics are taken away), Start the tour
 goes on to the ground floor, which opens as its old picture (`plans/`).
 

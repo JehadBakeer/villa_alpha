@@ -1453,8 +1453,78 @@
   const W = window.Walkthrough;
   const levelOfStop = (key) => { const f = plans.floors.find((item) => stopsOn(item).includes(key)); return f ? f.level : null; };
   async function enterTour(key) { return enterTourAt(key, null); }
+  /* From the ground floor's plan to the stop in the street, one real move through the model (2026-12-30, owner: "make the
+     transition from the plan to the front of the house real ... from the model to the place of the stop's 360"): the floors come
+     back down, the street comes in round the house in daylight, and the camera goes round to the front and, over the houses across the street, down to the very
+     place, direction and lens of the stop's 360 picture, which the model then melts into. */
+  const FLY_STOP = 'outside';
+  const FLY_MS = 5600;
+  const fliesTo = (key) => key === FLY_STOP && mode === 'floor' && livePlan && !!house;
+  /* A stop's 360 view as a camera of the model (docs/LIVE-HOUSE.md: x = X - 4.98, z = 15.01 - Y): its picture is 16:9, covering
+     the stage. Matched to the model by eye and by its edges (2026-12-30): the picture was taken 0.38 m higher than tour.json says
+     and looks 0.45 degrees lower; a new street picture needs this measured again. */
+  const STREET_UP = 0.38;
+  const STREET_DIP = -0.45;
+  const stopCamera = (key, end) => {
+    const v = W.viewAt(key, end);
+    const box = stageBox();
+    const w = Math.max(box.width, (box.height * 16) / 9);
+    const h = (w * 9) / 16;
+    const [yaw, pitch] = [180 - v.yaw, v.pitch + STREET_DIP].map((a) => (a * Math.PI) / 180);
+    return { p: [v.eye[0] + 4.98, 15.01 - v.eye[2], v.eye[1] + STREET_UP], d: [Math.sin(yaw) * Math.cos(pitch), Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch)], reach: 13, fov: v.fov, box: { x: (box.width - w) / 2, y: (box.height - h) / 2, w, h } };
+  };
+  async function flyToStop(key, end) {
+    busy = true;
+    syncOrbitButton();
+    closeRoomCard();
+    closeStill();
+    setHover(null);
+    W.preload([], [key], key).catch(() => {});
+    const base = viewNow();
+    const from = planView && planView.box ? { fit: cardFit(planView), clip: planView.box } : { fit: wholeStage(), clip: wholeStage() };
+    const to = tools.closeTo(0, base.angle); // the front of the house
+    peeked = null;
+    house.play(0);
+    setMode('moving');
+    clearPlan();
+    window.dispatchEvent(new CustomEvent('site-floor-leave'));
+    window.Sound && Sound.play('out', { seconds: FLY_MS / 1600 });
+    await moveHouse(FLY_MS, (t) => {
+      if (!house) return;
+      const s = tools.smooth;
+      const open = s(0, 0.42, t);
+      const all = wholeStage();
+      house.set({
+        sec: tools.parting(1 - clamp(t / 0.52, 0, 1)), angle: between(base.angle, to, s(0, 0.8, t)), elev: between(base.elev, 42, s(0.12, 0.92, t)), near: between(base.near, 1, open),
+        zoom: between(base.zoom, 1, open), panX: between(base.panX, 0, open), panY: between(base.panY, 0, open), box: boxBetween(from.fit, all, open),
+        still: stopCamera(key, end), k: s(0.3, 1, t), day: s(0.18, 0.68, t),
+      });
+      houseCanvas.style.clipPath = cardClip(boxBetween(from.clip, all, open));
+    });
+    /* landed: the 360 picture melts in over the model, which stands behind it in the same place */
+    const tourBox = $('tour');
+    tourBox.style.opacity = '0';
+    setPlanFill(null, 0);
+    planFloor = null;
+    livePlan = false;
+    atStreet = false;
+    hideFlight();
+    try {
+      await W.enter(key, end);
+      await frame();
+      await tourBox.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'ease-in-out' }).finished.catch(() => {});
+    } finally {
+      tourBox.style.opacity = '';
+      setMode('show');
+      houseCanvas.style.clipPath = '';
+      if (house) house.set({ ...HOUSE_REST, sec: 0, box: null, zoom: 1, panX: 0, panY: 0, still: null, k: 0, day: 0 });
+      busy = false;
+      syncOrbitButton();
+    }
+  }
   async function enterTourAt(key, end) {
     if (busy) return;
+    if (fliesTo(key)) { await flyToStop(key, end); return; }
     busy = true;
     syncOrbitButton();
     window.Sound && Sound.play('enter');
@@ -1686,6 +1756,7 @@
       window.SiteFlight = null;
     },
     enterTour: (key, end) => enterTourAt(key, end),
+    fliesTo,
     planFromStop,
     finishMove,
     goToOrbit,
