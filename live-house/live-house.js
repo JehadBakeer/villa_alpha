@@ -362,8 +362,9 @@ export function createLiveHouse(o) {
     const at = orbital(v.angle, v.elev, v.near, v.go ? v.go.from.sec : v.sec, b.w / b.h, undefined, v.go ? v.go.from.floor : v.sec === 1 ? v.floor : 0);
     if (v.go) {
       const to = orbital(v.angle, v.elev, v.near, v.go.to.sec, b.w / b.h, undefined, v.go.to.floor);
-      const reach = mix(at.reach, to.reach, v.go.k);
+      const reach = mix(at.reach, to.reach, v.go.k) * (1 + 0.36 * v.go.wide); // further off while the house is apart, to see all of it
       at.p = at.p.map((n, i) => mix(n + at.d[i] * at.reach, to.p[i] + to.d[i] * to.reach, v.go.k) - at.d[i] * reach);
+      at.p[2] += 2.6 * v.go.wide;
       at.reach = reach;
     }
     const w = b.w * v.zoom; const h = b.h * v.zoom;
@@ -427,9 +428,11 @@ export function createLiveHouse(o) {
   };
   /* One picture of the house: sec and floor as in the view; rise: how far the whole of it stands from its place (metres); lift: how
      far what is above its first floor is raised off it; cut: the height an open upper floor's walls are cut at; hood: how much of
-     the faint neighbourhood is there; above: a floor's plan on its way over it, { floor, rise }; amount: how much of the picture is
-     laid over the one before it. */
-  const paint = (w, h, q, { sec: s, floor: open = 0, rise = 0, lift = 0, cut = CUT, hood = 1, above = null }, amount = 1) => {
+     the faint neighbourhood is there; amount: how much of the picture is laid over the one before it.
+     The house taken apart: up: how far the first floor and all above it stand off the ground floor; only: the highest floor drawn
+     so; grow: the height the ground floor's walls stand to; also: floors drawn apart, each { floor, rise, plan (open, in its own
+     light, its walls cut at cut), or closed }. */
+  const paint = (w, h, q, { sec: s, floor: open = 0, rise = 0, lift = 0, up = 0, cut = CUT, hood = 1, only = 9, grow = 0, also = [] }, amount = 1) => {
     const between = !!view.go;
     const floor = s === 1 ? Math.round(open) : 0;
     U.split.value = s; U.open.value = floor; U.rise.value = rise;
@@ -438,13 +441,15 @@ export function createLiveHouse(o) {
     P.trans.value = floor ? 0 : smooth(0.55, 0.913, s);
     upper.visible = floor > 0 || s < 0.913;
     lower.position.z = rise - DOWN[floor];
-    upper.position.z = lower.position.z + LIFT * (floor ? 0 : smooth(0, 0.825, s));
+    upper.position.z = lower.position.z + up + LIFT * (floor ? 0 : smooth(0, 0.825, s));
     roof.position.z = lift;
     around.position.z = rise;
-    showFloor(floor);
+    const show = () => { showFloor(floor); if (only < 2) meshes.forEach((m) => { if (m.parent !== around && STOREY(m.name) > only) m.visible = false; }); };
+    show();
     /* the ground floor's ceiling goes with the floors above as they leave it, so the rooms are open to view at once
        (2026-12-30, owner: "see directly the rooms, not a white cover") */
     U.lid.value = s > 0 ? mix(3.75, UNDER_CEILING, smooth(0, 0.05, s)) : 60;
+    if (grow) U.cut.value = grow;
     /* the neighbourhood, faint behind the turning house */
     const day = clamp(view.day || 0);
     U.day.value = day; U.lamp.value = 1 - 0.8 * day; P.isolation.value = 1 - day;
@@ -462,15 +467,18 @@ export function createLiveHouse(o) {
       R.setRenderTarget(out); R.clear();
       if (q.p[2] > 6 && s < 0.999 && near < 0.01 && s > 0.05 && !day) { U.mirror.value = 1; R.render(world, cam); R.clearDepth(); U.mirror.value = 0; }
       R.render(world, cam);
-      if (!above) return;
-      const was = [U.split.value, U.open.value, U.rise.value, U.cut.value, U.shadowMapA.value];
-      U.split.value = 1; U.open.value = above.floor;
-      drawShadow(`floor${above.floor}`, above.floor, between);
-      U.rise.value = above.rise; U.cut.value = CUT;
-      lower.position.z = upper.position.z = above.rise - DOWN[above.floor]; roof.position.z = 0; upper.visible = true;
-      showFloor(above.floor, true);
-      R.setRenderTarget(out); R.render(world, cam);
-      [U.split.value, U.open.value, U.rise.value, U.cut.value, U.shadowMapA.value] = was;
+      if (!also.length) return;
+      const was = [U.split.value, U.open.value, U.rise.value, U.cut.value, U.lid.value, U.shadowMapA.value];
+      also.forEach((one) => {
+        U.split.value = one.plan ? 1 : 0; U.open.value = one.plan ? one.floor : 0; U.lid.value = 60;
+        drawShadow(one.plan ? `floor${one.floor}` : 'exterior', one.plan ? one.floor : 0, between);
+        U.rise.value = one.rise; U.cut.value = one.plan ? one.cut : 7.5;
+        lower.position.z = upper.position.z = one.rise - (one.plan ? DOWN[one.floor] : 0); roof.position.z = 0; upper.visible = true;
+        around.visible = false;
+        showFloor(one.floor, true);
+        R.setRenderTarget(out); R.render(world, cam);
+      });
+      [U.split.value, U.open.value, U.rise.value, U.cut.value, U.lid.value, U.shadowMapA.value] = was;
     };
     P.amount.value = amount;
     if (P.trans.value > 0 && P.trans.value < 1) {
@@ -492,8 +500,8 @@ export function createLiveHouse(o) {
     aim(cam, q);
     const go = view.go;
     if (!go) { paint(w, h, q, view); return; }
-    /* on the way from one floor to another there is a moment with both: the one, both, then the other */
-    const [a, b, over] = !go.both ? [go.from, go.to, go.over] : go.over < 1 ? [go.from, go.both, go.over] : [go.both, go.to, go.gone];
+    /* the one, the house taken apart, then the other */
+    const [a, b, over] = go.over < 1 ? [go.from, go.both, go.over] : [go.both, go.to, go.gone];
     if (over < 1) paint(w, h, q, a);
     if (over > 0) paint(w, h, q, b, over);
   };
@@ -633,22 +641,34 @@ export const planTilt = (wide) => (wide ? 62 : 68);
 /* How far the floors are parted at a moment (0 to 1) of the move: up first, then away. */
 export const parting = (t) => (t < 0.49 ? 0.535 * smooth(0, 0.49, t) : 0.535 + 0.465 * smooth(0.54, 0.98, t));
 /* The way between two of the house's states, at a moment t (0 to 1) of it: the whole house (-1) or a floor's plan (0, 1, 2)
-   (2026-12-30, owner: "make the upper floors' transition 3D too, like the ground floor"). Upwards: from the house, what is above
-   the floor lifts off and goes, as it does for the ground floor; from a lower floor, the next one comes down onto it. Meanwhile
-   the house goes down by that floor's height, so the plan lands where every plan lies. Downwards it is the same the other way. */
+   (2026-12-30, owner: "make the upper floors' transition 3D too, like the ground floor", then: "it is not like the ground floor,
+   the house does not come apart and the ceiling does not lift"). From the house: the floors come apart, the floor gone to standing
+   clear of the ones below and what is above it lifting high off, its rooms lit at once; then all but that floor goes. From a lower
+   floor's plan: what stands over it comes down onto it, closed, and then the ceiling lifts off in the same way. Meanwhile the house
+   goes down by the floor's height, so the plan lands where every plan lies. Downwards it is the same the other way. */
+const TALL = 3.4; // metres, a floor's walls whole
 export function passage(from, to, t) {
   if (from > to) return passage(to, from, 1 - t);
   const k = 0.5 - 0.5 * Math.cos(Math.PI * clamp(t));
-  if (from < 0) {
-    return {
-      k, over: smooth(0.4, 0.74, t),
-      from: { sec: 0, floor: 0, rise: -DOWN[to] * k, lift: 8 * smooth(0, 0.7, t), hood: 1 - smooth(0, 0.3, t) },
-      to: { sec: 1, floor: to, rise: DOWN[to] * (1 - k), cut: mix(3.05, CUT, smooth(0.5, 0.95, t)), hood: 0 },
-    };
-  }
-  const drop = DOWN[to] - DOWN[from];
-  const above = { floor: to, rise: drop * (1 - k) + 4.5 * (1 - smooth(0.05, 0.72, t)) };
-  const below = { sec: 1, floor: from, rise: -drop * k, hood: 0 };
-  return { k, over: smooth(0.04, 0.34, t), gone: smooth(0.62, 0.97, t), from: below, both: { ...below, above }, to: { sec: 1, ...above, hood: 0 } };
+  const home = from < 0;
+  const drop = DOWN[to] - (home ? 0 : DOWN[from]);
+  /* how far the floor gone to stands off the one below it, and its ceiling off it */
+  const up = home ? 3 * smooth(0.04, 0.46, t) * (1 - smooth(0.62, 1, t)) : 11 * (1 - smooth(0, 0.42, t)) + 2 * smooth(0.46, 0.74, t) * (1 - smooth(0.78, 1, t));
+  const lift = 9.5 * (home ? smooth(0, 0.56, t) : smooth(0.4, 0.8, t));
+  const rise = drop * (1 - k) + up;
+  const cut = mix(TALL, CUT, home ? smooth(0.4, 0.94, t) : smooth(0.6, 0.97, t));
+  const also = [{ floor: to, plan: true, rise, cut }];
+  if (to < 2) also.push({ floor: 2, plan: false, rise: rise - DOWN[to] + lift });
+  const hood = home ? 1 - smooth(0, 0.3, t) : 0;
+  const below = home ? { sec: 0, floor: 0, rise: -drop * k, hood } : { sec: 1, floor: from, rise: -drop * k, hood: 0 };
+  return {
+    k,
+    wide: smooth(0, 0.42, t) * (1 - smooth(0.55, 1, t)),
+    over: home ? smooth(0.01, 0.12, t) : smooth(0.02, 0.24, t),
+    gone: home ? smooth(0.56, 0.86, t) : smooth(0.74, 0.98, t),
+    from: home ? { ...below, up, lift: to < 2 ? lift : 0 } : below,
+    both: { ...below, only: to - 1, also, ...(home || from ? {} : { grow: mix(CUT, TALL, smooth(0.06, 0.4, t)) }) },
+    to: { sec: 1, floor: to, rise, cut, hood: 0 },
+  };
 }
 export { smooth };

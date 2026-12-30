@@ -33,9 +33,9 @@ goes as soon as the floors above leave it (`lid`, `UNDER_CEILING`), so the rooms
 and stands in a tall one (`homeTurn`), chosen as it opens and kept while the guide's bar changes the card's height.
 
 **The upper floors' moves** (2026-12-30, owner: 3D like the ground floor): `passage` in live-house.js gives the state between the
-house (-1) and a floor's plan (0, 1, 2), or between two plans, and `view.go` draws it. House to the first floor: the roof lifts off
-and goes (`partFloors`). Floor to floor (`glideFloor`): the upper one comes down onto the lower, which then goes; down is the same
-reversed. The house sinks by the floor's height meanwhile, so every plan lands in the same place.
+house (-1) and a floor's plan (0, 1, 2), or between two plans, and `view.go` draws it. House to the first floor (`partFloors`): the floors
+come apart, the roof lifts high off and the rooms show, then all but that floor goes. Floor to floor (`glideFloor`): the first floor
+and the roof come down onto the ground floor, then the roof lifts off in the same way; down is the same reversed. The house sinks by the floor's height meanwhile, so every plan lands in the same place.
 
 **From the plan to the street** (`flyToStop`, 2026-12-30): one move through the model. The floors come back down, the street comes in
 round the house in daylight (`day` in live-house.js), and the camera lands on the very place, direction and lens of the outside
