@@ -11,8 +11,8 @@ const LIMESTONE = 'Light-cut limestone';
 const PAVING = 'Limestone paving';
 
 const SITE = {
-  name: 'Wareef A28',
-  location: 'Wareef',
+  name: 'Alpha A28',
+  location: 'Riyadh',
   /* The sun needs the real place. Until the owner confirms it, these are Bayt Al Bustan's (Al Madinah); bearing turns the plot to the compass. */
   sun: { latitude: 24.47, longitude: 39.61, utcOffset: 3, bearing: 35 },
   span: 16,

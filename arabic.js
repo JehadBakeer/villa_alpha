@@ -7,12 +7,12 @@
 (() => {
   const AR_WORDS = {
     /* The page and its buttons */
-    'Wareef A28': 'وريف A28',
-    'Wareef': 'وريف',
+    'Alpha A28': 'الفا A28',
+    'Riyadh': 'الرياض',
     'Loading the model': 'جارٍ تحميل النموذج',
     'The 3D view could not start. Turn on hardware acceleration in your browser, then reload this page.': 'تعذّر تشغيل العرض ثلاثي الأبعاد. فعّل تسريع الأجهزة في متصفحك ثم أعد تحميل الصفحة.',
     'The model could not load. Check your connection, then reload this page.': 'تعذّر تحميل النموذج. تحقّق من اتصالك ثم أعد تحميل الصفحة.',
-    '3D model of Wareef A28, a contemporary courtyard villa with a roof annex': 'نموذج ثلاثي الأبعاد لفيلا وريف A28، فيلا معاصرة بفناء داخلي وملحق علوي',
+    '3D model of Alpha A28, a contemporary courtyard villa with a roof annex': 'نموذج ثلاثي الأبعاد لفيلا الفا A28، فيلا معاصرة بفناء داخلي وملحق علوي',
     'Back to the building': 'العودة إلى المبنى',
     'Main': 'القائمة الرئيسية',
     'Orbit': 'جولة حول المنزل',

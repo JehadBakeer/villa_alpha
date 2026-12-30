@@ -31,10 +31,10 @@
       [6.96, ['Courtyard']], [7.61, ['Family Living']], [8.4, ['Family Living', 'Kitchen']], [9.05, ['Family Living', 'Kitchen', 'Rear Garden']], [10.35, []],
       [10.6, ['Service Room']], [11.7, ['Service Room', 'Guard Room']], [13.05, []],
     ] }] },
-    { id: 'street', file: '05_street.mp3', stop: 'outside', arrive: [176, 5], steps: [
-      { from: 0, to: 5.86, looks: [[0, 176, 12, 1.6], [5.2, -115, 1, 1.6]] },
-      { from: 6.18, to: 8.28, looks: [[1.72, 115, 1, 2.2]] },
-      { from: 8.56, to: 10.31 },
+    { id: 'street', file: '05_street-v2.mp3', stop: 'outside', arrive: [176, 5], steps: [
+      { from: 0, to: 4.86, looks: [[0, 176, 12, 1.6], [4.2, -115, 1, 1.6]] },
+      { from: 5.18, to: 7.28, looks: [[1.72, 115, 1, 2.2]] },
+      { from: 7.56, to: 9.31 },
     ] },
     /* The front court is a stop of the tour again (2026-12-30, owner's order: "outside the house, the court in front of it, then
        the majlis"): "Come in, this is the entry" from the entrance's recording; the rest of it is about the old hall. */
@@ -180,7 +180,7 @@
   const preloadVoices = () => {
     if (preloading) return;
     preloading = true;
-    const order = ['01_opening.mp3', '02_orbit.mp3', '03_ground_floor_intro.mp3', ...PARTS.flatMap((p) => [p.file, ...p.steps.map((s) => s.file).filter(Boolean)]), '13_kitchen_transition.mp3'];
+    const order = ['01_opening-v2.mp3', '02_orbit.mp3', '03_ground_floor_intro.mp3', ...PARTS.flatMap((p) => [p.file, ...p.steps.map((s) => s.file).filter(Boolean)]), '13_kitchen_transition.mp3'];
     /* The first two lines at once; the rest once the site is up (owner 12-18: "the voice started but the animation froze"). */
     /* (PERFORMANCE PHASE 01: and only once Start is pressed, so the other lines never compete with what the start
        screen waits for) */
@@ -623,20 +623,21 @@
     }
   };
   /* The welcome, said over the live 3D house as it turns, from the street's button (2026-12-30, owner): each figure appears as he says it, and the floors light one after another on
-     "two floors and a roof annex". Times are where the words start in 01_opening.mp3 (the owner's second recording). */
+     "two floors and a roof annex". Times are where the words start in 01_opening-v2.mp3 (the owner's second recording). */
+  /* -v2 recordings (2026-12-30, owner: the old villa and district name nowhere): the name is cut out of 01 and 05, every time after it is earlier. */
   /* Times measured again 2026-12-19 from the recording's pauses (each cue where its phrase starts). */
   const OPENING_CUES = [
-    { t: 2.85, fact: { en: '300 m²|Plot', ar: '٣٠٠ م²|مساحة الأرض' } },
-    { t: 4.9, fact: { en: '~364 m²|Built area', ar: 'نحو ٣٦٤ م²|مساحة البناء' } },
-    { t: 8.5, fact: { en: '4|Bedrooms', ar: '٤|غرف نوم' } },
-    { t: 10.05, fact: { en: '8|Bathrooms', ar: '٨|دورات مياه' } },
+    { t: 1.27, fact: { en: '300 m²|Plot', ar: '٣٠٠ م²|مساحة الأرض' } },
+    { t: 3.32, fact: { en: '~364 m²|Built area', ar: 'نحو ٣٦٤ م²|مساحة البناء' } },
+    { t: 6.92, fact: { en: '4|Bedrooms', ar: '٤|غرف نوم' } },
+    { t: 8.47, fact: { en: '8|Bathrooms', ar: '٨|دورات مياه' } },
     /* One floor at a time, each passing to the next (owner 12-18: "make each floor light up sequentially"):
        "on two floors" (ground, then first) and "a roof annex". */
-    { t: 11.85, clearFacts: true, floors: [0] },
-    { t: 12.25, floors: [1] },
-    { t: 12.85, floors: [2] },
-    { t: 14.15, fact: { en: '|Inner courtyard', ar: '|فناء داخلي' }, floors: [] },
-    { t: 15.6, clearFacts: true },
+    { t: 10.27, clearFacts: true, floors: [0] },
+    { t: 10.67, floors: [1] },
+    { t: 11.27, floors: [2] },
+    { t: 12.57, fact: { en: '|Inner courtyard', ar: '|فناء داخلي' }, floors: [] },
+    { t: 14.02, clearFacts: true },
   ];
   /* A line said on its own (the welcome, "come with me"), pausing with the guide. */
   const sayAlone = async (file, cues = null) => {
@@ -762,7 +763,7 @@
       const at = list.indexOf(current);
       return { count: list.length, at, part: at < 0 ? 0 : partProgress() };
     },
-    welcome: () => sayAlone('01_opening.mp3', OPENING_CUES),
+    welcome: () => sayAlone('01_opening-v2.mp3', OPENING_CUES),
     /* its recording asked for ahead of the film it goes with */
     readyComeWithMe: () => { voiceOf('03_ground_floor_intro.mp3'); fetchWhole('03_ground_floor_intro.mp3'); },
     comeWithMe: () => sayAlone('03_ground_floor_intro.mp3'),
