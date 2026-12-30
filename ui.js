@@ -135,7 +135,7 @@
     endTitle: ['انتهت جولة وريف', 'That was the Wareef tour'],
     endFacts: ['٤ غرف نوم، بناء نحو ٣٦٤ م²', '4 bedrooms · about 364 m² built'],
     demoTitle: ['هنا تنتهي النسخة التجريبية', 'The demo ends here'],
-    demoText: ['الدور الأرضي متاح الآن بالكامل. الدور الأول والملحق العلوي قيد التجهيز.', 'The whole ground floor is open now. The first floor and roof annex are still being prepared.'],
+    demoText: ['الدور الأرضي والدور الأول متاحان الآن بالكامل. الملحق العلوي قيد التجهيز.', 'The ground and first floors are open now. The roof annex is still being prepared.'],
     demoGround: ['ادخل الدور الأرضي', 'See the ground floor'],
     demoBack: ['متابعة الجولة', 'Carry on looking'],
     visitBtn: ['احجز زيارة', 'Book a visit'],
