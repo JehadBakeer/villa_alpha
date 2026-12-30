@@ -8,7 +8,7 @@ The choice is on the loading page and in the settings (ui.js), and is not kept: 
 | Room 360s, phone | `shots/2048/` | `shots/phone/` | `shots/phone/` |
 | Room view drawn at | 1280 x 720 | 1280 x 720 | 1920 x 1080 |
 | Films, computer | `flights/phone/` | `flights/720/` | `flights/` |
-| Upright phone films of the drop (arrival-tall) and the ground floor | `flights/phone/480/` | `flights/phone/light/` | `flights/phone/` |
+| Upright phone films of the drop (street-film-tall) and the ground floor | `flights/phone/480/` | `flights/phone/light/` | `flights/phone/` |
 | Films between rooms | `moves/480/` | `moves/720/` (ground floor), `moves/` (upper floors) | `moves/` (phone as 720) |
 | Turning house: pixels at most | 854 x 480 | 1280 x 720 | 1920 x 1080 (phone 3 million) |
 | Phone films held sideways, floor switches on phones | `flights/phone/` | `flights/phone/` | `flights/720/` |

@@ -3,7 +3,7 @@
    rendered"). The page, its buttons, texts and Arabic are the live site's; what the live site draws in 3D comes from:
      House      drawn live from a 3D model (live-house/live-house.js, docs/LIVE-HOUSE.md, 2026-12-30): the visitor turns it by
                 hand; pressing the ground floor lifts the floors above away and leaves that floor's plan, the same model.
-     Opening    one film (flights\arrival.mp4): from the air down to the street, where the visitor chooses the tour or the house.
+     Opening    one film (flights\street-film.mp4): from the air down to the street, where the visitor chooses the tour or the house.
      Plans      the ground floor's is the live house; plans\ holds the pictures for a device that cannot draw it.
      Stops      the walkthrough (walkthrough.js): 360° pictures with a film for each move (first floor so far).
    Between a plan and a stop it is a plain fade (owner: "dont do flights in and out of rooms to floor plan keep those a
@@ -348,6 +348,8 @@
     /* The flight player too (owner 12-18, phone: "the site doesn't play, it shows a still image and voice"): the opening
        is started after a few waits, outside the Start tap, which a phone in Low Power Mode refuses; started and stopped
        once inside the tap, it may play from then on. */
+    /* the opening itself starts in the tap, and is not stopped again before it plays */
+    if (!opening.done) { if (window.SiteStarted && flightVideo.paused && flightVideo.getAttribute('src')) { const p = flightVideo.play(); if (p && p.catch) p.catch(() => {}); } return; }
     if (!flightUnlocked && window.SiteTouch && SiteTouch.touch && flightVideo.getAttribute('src') && flightVideo.paused) {
       flightUnlocked = true;
       try { const p = flightVideo.play(); flightVideo.pause(); if (p && p.catch) p.catch(() => {}); } catch (error) { flightUnlocked = false; }
@@ -760,6 +762,7 @@
       let at = 0;
       let movedAt = began;
       let checkedAt = began;
+      let again = false;
       watch = setInterval(() => {
         if (over) return;
         if (opening.done) { done(true); return; }
@@ -770,17 +773,26 @@
         checkedAt = now;
         if (t !== at) { at = t; movedAt = now; }
         /* Stopped on the way: set going again, and after 1.8 s given up. */
-        else if (t > 0.05 && now - movedAt > 600) {
+        else if (t > 0.06 && now - movedAt > 600) {
           if (now - movedAt > 1800) { refused(); return; }
-          if (flightVideo.paused) { const again = flightVideo.play(); if (again && again.catch) again.catch(() => {}); }
+          if (flightVideo.paused) flightVideo.play().catch(() => {});
         }
         if (t > 0.05) { placeOpening(); shown(); }
         if (t >= facadeTime() - 0.5 / 60) { flightVideo.pause(); done(true); return; }
-        if (t < 0.05 && performance.now() - began > 2500) refused();
+        /* It does not begin: the film once more, straight from the site and not from what was put together here. */
+        if (t < 0.06 && !again && now - began > 900) {
+          again = true;
+          flightVideo.src = `${SiteNet.film(o.file)}?again`;
+          movedAt = now;
+          play();
+          return;
+        }
+        if (t < 0.06 && now - began > 4500) refused();
         else if (performance.now() - began > (facadeTime() + 4) * 1000) refused();
       }, 120);
-      const p = flightVideo.play();
-      if (p && p.catch) p.catch(refused);
+      /* refused for good only when the phone does not let it play; a film that broke has its second try above */
+      const play = () => { const p = flightVideo.play(); if (p && p.catch) p.catch((error) => { if (error && error.name === 'NotAllowedError') refused(); }); };
+      play();
     });
   }
   /* Straight to the street (Skip, or a visitor who asked for less motion). */
@@ -1915,10 +1927,16 @@
     let began = 0;
     let looked = false;
     let size = LOOK_PIECE[0];
+    let file = null; /* which file the pieces are of */
     do {
       const response = await fetch(url, { signal, headers: { Range: `bytes=${have}-${looked ? '' : have + size - 1}` } });
       if (!response.ok) return fetchWhole(url, onBytes, signal);
       const whole = response.status !== 206;
+      /* A piece the browser had saved of an older film, with the rest of the new one, froze on its first picture
+         (2026-12-30, owner's iPhone): pieces of two files are never put together. */
+      const mark = `${response.headers.get('ETag')} ${(response.headers.get('Content-Range') || '').split('/')[1]}`;
+      if (!whole && file !== null && mark !== file) { response.body.cancel().catch(() => {}); return fetchWhole(url, onBytes, signal, 'reload'); }
+      file = mark;
       total = Number(whole ? response.headers.get('Content-Length') : (response.headers.get('Content-Range') || '').split('/')[1]) || 0;
       if (whole) { pieces.length = 0; have = 0; }
       const from = performance.now();
@@ -1950,8 +1968,8 @@
     } while (have < total);
     return URL.createObjectURL(new Blob(pieces, { type: 'video/mp4' }));
   };
-  const fetchWhole = async (url, onBytes, signal) => {
-    let responses = [await fetch(url, { signal })];
+  const fetchWhole = async (url, onBytes, signal, cache = 'default') => {
+    let responses = [await fetch(url, { signal, cache })];
     if (!responses[0].ok) {
       const count = await fetch(`${url}.parts`).then((r) => (r.ok ? r.text() : '0')).then((t) => parseInt(t, 10) || 0);
       if (!count) throw new Error(`${url}: ${responses[0].status}`);

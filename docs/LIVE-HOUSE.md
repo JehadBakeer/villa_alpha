@@ -16,6 +16,9 @@ guide) or the house. The street's still (`ui/street.jpg`, `ui/street-tall.jpg`) 
 its camera, so the model comes up in the same place. A new opening film needs new stills, `facade` / `tallFacade` (its last
 frame) in flights.json and site-data.js, and that camera.
 
+A film or model replaced later gets a NEW FILE NAME: it is fetched in pieces, and a phone that had saved a piece of the old file
+mixed the two and froze on the first frame (2026-12-30).
+
 **By hand.** House: drag turns and tilts, wheel or two fingers nearer or further. Plan: drag turns and tilts it whole; zoomed in,
 a drag moves it; "Whole plan" sets it straight.
 
@@ -24,4 +27,4 @@ a drag moves it; "Whole plan" sets it straight.
 **If it cannot be drawn** (no WebGL 2, no `DecompressionStream`: Safari before 16.4; or the graphics are taken away), the street
 says so with "Try again", and the ground floor opens as its old picture (`plans/`).
 
-**No longer used**, kept for now: `splat/`, `flights/` other than arrival, `fog/`, `ui/house*.jpg`, `ui/rest*.jpg`, `models/`.
+**No longer used**, kept for now: `splat/`, `flights/` other than street-film, `fog/`, `ui/house*.jpg`, `ui/rest*.jpg`, `models/`.
