@@ -470,6 +470,9 @@ html[dir="rtl"] .wx-details.is-desk { inset: calc(78px + var(--safe-t)) auto cal
 @media (prefers-reduced-motion: reduce) { .wx-mid.is-invite { animation: none; box-shadow: 0 0 0 5px rgba(94, 143, 166, 0.5); } }
 /* Next lights up once the guide has finished, until it is pressed (2026-12-30, owner). */
 .wx-step.is-lit, .wx-step.is-lit:hover { background: #5e8fa6; color: #fff; animation: wx-invite 1.8s ease-in-out infinite; }
+/* the view still moving: Next and Previous wait (ui.js stepLocked) */
+.wx-step { transition: background 0.2s ease, opacity 0.2s ease; }
+.wx-step.is-locked, .wx-step.is-locked:hover { opacity: 0.35; cursor: default; background: none; animation: none; }
 @media (prefers-reduced-motion: reduce) { .wx-step.is-lit { animation: none; box-shadow: 0 0 0 5px rgba(94, 143, 166, 0.5); } }
 
 /* Every round top button the same: 44 px circle, 20 px icon (owner 12-18). */

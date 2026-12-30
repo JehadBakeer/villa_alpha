@@ -553,7 +553,8 @@
       if (error !== STOP) { console.warn(error); finish(token); }
     }
   };
-  /* Next during a move (2026-12-22, owner: "if it's pressed during an animation skip to the next spot"): whatever is still
+  /* Since 2026-12-30 the buttons wait for the view to settle (ui.js, stepLocked); this is left for a move that never arrives.
+     Next during a move (2026-12-22, owner: "if it's pressed during an animation skip to the next spot"): whatever is still
      moving on the way to this part ends at once, and the guide begins there. */
   const hurry = (on) => {
     hurried = on;
