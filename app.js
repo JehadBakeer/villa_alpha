@@ -1272,10 +1272,9 @@
   }, true);
   window.addEventListener('click', () => { setTimeout(() => { cardClosedByPress = false; }, 0); }, true);
   $('room-card-close').addEventListener('click', closeRoomCard);
-  /* In: the room's stop, or its pictures where its stop is not made yet. */
+  /* In: the room's stop. No room pictures any more (2026-12-30, owner). */
   function goInto(entry) {
     if (entry.walkable) enterTour(entry.room.stop);
-    else showPictures(entry.room);
   }
 
   /* ---------- Pictures: a stop's strip (bottom right) and the picture opened full screen ---------- */
@@ -1448,15 +1447,6 @@
   }, true);
   $('tour-still-back').addEventListener('click', closeStill);
   $('tour-still-image').addEventListener('click', closeStill);
-  function showPictures(room) {
-    const list = (photos[`${planFloor.level}|${room.name}`] || []).map((file) => ({ file, title: `${detailsOf(planFloor.level).name} · ${room.name}` }));
-    if (!list.length) return;
-    inspecting = true;
-    app.classList.add('inspecting');
-    fillStrip(list);
-    openStill(0);
-  }
-
   /* ---------- The walkthrough ---------- */
   const W = window.Walkthrough;
   const levelOfStop = (key) => { const f = plans.floors.find((item) => stopsOn(item).includes(key)); return f ? f.level : null; };
@@ -1490,7 +1480,6 @@
   }
   window.addEventListener('walk-stop', (event) => {
     const stop = tour && tour.rooms[event.detail];
-    fillStrip((stop && stop.pictures) || []);
     points.show((stop && stop.points) || []);
   });
   W.onDraw = (moving) => points.place(moving);

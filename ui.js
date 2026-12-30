@@ -108,9 +108,6 @@
     pausedCaption: ['اضغط تشغيل لمتابعة الجولة', 'Press play to continue the tour'],
     pausedPill: ['توقف مؤقت', 'Paused'],
     plan: ['المخطط', 'Plan'],
-    images: ['الصور', 'Images'],
-    imagesOf: (room) => [`صور ${room}`, `Images of ${room}`],
-    imageAt: (i, n) => [`${num(i)} من ${num(n)}`, `${i} of ${n}`],
     next: ['الغرفة التالية', 'Next room'],
     prev: ['الغرفة السابقة', 'Previous room'],
     pause: ['إيقاف مؤقت', 'Pause'],
@@ -224,7 +221,6 @@
     next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 5.6v12.8c0 .8.9 1.2 1.5.8l8.6-6.4c.5-.4.5-1.2 0-1.6L7.1 4.8c-.6-.4-1.5 0-1.5.8z" fill="currentColor"/><rect x="16.9" y="5" width="2.5" height="14" rx="1.2" fill="currentColor"/></svg>',
     prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.4 5.6v12.8c0 .8-.9 1.2-1.5.8l-8.6-6.4c-.5-.4-.5-1.2 0-1.6l8.6-6.4c.6-.4 1.5 0 1.5.8z" fill="currentColor"/><rect x="4.6" y="5" width="2.5" height="14" rx="1.2" fill="currentColor"/></svg>',
     plan: '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="20" height="20" rx="1.6"/><path d="M3 12.5h7.5M10.5 3v6.5M16 12.5h7M16 12.5V23"/></svg>',
-    images: '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="20" height="20" rx="3.4"/><circle cx="9.2" cy="9.4" r="2.2"/><path d="m3.6 19.6 5.2-5 3.4 3.2 5.2-5.6 5.2 5.4"/></svg>',
     map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9l4.55-2.27a2 2 0 0 1 1.8 0z"/><path d="M15 5.76v15M9 3.24v15"/></svg>',
     out: '<svg class="wx-out" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7 6h7v7"/></svg>',
     chevron: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>',
@@ -299,15 +295,6 @@
       <div class="wx-pausedpill" data-el="pausedPill" hidden></div>
       <div class="wx-menu" data-el="menu" role="menu" hidden></div>
     </div>
-    <section class="wx-images" data-el="images" role="dialog" aria-labelledby="wx-images-title" hidden>
-      <div class="wx-images-head">
-        <h2 id="wx-images-title" data-el="imagesTitle"></h2>
-        <span class="wx-images-count"><span class="wx-sr" data-el="imagesCount" aria-live="polite"></span><span class="wx-roll" data-el="imagesRoll" aria-hidden="true"></span></span>
-        <button class="wx-iconbtn wx-images-close" type="button" data-el="imagesClose">${ICON.close}</button>
-      </div>
-      <div class="wx-images-track" data-el="imagesTrack"></div>
-      <div class="wx-images-thumbs" data-el="imagesThumbs"></div>
-    </section>
     <div class="wx-bottom" data-el="bottom">
       <div class="wx-caption" data-el="caption" role="status" aria-live="polite" hidden></div>
       <div class="wx-progress" data-el="progress" aria-hidden="true"></div>
@@ -319,8 +306,6 @@
           <button class="wx-mid" type="button" data-el="midRoom"></button>
           <button class="wx-step wx-flip" type="button" data-el="nextBtn">${ICON.next}<span data-t="nextShort"></span></button>
         </div>
-        <span class="wx-sep" aria-hidden="true"></span>
-        <button class="wx-planbtn wx-imagesbtn" type="button" data-el="imagesBtn" aria-expanded="false" disabled>${ICON.images}<span data-t="images"></span></button>
       </div>
       <div class="wx-rest wx-street" data-el="street">
         <div class="wx-house-load" data-el="houseLoad" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span data-el="houseText"></span><span class="wx-load-track"><i class="wx-load-fill" data-el="houseFill"></i></span><button class="wx-house-again" type="button" data-el="houseAgain"></button></div>
@@ -399,8 +384,6 @@
     $.prevBtn.setAttribute('aria-label', spoken(t('prevShort'), t('prev')));
     $.nextBtn.setAttribute('aria-label', spoken(t('nextShort'), t('next')));
     $.planBtn.setAttribute('aria-label', t('plan'));
-    $.imagesBtn.setAttribute('aria-label', t('images'));
-    $.imagesClose.setAttribute('aria-label', t('close'));
     $.zoomIn.setAttribute('aria-label', t('zoomIn'));
     $.zoomOut.setAttribute('aria-label', t('zoomOut'));
     $.tabs.setAttribute('aria-label', t('floorPick'));
@@ -465,7 +448,6 @@
     const sp = g ? g.speed : 1;
     $.settings.innerHTML = `<h3>${ar() ? 'الإعدادات' : 'Settings'}</h3>`
       + switchRow('moves', ar() ? 'الانتقال بين الغرف' : 'Moves between rooms', !(W() && W().skipMoves))
-      + switchRow('pics', ar() ? 'صور الغرف أثناء الجولة' : 'Pictures in the tour', !(g && g.skipPictures))
       + `<div class="wx-set-speed"><span>${ar() ? 'سرعة المرشد' : 'Guide speed'}</span><div>${SPEEDS.map((v) => `<button type="button" data-speed="${v}" class="${Math.abs(v - sp) < 0.01 ? 'is-on' : ''}" aria-pressed="${Math.abs(v - sp) < 0.01}">${ar() ? num(v) : v}×</button>`).join('')}</div></div>`
       + `<div class="wx-set-speed wx-set-quality"><span>${ar() ? 'الجودة' : 'Quality'}</span><div>${qualityButtons()}</div></div>`;
   };
@@ -535,11 +517,6 @@
       flipSwitch(row, !W().skipMoves);
       return;
     }
-    if (row && row.dataset.set === 'pics' && g) {
-      g.skipPictures = !g.skipPictures;
-      flipSwitch(row, !g.skipPictures);
-      return;
-    }
     if (sp && g) g.speed = Number(sp.dataset.speed);
     const quality = e.target.closest('[data-quality]');
     if (quality) { SiteNet.choose(quality.dataset.quality); paintQuality(); }
@@ -586,7 +563,7 @@
     if (name !== 'rest' && name !== 'rise') root.classList.remove('wx-plan-early');
     try { paintPlanBar(); } catch (error) { /* set up below */ }
     planGround(name === 'plan' || name === 'rise-plan');
-    if (name !== 'room') { root.classList.remove('wx-looking'); closeMenu(); closeImages({ resume: false }); }
+    if (name !== 'room') { root.classList.remove('wx-looking'); closeMenu(); }
     if (W()) W().waysOff = name !== 'room';
     if (name !== 'room') clearCaption();
     if (name === 'plan') { relayout(); renderFoot(); }
@@ -2128,7 +2105,7 @@
   });
   /* The plan button opens the whole floor plan on every screen; any room is picked there (2026-12-22, owner: "im
      removing the minimap"). */
-  $.planBtn.addEventListener('click', async () => { await closeImages(); openPlanFromRoom(); });
+  $.planBtn.addEventListener('click', () => { openPlanFromRoom(); });
   $.troublePlan.addEventListener('click', () => { $.trouble.hidden = true; openPlanFromRoom(); });
   $.retry.addEventListener('click', () => { remember(); location.reload(); });
 
@@ -2155,7 +2132,6 @@
   const paintRoom = () => {
     const room = shownRoom();
     $.roomName.textContent = room ? roomName(room) : '';
-    paintImagesButton(room);
     const level = room && H() ? H().levelOfStop(room) : currentLevel();
     $.floorBtnText.textContent = floorShort(level || 0);
     nameFloorBtn();
@@ -2220,8 +2196,6 @@
     const g = G();
     const w = W();
     if (!g) return;
-    /* over the images, play goes back to the room and carries on */
-    if (imagesOpen) { const carriesOn = imagesResume; closeImages(); if (carriesOn) return; }
     if (!g.running) {
       const index = g.partOfStop(w && w.room);
       if (index >= 0) g.start(index, { keepView: true });
@@ -2252,8 +2226,8 @@
     if (by > 0 && at >= g.PARTS.length - 1) { showEnd(); return; }
     g.start(to, { continuing: by === 1 && g.PARTS[to].from === (w && w.room) });
   };
-  $.nextBtn.addEventListener('click', async () => { await closeImages(); stepRoom(1); });
-  $.prevBtn.addEventListener('click', async () => { await closeImages(); stepRoom(-1); });
+  $.nextBtn.addEventListener('click', () => { stepRoom(1); });
+  $.prevBtn.addEventListener('click', () => { stepRoom(-1); });
   window.addEventListener('walk-drag', () => {
     if (screen !== 'room') return;
     const g = G();
@@ -2483,125 +2457,6 @@
   };
   $.infoBtn.addEventListener('click', () => (detailsOpen ? closeDetails(true) : openDetails()));
   $.sizeChip.addEventListener('click', () => (detailsOpen ? closeDetails(true) : openDetails()));
-
-  /* ---------- The room's images (2026-12-22, owner): the bar's الصور button opens them over a blurred view of the room; a
-     swipe or a small picture changes the image; the cross or the button goes back to the same view. The button shows only
-     in rooms with new renders: the pictures marked "new": true in tour.json (rooms.<stop>.pictures). ---------- */
-  let imagesOpen = false;
-  let imagesResume = false;
-  let imagesRoom = null;
-  let imageAt = 0;
-  const imagesOf = (key) => {
-    const h = H();
-    const stop = key && h && h.tour && h.tour.rooms[key];
-    return ((stop && stop.pictures) || []).filter((p) => p && p.file && p.new);
-  };
-  const paintImagesButton = (key) => {
-    /* A room without new renders keeps the button, greyed out, so the bar's other buttons never move (visitor test,
-       2026-12-23: Next slid aside upstairs and Pause was pressed instead). */
-    $.imagesBtn.disabled = !imagesOf(key).length;
-    if (imagesOpen && key !== imagesRoom) closeImages({ resume: false });
-  };
-  const paintImageAt = () => {
-    const thumbs = [...$.imagesThumbs.children];
-    const said = t('imageAt', imageAt + 1, thumbs.length);
-    if ($.imagesCount.textContent !== said) $.imagesCount.textContent = said;
-    /* The number shown rolls to the next one: every number in one column, moved by ui.css. */
-    const rest = said.slice(num(imageAt + 1).length);
-    if ($.imagesRoll.dataset.rest !== rest) {
-      $.imagesRoll.dataset.rest = rest;
-      const column = document.createElement('i');
-      column.append(...thumbs.map((b, i) => Object.assign(document.createElement('b'), { textContent: num(i + 1) })));
-      const reel = Object.assign(document.createElement('span'), { className: 'wx-roll-n' });
-      reel.append(column);
-      $.imagesRoll.replaceChildren(reel, Object.assign(document.createElement('span'), { textContent: rest.trim() }));
-    }
-    $.images.style.setProperty('--at', imageAt);
-    thumbs.forEach((b, i) => { b.classList.toggle('is-on', i === imageAt); b.setAttribute('aria-current', String(i === imageAt)); });
-    const b = thumbs[imageAt];
-    const strip = $.imagesThumbs;
-    if (b) strip.scrollBy({ left: b.getBoundingClientRect().left + b.offsetWidth / 2 - strip.getBoundingClientRect().left - strip.clientWidth / 2, behavior: reduce ? 'auto' : 'smooth' });
-  };
-  /* a right-to-left page scrolls to negative places */
-  const goImage = (i, behavior = reduce ? 'instant' : 'smooth') => {
-    if ($.imagesTrack.children[i]) $.imagesTrack.scrollTo({ left: (html.dir === 'rtl' ? -1 : 1) * i * $.imagesTrack.clientWidth, behavior });
-  };
-  $.imagesTrack.addEventListener('scroll', () => {
-    if (!imagesOpen) return;
-    const i = Math.round(Math.abs($.imagesTrack.scrollLeft) / Math.max(1, $.imagesTrack.clientWidth));
-    if (i !== imageAt && $.imagesTrack.children[i]) { imageAt = i; paintImageAt(); }
-  }, { passive: true });
-  /* the screen turned or resized: the same image stays */
-  window.addEventListener('resize', () => {
-    if (!imagesOpen) return;
-    const i = imageAt;
-    requestAnimationFrame(() => goImage(i, 'instant'));
-  });
-  const openImages = () => {
-    const key = shownRoom();
-    const list = imagesOf(key);
-    const g = G();
-    const w = W();
-    if (screen !== 'room' || imagesOpen || !list.length) return;
-    /* on a walk of the visitor's own there is no room to show yet */
-    if (w && w.busy && !(g && g.running)) return;
-    closeMenu();
-    closeDetails(false);
-    imagesResume = !!(g && g.running && (!g.paused || g.resuming));
-    if (imagesResume) g.pause();
-    imagesOpen = true;
-    imagesRoom = key;
-    imageAt = 0;
-    $.imagesTitle.textContent = roomName(key);
-    $.imagesTrack.replaceChildren(...list.map((p, i) => {
-      const slide = Object.assign(document.createElement('div'), { className: 'wx-images-slide' });
-      const img = Object.assign(document.createElement('img'), { alt: `${t('imagesOf', roomName(key))}, ${t('imageAt', i + 1, list.length)}`, draggable: false });
-      /* a soft shimmer until the picture is here, then it melts in (2026-12-27, ui.css) */
-      const pic = Object.assign(document.createElement('div'), { className: 'wx-images-pic' });
-      img.addEventListener('load', () => { pic.style.setProperty('--shape', img.naturalWidth / img.naturalHeight); pic.classList.add('is-in'); });
-      img.addEventListener('error', () => pic.classList.add('is-in'));
-      SiteNet.show(img, p.file, false);
-      pic.append(img);
-      slide.append(pic);
-      return slide;
-    }));
-    $.imagesThumbs.replaceChildren(...list.map((p, i) => {
-      const b = Object.assign(document.createElement('button'), { type: 'button' });
-      b.setAttribute('aria-label', t('imageAt', i + 1, list.length));
-      b.append(Object.assign(document.createElement('img'), { src: SiteNet.picture(p.file), alt: '', draggable: false }));
-      b.addEventListener('click', () => goImage(i));
-      return b;
-    }));
-    [...$.imagesTrack.querySelectorAll('img')].forEach(SiteNet.sharpen);
-    $.images.hidden = false;
-    $.imagesTrack.scrollLeft = 0;
-    root.classList.add('wx-images-open');
-    $.imagesBtn.setAttribute('aria-expanded', 'true');
-    paintImageAt();
-    paintMid();
-    if (usingKeys) $.imagesClose.focus({ preventScroll: true });
-  };
-  const closeImages = ({ resume = true } = {}) => {
-    if (!imagesOpen) return null;
-    imagesOpen = false;
-    imagesRoom = null;
-    root.classList.remove('wx-images-open');
-    $.images.hidden = true;
-    $.imagesTrack.replaceChildren();
-    $.imagesThumbs.replaceChildren();
-    $.imagesBtn.setAttribute('aria-expanded', 'false');
-    if (usingKeys) $.imagesBtn.focus({ preventScroll: true });
-    const g = G();
-    const carriesOn = resume && imagesResume && g && g.running && g.paused && screen === 'room';
-    imagesResume = false;
-    const done = carriesOn ? g.resume() : null;
-    paintMid();
-    return done;
-  };
-  $.imagesBtn.addEventListener('click', () => (imagesOpen ? closeImages() : openImages()));
-  $.imagesClose.addEventListener('click', () => closeImages());
-  /* A click beside the image closes them too (2026-12-22, owner); not one between the small pictures, a near miss. */
-  $.images.addEventListener('click', (event) => { if (!event.target.closest('.wx-images-pic, button, h2, .wx-images-thumbs')) closeImages(); });
 
   /* ---------- Sheets: the end, the visit request, the welcome back (board 9) ---------- */
   let sheet = null;
@@ -2940,7 +2795,7 @@
       if (index >= 0) g.start(index, { fromStep: last.step || 0, keepView: true });
     }
   };
-  const closeAll = () => { closeMenu(); closeDetails(false); closeImages({ resume: false }); closeSheet(); };
+  const closeAll = () => { closeMenu(); closeDetails(false); closeSheet(); };
 
   /* ---------- Following the films: the screen matches where the camera is ---------- */
   let lastMode = '';
@@ -3063,7 +2918,6 @@
   const back = () => {
     if (menuOpen) { closeMenu(true); return true; }
     if (detailsOpen) { closeDetails(true); return true; }
-    if (imagesOpen) { closeImages(); return true; }
     if (sheet) { (sheet.leave || closeSheet)(); return true; }
     if (screen === 'plan' && planCtx.back) { returnBack(); return true; }
     /* Out of a floor's plan to the house at the rest view. */
@@ -3084,7 +2938,6 @@
     }
     if (screen === 'room' && !detailsOpen && !menuOpen && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       const forward = (event.key === 'ArrowLeft') === ar();
-      if (imagesOpen) { goImage(imageAt + (forward ? 1 : -1)); event.preventDefault(); return; }
       stepRoom(forward ? 1 : -1);
       event.preventDefault();
     }
@@ -3183,7 +3036,7 @@
     /* the plan gives a little, more slowly the further it goes */
     if (H() && H().livePlan) { if (!pullLeaving) H().peekOut(k * (2 - k)); } else if (pv) { pv.zoom = 1 - 0.06 * k * (2 - k); applyPlan(); }
   };
-  const canPull = () => (screen === 'room' ? !acting && !imagesOpen && !detailsOpen && !menuOpen && !sheet : !!H() && !H().busy && H().mode === 'floor');
+  const canPull = () => (screen === 'room' ? !acting && !detailsOpen && !menuOpen && !sheet : !!H() && !H().busy && H().mode === 'floor');
   let pullLeaving = false;
   const pullRelease = (leave = true) => {
     clearTimeout(pullTimer);
@@ -3280,7 +3133,7 @@
   let lastWheel = 0;
   window.addEventListener('wheel', (event) => {
     if (event.ctrlKey) event.preventDefault();
-    if (sheet || detailsOpen || menuOpen || imagesOpen) return;
+    if (sheet || detailsOpen || menuOpen) return;
     if (event.target.closest && event.target.closest('.wx-sheet, .wx-details, .wx-menu')) return;
     const now = performance.now();
     const gap = now - lastWheel;

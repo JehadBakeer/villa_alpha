@@ -7,11 +7,9 @@
    Driven through app.js (window.SiteGuideHooks) and walkthrough.js (Walkthrough.look, face, travel). */
 (() => {
   const VOICE = 'guide/ar/'; /* the owner's second set of recordings (12-11 owner: "switch to the new voice"); the first set is in guide/ar-older/ */
-  const PICTURE_SECONDS = 2.4;
-  /* Settings (owner 12-18: a settings button with "skip images and the speed the guide talks"): kept for the next visit. */
+  /* Settings (owner 12-18: a settings button with the speed the guide talks): kept for the next visit. */
   const pref = (key, fallback) => { try { const v = localStorage.getItem(key); return v == null ? fallback : v; } catch (error) { return fallback; } };
   const keepPref = (key, value) => { try { localStorage.setItem(key, String(value)); } catch (error) { /* private window */ } };
-  let skipPictures = pref('wareef-pictures', 'on') === 'off';
   let speed = Math.min(1.5, Math.max(0.75, Number(pref('wareef-speed', '1')) || 1));
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   const frame = window.SiteFrame || (() => new Promise((done) => requestAnimationFrame(done)));
@@ -21,8 +19,8 @@
 
   /* Each part: its recording, the stop it plays at (or the plan), how it gets there from the part before, and its steps.
      A step plays the recording from `from` to `to` (seconds; null = the end); `looks` turn the view at those times into
-     the step; `pics` shows the stop's pictures at their words (only for spaces with no stop of their own: the WCs, the
-     service room). The courtyard is no stop any more (2026-12-30, owner).
+     the step. No pictures and no words about them (2026-12-30, owner: "Remove images"). The courtyard
+     is no stop any more (2026-12-30, owner).
      The "other angles" lines at the end of the recordings, and their pictures, are left out (owner 2026-12-22): a part
      ends where its last `to` is, and the rest of the recording is not played.
      The times are the pauses between the lines in the owner's recordings. */
@@ -39,13 +37,9 @@
       { from: 8.56, to: 10.31 },
     ] },
     /* No stop at the entrance (2026-12-23, owner: "remove the entrance node and connect the outside with the majlis"): the
-       walk goes from the street through the front court (2026-12-28, its own picture) into the majlis, with no words there; of the entrance's recording only the guest WC and basins are
-       still played, in the majlis. */
+       walk goes from the street through the front court (2026-12-28, its own picture) into the majlis, with no words there. */
     { id: 'majlis', file: '07_majlis.mp3', stop: 'majlis', from: 'outside', via: ['frontcourt', 'majlis'], steps: [
       { from: 0, to: 4.86, looks: [[0, -90, -9, 1.2]] },
-      /* The line about the guest WC and washbasins (06_entrance.mp3 from 7.04, pictures 4 and 5) is out since 2026-12-30: their
-         pictures had the old look (owner: only what is new). With new ones: add them to tour.json/tour.js and the step back:
-         { file: '06_entrance.mp3', from: 7.04, to: null, pics: [[0.74, 4], [2.09, 5]], afterLooks: true }, */
     ] },
     { id: 'dining', file: '08_dining_room.mp3', stop: 'dining', from: 'majlis', steps: [
       { from: 0, to: 4.05 },
@@ -62,8 +56,7 @@
     /* Side path is a dead end: back through the garden and the living room to the kitchen, with "On to the kitchen". */
     { id: 'kitchen', file: '14_kitchen.mp3', stop: 'kitchen', from: 'sidepath', via: ['garden', 'living', 'kitchen'], walkLine: '13_kitchen_transition.mp3', steps: [
       { from: 0, to: 4.4, looks: [[0.7, 164.9, -16, 1.1], [2.3, 118.4, -5.2, 1.2]] },
-      /* "And here are the family WC and the service room": each as he names it. */
-      { from: 4.69, to: 7.9, pics: [[0.71, 2], [2.24, 3]], afterLooks: true },
+      /* 4.69 to 7.9, "and here are the family WC and the service room", spoke over their pictures: not played. */
       { from: 8.15, to: null, looks: [[0, -27.48, -5, 1.4]] },
     ] },
     /* ---- First floor and roof (owner 12-11: "continue the walkthrough along the whole home ... dont show me do everything
@@ -370,20 +363,8 @@
     while (!line.done && clockOf(file).currentTime < t) { alive(token); await frame(); }
     alive(token);
   };
-  /* Pictures shown at set words (owner 12-11: "align what he says with what is shown"): [time into the step, picture]. */
   /* A step may play a line from another part's recording. */
   const lineFile = (part, step) => step.file || part.file;
-  const timedPictures = async (token, part, step, list, line) => {
-    const h = H();
-    let last = performance.now();
-    for (const [at, index] of list) {
-      await untilAudio(token, lineFile(part, step), step.from + at, line);
-      h.openStill(index);
-      last = performance.now();
-    }
-    await sleep(token, Math.max(0, (PICTURE_SECONDS * 1000) / speed - (performance.now() - last)));
-    h.closeStill();
-  };
   /* A step plays its line; its turns are timed to the words and run one after another without holding the voice up (a
      turn may start before its own line, so the view arrives as he names what it shows). */
   const playStep = async (token, part, step, ctx) => {
@@ -403,8 +384,6 @@
     (step.facts || []).forEach(([at, fact]) => {
       jobs.push((async () => { await untilAudio(token, lineFile(part, step), step.from + at, line); if (fact) showFact(fact, part.plan != null); else clearFacts(); })());
     });
-    if (skipPictures) { /* the visitor turned pictures off in Settings */ }
-    else if (step.pics) jobs.push(timedPictures(token, part, step, step.pics, line));
     try { await Promise.all(jobs); } catch (error) { await Promise.allSettled(jobs); throw error; }
   };
   const BREATH_MS = 800;
@@ -738,8 +717,6 @@
     get resuming() { return !!resuming && !resumeCancelled; },
     get running() { return current >= 0; },
     get onWay() { return onWay; },
-    get skipPictures() { return skipPictures; },
-    set skipPictures(value) { skipPictures = !!value; keepPref('wareef-pictures', skipPictures ? 'off' : 'on'); },
     get speed() { return speed; },
     set speed(value) { speed = Math.min(1.5, Math.max(0.75, Number(value) || 1)); keepPref('wareef-speed', speed); if (speaking) { speaking.playbackRate = speed; speaking.defaultPlaybackRate = speed; } },
     get stops() { return PARTS.map((p) => p.stop).filter(Boolean); },
