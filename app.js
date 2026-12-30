@@ -1353,9 +1353,12 @@
   }
 
   /* ---------- The opening in two halves for the new interface (owner's PDF, board 2): the descent plays to the street,
-     where the camera rests on the front of the house (frame 395, the film's stillest moment) with no controls; the 360°
+     where the camera rests on the front of the house (flights.json opening.facade) with no controls; the 360°
      tour button plays the rest (the rise to the orbit), which hands over to the orbit film as playOpening does. ---------- */
-  const FACADE_TIME = 390 / 60;
+  /* 2026-12-30: the opening is Mohammed's daylight film (flights/arrival.mp4): down from the air to the street, then the older
+     film's rise, dusk falling over the join. The frame it stops on is in flights.json (opening.facade). The film before it is
+     still here: flights/drop.mp4, 757 frames, facade 390 (upright flights/drop-tall.mp4, 758, 390). */
+  const facadeTime = () => ((flights && flights.opening && flights.opening.facade) || 390) / 60;
   const opening = { held: false, rising: false, done: false };
   /* The opening's last frame gives way to the same picture as a still, once that is decoded; the player is then free for
      the floors' films (it used to hold the opening's frame until a floor was picked). */
@@ -1391,7 +1394,7 @@
   const REST_ROUND_OPENING = [-0.125, -0.125, 1.25, 1.25];
   const placeTallOpening = (k) => {
     const end = flights.opening.frames;
-    const at = opening.done ? end : FACADE_TIME * 60 + clamp(opening.progress || 0, 0, 1) * (end - FACADE_TIME * 60);
+    const at = opening.done ? end : facadeTime() * 60 + clamp(opening.progress || 0, 0, 1) * (end - facadeTime() * 60);
     const back = opening.rising || opening.done ? smoother(clamp((at - (end - 60)) / 58, 0, 1)) : 0;
     const box = stageBox();
     const near = coverPlace(9, 16);
@@ -1430,7 +1433,7 @@
     flightVideo.playbackRate = 1;
     placeOpening();
     if (instant) {
-      await seekFlight(FACADE_TIME);
+      await seekFlight(facadeTime());
       placeOpening();
       flightBox.hidden = false;
       flightBox.style.opacity = '1';
@@ -1456,7 +1459,7 @@
            floor's film and sent it to its end: the move froze or was dropped (2026-12-22, owner's iPhone). */
         if (opening.done) { done(true); return; }
         flightVideo.pause();
-        await seekFlight(FACADE_TIME);
+        await seekFlight(facadeTime());
         placeOpening();
         flightBox.style.opacity = '1';
         if (!opening.done) opening.held = true;
@@ -1467,7 +1470,7 @@
         if (opening.done) { done(true); return; }
         placeOpening();
         shown();
-        if (meta.mediaTime >= FACADE_TIME - 0.5 / 60) { flightVideo.pause(); if (!opening.done) opening.held = true; done(true); return; }
+        if (meta.mediaTime >= facadeTime() - 0.5 / 60) { flightVideo.pause(); if (!opening.done) opening.held = true; done(true); return; }
         flightVideo.requestVideoFrameCallback(onVideoFrame);
       };
       flightVideo.requestVideoFrameCallback(onVideoFrame);
@@ -1478,9 +1481,9 @@
         if (over) return;
         const t = flightVideo.currentTime;
         if (t > 0.05) { placeOpening(); shown(); }
-        if (t >= FACADE_TIME - 0.5 / 60) { flightVideo.pause(); if (!opening.done) opening.held = true; done(true); return; }
+        if (t >= facadeTime() - 0.5 / 60) { flightVideo.pause(); if (!opening.done) opening.held = true; done(true); return; }
         if (t < 0.05 && performance.now() - began > 2500) refused();
-        else if (performance.now() - began > (FACADE_TIME + 4) * 1000) refused();
+        else if (performance.now() - began > (facadeTime() + 4) * 1000) refused();
       }, 120);
       const p = flightVideo.play();
       if (p && p.catch) p.catch(refused);
@@ -1507,7 +1510,7 @@
         done();
       };
       const onVideoFrame = (now, meta) => {
-        opening.progress = clamp((meta.mediaTime - FACADE_TIME) / Math.max(0.1, end - FACADE_TIME), 0, 1);
+        opening.progress = clamp((meta.mediaTime - facadeTime()) / Math.max(0.1, end - facadeTime()), 0, 1);
         placeOpening();
         if (!flightVideo.ended && opening.rising && !over) flightVideo.requestVideoFrameCallback(onVideoFrame);
       };
@@ -1518,11 +1521,11 @@
       watch = setInterval(() => {
         if (over) return;
         const t = flightVideo.currentTime;
-        opening.progress = clamp((t - FACADE_TIME) / Math.max(0.1, end - FACADE_TIME), 0, 1);
+        opening.progress = clamp((t - facadeTime()) / Math.max(0.1, end - facadeTime()), 0, 1);
         placeOpening();
         if (flightVideo.ended || t >= end - 1 / 60) { done(); return; }
         if (t - from < 0.05 && performance.now() - began > 2500) refused();
-        else if (performance.now() - began > (end - FACADE_TIME + 4) * 1000) refused();
+        else if (performance.now() - began > (end - facadeTime() + 4) * 1000) refused();
       }, 120);
       const p = flightVideo.play();
       if (p && p.catch) p.catch(refused);
@@ -2503,6 +2506,8 @@
     get orbitTime() { return viewTime(); },
     keepRest,
     opening: {
+      /* its length with the short stop at the street, ms */
+      get length() { return ((flights && flights.opening && flights.opening.frames) || 757) / 0.06 + 600; },
       toFacade: openingToFacade,
       rise: openingRise,
       skip: openingSkip,
@@ -2849,7 +2854,7 @@
       }
       /* The opening film first, alone on the connection (owner 12-17: "there should be no change to how fast the site
          loads"): the 3D model only starts once it is in. */
-      if (flights && flights.opening && flights.opening.tall && tallScreen()) Object.assign(flights.opening, { file: flights.opening.tall, frames: flights.opening.tallFrames, upright: true });
+      if (flights && flights.opening && flights.opening.tall && tallScreen()) Object.assign(flights.opening, { file: flights.opening.tall, frames: flights.opening.tallFrames, facade: flights.opening.tallFacade, upright: true });
       const openingFile = flights && flights.opening && flights.opening.file;
       if (openingFile) {
         tellStage('loadFilm');
