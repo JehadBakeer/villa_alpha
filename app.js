@@ -518,7 +518,9 @@
     return houseJob;
   };
   /* What the rest waits for: the house in, or not coming, or a line so slow that it should not wait longer. */
-  const afterHouse = () => Promise.race([started.then(houseFiles).catch(() => {}), wait(60000)]);
+  const afterHouse = () => Promise.race([started.then(houseFiles).catch(() => {}), wait(60000)]).then(openingOver);
+  /* The opening over and its buttons on screen: nothing heavy is readied before that (on an iPhone it held the film up). */
+  const openingOver = async () => { while (!opening.done || performance.now() - opening.doneAt < 900) await wait(100); };
   const started = new Promise((done) => { if (window.SiteStarted) done(); else window.addEventListener('site-start', done, { once: true }); });
   /* A floor's stops: its rooms', and on the ground floor the street too, which has no room on the plan (2026-12-28: the
      front court on the plan is now the entrance's own stop). */
@@ -687,7 +689,7 @@
   /* ---------- The opening: the film from the air down to the street, where it stops and the visitor chooses (2026-12-30,
      owner: "after the landing stops for now give the option to start the tour or go to the house 360 model") ---------- */
   const facadeTime = () => ((flights && flights.opening && flights.opening.facade) || 525) / 60;
-  const opening = { done: false };
+  const opening = { done: false, doneAt: 0 };
   const placeOpening = () => { const [w, h] = openingSize(); const box = stageBox(); const k = Math.max(box.width / w, box.height / h); placeFlight({ x: (box.width - w * k) / 2, y: (box.height - h * k) / 2, w: w * k, h: h * k }); };
   const seekFlight = (t) => new Promise((done) => {
     if (Math.abs(flightVideo.currentTime - t) < 0.01) { done(); return; }
@@ -699,18 +701,24 @@
   const reachStreet = async () => {
     if (opening.done) return;
     opening.done = true;
+    opening.doneAt = performance.now();
     flightVideo.pause();
-    if (!flightBox.hidden && houseStill.naturalWidth) await flightBox.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' }).finished.catch(() => {});
-    if (houseStill.naturalWidth) hideFlight(); else holdQuiet(false);
+    /* The choice is given at once, not after the melt (2026-12-30, owner's iPhone: "Landing film froze"). */
     busy = false;
     syncOrbitButton();
+    if (!houseStill.naturalWidth) { holdQuiet(false); return; }
+    if (flightBox.hidden || flightBox.style.opacity === '0') { hideFlight(); return; }
+    const melt = flightBox.animate([{ opacity: getComputedStyle(flightBox).opacity }, { opacity: 0 }], { duration: 300, easing: 'ease-out', fill: 'forwards' });
+    setTimeout(() => { hideFlight(); melt.cancel(); }, 320);
   };
   async function openingToFacade({ instant = false } = {}) {
     const o = flights && flights.opening;
     if (!o) return false;
     busy = true;
     const waited = SiteWait(); // until the opening moves
-    const ok = await loadFlight(o.file);
+    /* a player that never says it is ready does not hold the visit up */
+    const ok = await Promise.race([loadFlight(o.file), wait(6000).then(() => false)]);
+    if (opening.done) { waited(); return true; }
     if (!ok) { waited(); busy = false; return false; }
     holdQuiet(true);
     flightVideo.playbackRate = 1;
@@ -735,18 +743,8 @@
       let watch = 0;
       const done = (v) => { if (over) return; over = true; waited(); clearInterval(watch); reachStreet().then(() => finish(v)); };
       const shown = () => { if (!first) return; first = false; waited(); flightBox.style.opacity = '1'; window.dispatchEvent(new CustomEvent('site-opening')); };
-      /* Not allowed to play by itself (an iPhone in Low Power Mode), or stuck: straight to the front of the house. */
-      const refused = async () => {
-        if (over) return;
-        /* Skipped meanwhile: the player is the floors' now. This watch ran on after Skip and, seconds later, stopped the
-           floor's film and sent it to its end: the move froze or was dropped (2026-12-22, owner's iPhone). */
-        if (opening.done) { done(true); return; }
-        flightVideo.pause();
-        await seekFlight(facadeTime());
-        placeOpening();
-        flightBox.style.opacity = '1';
-        done(true);
-      };
+      /* Not allowed to play by itself (an iPhone in Low Power Mode), or stuck: it melts into the street's still, no seek. */
+      const refused = () => done(true);
       const onVideoFrame = (now, meta) => {
         if (over) return;
         if (opening.done) { done(true); return; }
@@ -759,9 +757,23 @@
       /* A safety net (owner 12-18, iPhone Safari: "freezes after I press Start"): the film's own clock is checked as well,
          in case its frame calls never come; a film that has not moved after 2.5 s counts as refused. */
       const began = performance.now();
+      let at = 0;
+      let movedAt = began;
+      let checkedAt = began;
       watch = setInterval(() => {
         if (over) return;
+        if (opening.done) { done(true); return; }
         const t = flightVideo.currentTime;
+        const now = performance.now();
+        /* the page itself held up, or out of sight, is not the film's doing */
+        if (now - checkedAt > 600 || document.hidden) movedAt = now;
+        checkedAt = now;
+        if (t !== at) { at = t; movedAt = now; }
+        /* Stopped on the way: set going again, and after 1.8 s given up. */
+        else if (t > 0.05 && now - movedAt > 600) {
+          if (now - movedAt > 1800) { refused(); return; }
+          if (flightVideo.paused) { const again = flightVideo.play(); if (again && again.catch) again.catch(() => {}); }
+        }
         if (t > 0.05) { placeOpening(); shown(); }
         if (t >= facadeTime() - 0.5 / 60) { flightVideo.pause(); done(true); return; }
         if (t < 0.05 && performance.now() - began > 2500) refused();
@@ -2047,7 +2059,7 @@
           if (!window.THREE) throw new Error('three.js did not load');
           if (!window.DecompressionStream) throw new Error('the browser cannot unpack the model');
           /* Built once the opening is over: given to the graphics card during the descent, it froze the film (2026-12-24). */
-          while (!opening.done) await wait(100);
+          await openingOver();
           const small = !!(window.SiteTouch && SiteTouch.small);
           made = mod.createLiveHouse({ THREE: window.THREE, canvas: houseCanvas, small, maxPixels: housePixels(), motionScale: small ? 0.8 : 1, minScale: small ? 0.4 : 0.5, slowMs: small ? 38 : 24, onPresent: onHouseFrame, onError: lost });
           const box = stageBox();
