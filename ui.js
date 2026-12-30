@@ -74,8 +74,8 @@
       ['المجلس', 'جلسة للضيوف بجوار نافذة عالية تطل على المدخل.', 'Majlis', 'Seating for guests beside a tall window that looks onto the entrance.'],
       ['صالة العائلة', 'جلسة واسعة بجوار الدرج، بزجاج يطل على الفناء.', 'Family living', 'A wide sofa beside the stair, with glass onto the courtyard.'],
       ['غرفة الطعام', 'طاولة لثمانية أشخاص بجوار زجاج عالٍ يطل على الفناء.', 'Dining room', 'A table for eight beside tall glass onto the courtyard.'],
-      ['الفناء', 'فناء مكشوف في وسط المنزل، يُرى عبر الزجاج من غرفة الطعام وصالة العائلة.', 'Courtyard', 'An open court in the middle of the house, seen through glass from the dining and family rooms.'],
       ['المطبخ', 'جزيرة واسعة وخزائن فاتحة بلمسات من الخشب، بجوار الحديقة الخلفية.', 'Kitchen', 'A wide island and light cabinets with touches of wood, beside the rear garden.'],
+      ['الحديقة الخلفية', 'حديقة مسوّرة خلف المنزل، بجلسة تحت برجولة.', 'Rear garden', 'A walled garden behind the house, with seating under a pergola.'],
     ],
     landCity: ['حي وريف، الرياض', 'Wareef, Riyadh'],
     landGround: ['الدور الأرضي', 'Ground floor'],
@@ -682,13 +682,12 @@
   /* The look of the reel the owner picked (12-26): the villa's name stands behind the house, small pictures and a white card
      at the side, arrows and a line at the foot. Every picture is a flat view
      cut from the ground floor's photoreal 360s (12-28, owner: "Use any new rendered images"), a wide and an upright copy of
-     each; the house comes from the street 360. (2026-12-30: courtyard seen from the family
-     living, darker slides lifted so all share one light; the rear garden's
-     slide and pictures taken out, owner: "there is no need for it".) landing/mask/ is the outline of all that stands against its sky, so a second
+     each; the house comes from the street 360. (2026-12-30: darker
+     slides lifted so all share one light; the courtyard's picture out, owner: "there is no need for it".) landing/mask/ is the outline of all that stands against its sky, so a second
      copy of it can stand in front of the name: a new house picture needs a new mask of the same size.
      One at a time, the next fetched only once the last is showing, so they never crowd the
      downloads Start waits for. */
-  const SHOWS = ['house-v4', 'entrance-v2', 'majlis-v2', 'living-v3', 'dining-v2', 'courtyard-v3', 'kitchen-v2'];
+  const SHOWS = ['house-v4', 'entrance-v2', 'majlis-v2', 'living-v3', 'dining-v2', 'kitchen-v2', 'garden-v3'];
   const SHOW_MS = 6500; /* long enough to read the description */
   const upright = () => (innerHeight > innerWidth ? '-tall' : '');
   const showEls = SHOWS.map(() => { const el = document.createElement('i'); $.loadShows.append(el); return el; });

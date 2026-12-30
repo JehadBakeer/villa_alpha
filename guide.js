@@ -53,7 +53,7 @@
     { id: 'courtyard', file: '09_courtyard.mp3', stop: 'courtyard', from: 'dining', steps: [
       { from: 0, to: 4.92, looks: [[2.6, -90, -17.4, 1.3]] },
       /* "And here is the side path, both ways": its two pictures, one each way. */
-      { from: 5.26, to: null, pics: [[0.74, 1], [2.0, 2]], afterLooks: true },
+      { from: 5.26, to: null, pics: [[0.74, 0], [2.0, 1]], afterLooks: true },
     ] },
     { id: 'living', file: '10_family_lounge.mp3', stop: 'living', from: 'courtyard', steps: [
       { from: 0, to: 7.3, looks: [[3.4, 124.9, -4.4, 1.4]] },
