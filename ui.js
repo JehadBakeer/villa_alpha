@@ -132,6 +132,10 @@
     close: ['إغلاق', 'Close'],
     endTitle: ['انتهت جولة وريف', 'That was the Wareef tour'],
     endFacts: ['٤ غرف نوم، بناء نحو ٣٦٤ م²', '4 bedrooms · about 364 m² built'],
+    demoTitle: ['هنا تنتهي النسخة التجريبية', 'The demo ends here'],
+    demoText: ['الدور الأرضي متاح الآن بالكامل. الدور الأول والملحق العلوي قيد التجهيز.', 'The whole ground floor is open now. The first floor and roof annex are still being prepared.'],
+    demoGround: ['ادخل الدور الأرضي', 'See the ground floor'],
+    demoBack: ['متابعة الجولة', 'Carry on looking'],
     visitBtn: ['احجز زيارة', 'Book a visit'],
     backToPlan: ['العودة للمخطط', 'Back to the plan'],
     visitTitle: ['احجز زيارة', 'Book a visit'],
@@ -951,6 +955,7 @@
   const goFloor = async (level) => {
     const h = H();
     if (!h || h.busy || h.mode !== 'building') return;
+    if (!floorOpen(level)) { showDemoEnd(); return; }
     freeFrom = true;
     root.classList.add('wx-going');
     /* The card laid out before the film, so the film lands exactly where the plan will sit (owner 12-18). */
@@ -987,6 +992,7 @@
   window.addEventListener('orbit-floor', (event) => { if (screen === 'rest') { unlockAll(); goFloor(event.detail || 0); return; } if (screen === 'facade') { unlockAll(); goGround(event.detail || 0); } });
   const goGround = async (level = 0) => {
     if (rising || screen === 'rise' || screen === 'plan') return;
+    if (!floorOpen(level)) { showDemoEnd(); return; }
     rising = true;
     const h = H();
     const g = G();
@@ -1650,6 +1656,7 @@
     const h = H();
     if (!h || h.busy || switching || h.mode !== 'floor' || h.planLevel === level) return;
     touchedPlan();
+    if (!floorOpen(level)) { showDemoEnd(); return; }
     switching = true;
     focusStop = null;
     /* the pill slides only for a tap; a floor opened any other way has it in place already */
@@ -2146,7 +2153,7 @@
       const b = Object.assign(document.createElement('button'), { type: 'button', textContent: floorShort(lv) });
       b.setAttribute('role', 'menuitem');
       b.setAttribute('aria-current', String(lv === level));
-      b.addEventListener('click', () => { closeMenu(); openPlanFromRoom(lv); });
+      b.addEventListener('click', () => { closeMenu(); if (floorOpen(lv)) openPlanFromRoom(lv); else window.dispatchEvent(new CustomEvent('demo-end')); });
       $.menu.append(b);
     });
     $.menu.hidden = false;
@@ -2483,6 +2490,22 @@
     return sheet;
   };
   const closeSheet = () => { if (!sheet) return; sheet.wrap.remove(); sheet = null; holdBehind(false); };
+  /* The demo (2026-12-30, owner: a press on the first floor or the roof says the demo has ended, better worded): which
+     floors open is SiteDemo in content.js. */
+  const floorOpen = (level) => !window.SiteDemo || SiteDemo.open(level);
+  const allOpen = () => [0, 1, 2].every(floorOpen);
+  const showDemoEnd = () => {
+    const atHouse = screen === 'rest' || screen === 'facade';
+    openSheet((el) => {
+      el.setAttribute('aria-labelledby', 'wx-demo-title');
+      el.innerHTML = `<h2 id="wx-demo-title">${t('demoTitle')}</h2><p>${t('demoText')}</p>
+        <button class="wx-main" type="button" data-x="visit">${t('visitBtn')}</button>
+        <button class="wx-text" type="button" data-x="on">${t(atHouse ? 'demoGround' : 'demoBack')}</button>`;
+      el.querySelector('[data-x="visit"]').addEventListener('click', () => showVisit());
+      el.querySelector('[data-x="on"]').addEventListener('click', () => { closeSheet(); if (screen === 'rest') goFloor(0); else if (screen === 'facade') goGround(0); });
+    });
+  };
+  window.addEventListener('demo-end', showDemoEnd);
   const showEnd = () => {
     const g = G();
     if (g && g.running) g.pause();
@@ -2490,7 +2513,7 @@
     store.set('wareef-last', { ...(snapshot() || {}), ended: true, at: Date.now() });
     openSheet((el) => {
       el.setAttribute('aria-labelledby', 'wx-end-title');
-      el.innerHTML = `<h2 id="wx-end-title">${t('endTitle')}</h2><p>${t('endFacts')}</p>
+      el.innerHTML = `<h2 id="wx-end-title">${t(allOpen() ? 'endTitle' : 'demoTitle')}</h2><p>${t(allOpen() ? 'endFacts' : 'demoText')}</p>
         <button class="wx-main" type="button" data-x="visit">${t('visitBtn')}</button>
         <button class="wx-text" type="button" data-x="plan">${t('backToPlan')}</button>`;
       el.querySelector('[data-x="visit"]').addEventListener('click', () => showVisit({ fromEnd: true }));

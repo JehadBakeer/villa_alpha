@@ -26,7 +26,7 @@
      The "other angles" lines at the end of the recordings, and their pictures, are left out (owner 2026-12-22): a part
      ends where its last `to` is, and the rest of the recording is not played.
      The times are the pauses between the lines in the owner's recordings. */
-  const PARTS = [
+  const ALL_PARTS = [
     /* The rooms light as he names them (owner 12-11): the times are where each name starts in the recording. */
     { id: 'plan', file: '04_ground_floor_plan.mp3', plan: 0, steps: [{ from: 0, to: null, facts: [[0.2, { en: '~150 m²|Ground floor', ar: 'حوالي ١٥٠ م²|الدور الأرضي' }], [13.05, null]], lights: [
       [3.77, ['Majlis']], [4.51, ['Majlis', 'Dining']], [6.19, []],
@@ -43,8 +43,9 @@
        still played, in the majlis. */
     { id: 'majlis', file: '07_majlis.mp3', stop: 'majlis', from: 'outside', via: ['frontcourt', 'majlis'], steps: [
       { from: 0, to: 4.86, looks: [[0, -90, -9, 1.2]] },
-      /* "And here are the guest WC and washbasins": the WC, then the basins, as he names them. */
-      { file: '06_entrance.mp3', from: 7.04, to: null, pics: [[0.74, 4], [2.09, 5]], afterLooks: true },
+      /* The line about the guest WC and washbasins (06_entrance.mp3 from 7.04, pictures 4 and 5) is out since 2026-12-30: their
+         pictures had the old look (owner: only what is new). With new ones: add them to tour.json/tour.js and the step back:
+         { file: '06_entrance.mp3', from: 7.04, to: null, pics: [[0.74, 4], [2.09, 5]], afterLooks: true }, */
     ] },
     { id: 'dining', file: '08_dining_room.mp3', stop: 'dining', from: 'majlis', steps: [
       { from: 0, to: 4.05 },
@@ -129,6 +130,9 @@
       { from: 6.98, to: null, afterLooks: true, looks: [[0, -40.6, -6.5, 1.6]] },
     ] },
   ];
+  /* The demo (2026-12-30): the tour stops before the first floor that is not open (SiteDemo, content.js). */
+  const demoStop = ALL_PARTS.findIndex((p) => p.plan !== undefined && window.SiteDemo && !SiteDemo.open(p.plan));
+  const PARTS = demoStop < 0 ? ALL_PARTS : ALL_PARTS.slice(0, demoStop);
   const partAt = (stop) => PARTS.findIndex((p) => p.stop === (stop === 'frontcourt' ? 'outside' : stop));
 
   /* ---------- The voice ---------- */
@@ -144,7 +148,7 @@
     play() { if (this.paused) { this.started = performance.now(); this.paused = false; } return Promise.resolve(); }
     pause() { if (!this.paused) { this.at = this.currentTime; this.paused = true; } }
   }
-  Object.keys(ESTIMATED).forEach((file) => {
+  Object.keys(ESTIMATED).filter((file) => PARTS.some((p) => p.file === file)).forEach((file) => {
     /* GET of the first byte only: the site's server answers HEAD with 404. */
     fetch(VOICE + file, { headers: { Range: 'bytes=0-0' }, cache: 'no-cache' }).then((r) => { if (!r.ok) missing.add(file); r.body && r.body.cancel && r.body.cancel(); }).catch(() => missing.add(file));
   });
