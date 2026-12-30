@@ -58,7 +58,6 @@
     startTour: ['ابدأ الجولة', 'Start the tour'],
     guided: ['ابدأ الجولة المرشدة', 'Start the guided tour'],
     streetTour: ['ابدأ الجولة', 'Start the tour'],
-    streetHouse: ['شاهد المنزل ٣٦٠ درجة', 'See the house in 360°'],
     restHint: ['مرّر على أي دور لتراه، واضغط لتدخله', 'Point at a floor to see it, click to go in'],
     restHintTouch: ['اضغط على دور لتراه، واضغط مرة أخرى لتدخله', 'Tap a floor to see it, tap again to go in'],
     restHintOrbit: ['اسحب لتدوير المنزل، ومرّر على أي دور لتراه، واضغط لتدخله', 'Drag to turn the house, point at a floor to see it, click to go in'],
@@ -311,7 +310,6 @@
         <div class="wx-house-load" data-el="houseLoad" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span data-el="houseText"></span><span class="wx-load-track"><i class="wx-load-fill" data-el="houseFill"></i></span><button class="wx-house-again" type="button" data-el="houseAgain"></button></div>
         <div class="wx-rest-acts">
           <button class="wx-main wx-rest-go" type="button" data-el="streetTour" data-t="streetTour"></button>
-          <button class="wx-book" type="button" data-el="streetHouse">${ICON.turn}<span data-t="streetHouse"></span></button>
         </div>
       </div>
       <div class="wx-rest" data-el="rest">
@@ -565,7 +563,8 @@
     planGround(name === 'plan' || name === 'rise-plan');
     if (name !== 'room') { root.classList.remove('wx-looking'); closeMenu(); }
     if (W()) W().waysOff = name !== 'room';
-    if (name !== 'room') clearCaption();
+    /* the guide's figure stays as the camera comes to the house: he is already describing it (2026-12-30) */
+    if (name !== 'room' && !(name === 'rest' && capKind === 'fact')) clearCaption();
     if (name === 'plan') { relayout(); renderFoot(); }
     paintMid();
     paintRoom();
@@ -855,45 +854,48 @@
       return;
     }
     setScreen('descent');
-    /* The welcome starts 2.5 s into the landing film and goes on over the still street. */
-    let welcomed = false;
-    const welcome = () => { if (welcomed || introSkipped || !g) return; welcomed = true; g.welcome(); };
-    window.addEventListener('site-opening', () => setTimeout(() => { if (screen === 'descent' || screen === 'facade') welcome(); }, 2500), { once: true });
+    /* No voice over the film (2026-12-30, owner: "the talking starts when the start-the-tour button is pressed, not when
+       the site starts"): the guide's first words are at the street's button (goHouse). */
     const ok = await h.opening.toFacade();
     if (introSkipped) return;
     if (!ok) await h.opening.skip();
-    welcome();
     toStreet();
   };
-  /* The film stops at the street and the visitor chooses (2026-12-30, owner: "after the landing stops for now give the
-     option to start the tour or go to the house 360 model"): the guided tour, or the live 3D house. */
+  /* The film stops at the street, with one button (2026-12-30, owner: "after the landing only a start-the-tour button; the
+     guide comes for the 360 and describes the house while it turns, then he is quiet", "after Next, the plan"): the camera
+     goes to the live 3D house, the guide describes it, and the button there (Next, this first time) opens the plan. */
   const toStreet = () => { setScreen('facade'); setBar(true); afterFacade(); };
-  $.streetTour.addEventListener('click', () => { unlockAll(); goGround(); });
-  $.streetHouse.addEventListener('click', () => { unlockAll(); goHouse(); });
+  $.streetTour.addEventListener('click', () => { unlockAll(); goHouse(); });
+  let toHouse = false; // the button pressed, the house not reached yet
   const goHouse = async () => {
     const h = H();
-    if (!h || h.busy || screen !== 'facade') return;
-    /* still coming in, or it did not come: the rest view says so (its bar, and its button to try again) */
+    const g = G();
+    if (!h || h.busy || toHouse || screen !== 'facade') return;
+    toHouse = true;
+    /* still coming in: its bar shows; it did not come before: asked for once more */
+    if (window.SiteHouseProgress === null) window.dispatchEvent(new CustomEvent('site-house-again'));
     root.classList.toggle('wx-house-wait', !h.houseReady);
     paintHouse();
     if (h.houseReady) root.classList.add('wx-going');
-    else if (window.SiteHouseProgress === null) window.dispatchEvent(new CustomEvent('site-house-again'));
-    const ok = await h.showHouse();
-    if (window.SiteHouseProgress !== null) root.classList.remove('wx-house-wait'); /* did not come: said there, with a button to try again */
-    if (ok) toRest(); else if (screen === 'facade' && !rising) root.classList.remove('wx-going');
+    /* he starts as the camera sets off */
+    const ok = await h.showHouse(() => { if (g) g.welcome(); });
+    toHouse = false;
+    root.classList.remove('wx-house-wait');
+    if (ok) { toRest(true); return; }
+    root.classList.remove('wx-going');
+    if (g) g.hush();
+    /* the 3D house cannot be drawn here: the tour goes on without it */
+    if (screen === 'facade' && !rising) goGround();
   };
   window.addEventListener('site-orbit-live', () => { if (root.classList.contains('wx-house-wait')) { root.classList.remove('wx-house-wait'); root.classList.add('wx-going'); } });
   /* The 3D house stopped (its graphics were taken away): back at the street. */
-  window.addEventListener('site-house-lost', () => { if (screen === 'rest') toStreet(); });
+  window.addEventListener('site-house-lost', () => { if (screen !== 'rest') return; const g = G(); if (g && !g.running) g.hush(); toStreet(); });
   $.playBtn.addEventListener('click', () => startSite());
-  /* Skip the intro (owner 12-19): straight to the street and its two choices. */
+  /* Skip the intro (owner 12-19): straight to the street and its button. */
   let introSkipped = false;
   $.introSkip.addEventListener('click', async () => {
     if (introSkipped || screen !== 'descent') return;
     introSkipped = true;
-    /* The guide's welcome stops with it (owner 12-19: "it doesn't skip the voice"). */
-    const g = G();
-    if (g && g.hush) g.hush();
     const h = H();
     await h.opening.skip();
     toStreet();
@@ -945,8 +947,11 @@
       $.restFloors.append(b);
     });
   };
-  const toRest = () => {
+  /* intro: just come from the street, the guide describing the house: the button is Next. */
+  const toRest = (intro = false) => {
     if (screen === 'rest') return;
+    $.guidedBtn.dataset.t = intro ? 'nextShort' : 'guided';
+    $.guidedBtn.textContent = t($.guidedBtn.dataset.t);
     paintRest();
     setScreen('rest');
     window.dispatchEvent(new CustomEvent('site-rest'));
@@ -958,6 +963,8 @@
     const h = H();
     if (!h || h.busy || h.mode !== 'building') return;
     if (!floorOpen(level)) { showDemoEnd(); return; }
+    const g = G();
+    if (g && !g.running) g.hush(); /* he may still be describing the house */
     freeFrom = true;
     root.classList.add('wx-going');
     /* The card laid out before the film, so the film lands exactly where the plan will sit (owner 12-18). */
@@ -998,6 +1005,7 @@
     rising = true;
     const h = H();
     const g = G();
+    if (g && !g.running) g.hush(); /* Next while he still describes the house */
     setScreen('rise');
     $.riseTitle.textContent = floorTitle(level);
     setBar(false);
@@ -1399,7 +1407,10 @@
     const h = H();
     const f = h && h.plans && h.plans.floors.find((x) => x.level === level);
     const tr = (text) => (ar() && window.siteLanguage ? window.siteLanguage.tr(text) : text);
-    labelItems = ((f && f.rooms) || []).filter((r) => r.button && r.stop && ROOMS[r.stop] && !NOT_LABELLED.includes(r.name)).map((room) => {
+    /* The stop outside the house has no room on the plan: its button stands past the front court (2026-12-30, owner: "add a
+       button on the plan for the stop outside the house"). */
+    const spots = [...((f && f.rooms) || []), ...(level === 0 ? [{ name: 'Outside', stop: 'outside', button: [1.03, 0.52] }] : [])];
+    labelItems = spots.filter((r) => r.button && r.stop && ROOMS[r.stop] && !NOT_LABELLED.includes(r.name)).map((room) => {
       const go = !!(room.stop && ROOMS[room.stop]);
       const el = document.createElement(go ? 'button' : 'span');
       el.className = `wx-label${go ? ' is-go' : ''}`;
@@ -1429,7 +1440,7 @@
     labelItems.forEach((i) => i.el.classList.toggle('is-picked', i === item));
     const size = sizeOf(item.stop);
     const sizeLine = size ? `${t('metres', fmt(size.small), fmt(size.big))}${ar() ? '، ' : ' · '}${t('about', num(size.area))}` : '';
-    pop.innerHTML = `<b>${roomName(item.stop)}</b>${sizeLine ? `<small>${sizeLine}</small>` : ''}<span class="wx-dotpop-go">${ar() ? 'ادخل الغرفة' : 'Go in'}</span>`;
+    pop.innerHTML = `<b>${roomName(item.stop)}</b>${sizeLine ? `<small>${sizeLine}</small>` : ''}<span class="wx-dotpop-go">${item.stop === 'outside' ? (ar() ? 'اذهب إلى هناك' : 'Go there') : ar() ? 'ادخل الغرفة' : 'Go in'}</span>`;
     if (popAnim) { popAnim.cancel(); popAnim = null; }
     pop.style.visibility = 'hidden';
     pop.style.pointerEvents = '';
@@ -1535,8 +1546,15 @@
     const dot = planCtx.back && planCtx.back.level === level ? planCtx.back.stop : null;
     labelItems.slice().sort((a, b) => b.go - a.go).forEach((item) => {
       const [x, y] = h.planToStage(item.uv);
-      const px = x + st.left;
+      let px = x + st.left;
       let py = y + st.top;
+      /* the outside stop is at the card's very edge: brought in whole, unless the plan is moved well past it */
+      if (item.stop === 'outside' && cardBox) {
+        if (!item.w) { item.el.style.display = ''; item.w = item.el.offsetWidth; item.h = item.el.offsetHeight; }
+        const into = (v, a, b) => { const to = clamp(v, a, b); return Math.abs(to - v) <= 60 ? to : v; };
+        px = into(px, cardBox.x + item.w / 2 + 11, cardBox.x + cardBox.w - item.w / 2 - 11);
+        py = into(py, cardBox.y + item.h / 2 + 11, cardBox.y + cardBox.h - item.h / 2 - 11);
+      }
       const inside = cardBox && px > cardBox.x + 10 && px < cardBox.x + cardBox.w - 10 && py > cardBox.y + 10 && py < cardBox.y + cardBox.h - 10;
       let on = inside && !focusStop && dot !== item.stop;
       if (on && moving && item.off != null) { py += item.off; placed.push({ x: px, y: py, w: item.w, h: item.h }); }

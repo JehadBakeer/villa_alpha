@@ -617,7 +617,7 @@
       if (cue.floors) lightFloors(cue.floors);
     }
   };
-  /* The welcome, said over the 360° tour: each figure appears as he says it, and the floors light one after another on
+  /* The welcome, said over the live 3D house as it turns, from the street's button (2026-12-30, owner): each figure appears as he says it, and the floors light one after another on
      "two floors and a roof annex". Times are where the words start in 01_opening.mp3 (the owner's second recording). */
   /* Times measured again 2026-12-19 from the recording's pauses (each cue where its phrase starts). */
   const OPENING_CUES = [
@@ -640,6 +640,7 @@
     paused = false;
     holding = false;
     try {
+      try { clockOf(file).currentTime = 0; } catch (error) { /* not loaded yet: it is at its start */ } /* the cues read it */
       const jobs = [say(token, file)];
       if (cues) jobs.push(runCues(token, file, cues));
       await Promise.all(jobs);

@@ -862,11 +862,10 @@ html[dir="rtl"] .wx-land-steps button:last-child svg { transform: rotate(90deg);
 .wx-scrim, .wx-sheet { z-index: 7; }
 .wx-trouble { z-index: 8; }
 
-/* Where the opening film stops, at the street (2026-12-30): the tour or the 3D house, in the rest view's own buttons. The
-   house's loading bar shows there only for a visitor who has chosen the house before it is in. */
+/* Where the opening film stops, at the street (2026-12-30): one button, Start the tour, which goes to the 3D house. The
+   house's loading bar shows there only for a visitor who presses it before the house is in. */
 .wx-street .wx-house-load { display: none; }
 .wx.wx-house-wait .wx-street .wx-house-load { display: flex; }
-.wx-street .wx-book svg { width: 22px; height: 22px; }
 /* The live plan's ground is dark: the words over it on a computer are light. */
 .wx.wx-live-plan .wx-plan.is-fill .wx-plan-foot:not(.is-sheet) .wx-plan-note { color: rgba(251, 244, 235, 0.86); text-shadow: none; }
 

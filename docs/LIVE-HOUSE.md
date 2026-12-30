@@ -9,10 +9,11 @@ floor's plan picture and the films between them. Both views come from the owner'
 | `live-house/live-house.js` | loads and draws it: shaders, the camera's fit, the parting of the floors, the floors' glow |
 | `live-house/three-r147.min.js` | Three.js r147, loaded by index.html once the page is up |
 | `app.js` | when it shows and moves: `leaveStreet`, `partFloors`, `enterFloor`, `exitFloor`, `startHouse` |
-| `ui.js` | the buttons at the street (`toStreet`, `goHouse`), and the plan card's gestures |
+| `ui.js` | the button at the street (`toStreet`, `goHouse`), and the plan card's gestures |
 
-**The visit.** The opening film stops at the street and the visitor chooses: the tour (house, floors part, ground floor's plan,
-guide) or the house. The street's still (`ui/street.jpg`, `ui/street-tall.jpg`) is the film's last picture; `STREET` in app.js is
+**The visit.** The opening film, without a voice, stops at the street with one button, Start the tour: the camera goes to the
+house, which turns while the guide describes it (`guide/ar/01_opening.mp3`), then he is quiet; Next parts the floors into the
+ground floor's plan. If the house cannot be drawn, the button goes straight to the plan. The street's still (`ui/street.jpg`, `ui/street-tall.jpg`) is the film's last picture; `STREET` in app.js is
 its camera, so the model comes up in the same place. A new opening film needs new stills, `facade` / `tallFacade` (its last
 frame) in flights.json and site-data.js, and that camera.
 
@@ -30,7 +31,7 @@ move). "Whole plan" sets it straight.
 goes as soon as the floors above leave it (`lid`, `UNDER_CEILING`), so the rooms show at once. The plan lies across a wide card
 and stands in a tall one (`homeTurn`), chosen as it opens and kept while the guide's bar changes the card's height.
 
-**If it cannot be drawn** (no WebGL 2, no `DecompressionStream`: Safari before 16.4; or the graphics are taken away), the street
-says so with "Try again", and the ground floor opens as its old picture (`plans/`).
+**If it cannot be drawn** (no WebGL 2, no `DecompressionStream`: Safari before 16.4; or the graphics are taken away), Start the tour
+goes on to the ground floor, which opens as its old picture (`plans/`).
 
 **No longer used**, kept for now: `splat/`, `flights/` other than street-film, `fog/`, `ui/house*.jpg`, `ui/rest*.jpg`, `models/`.
