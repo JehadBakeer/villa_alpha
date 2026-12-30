@@ -26,6 +26,10 @@ move). "Whole plan" sets it straight.
 
 **Room names** are placed with `PLAN_LINE` (app.js), the plan picture's own scale, so plans.json stays the one list of rooms.
 
+**Into the plan** (`partFloors`): one turn from the house's angle to the plan's, the short way round. The ground floor's ceiling
+goes as soon as the floors above leave it (`lid`, `UNDER_CEILING`), so the rooms show at once. The plan lies across a wide card
+and stands in a tall one (`homeTurn`), chosen as it opens and kept while the guide's bar changes the card's height.
+
 **If it cannot be drawn** (no WebGL 2, no `DecompressionStream`: Safari before 16.4; or the graphics are taken away), the street
 says so with "Try again", and the ground floor opens as its old picture (`plans/`).
 

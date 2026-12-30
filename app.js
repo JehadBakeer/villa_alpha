@@ -515,7 +515,7 @@
       }
       return new Blob(pieces).arrayBuffer();
     };
-    houseJob = Promise.all([import('./live-house/live-house.js?v=20261230a'), twice(model), window.Live3DReady]);
+    houseJob = Promise.all([import('./live-house/live-house.js?v=20261230b'), twice(model), window.Live3DReady]);
     houseJob.catch(() => tellHouse(null)); /* why: startHouse */
     return houseJob;
   };
@@ -604,11 +604,21 @@
   const PART_IN_MS = 3700;
   const PART_OUT_MS = 3200;
   const planTurn = { angle: 0, elev: 62, wide: null };
-  const homeTurn = (box) => ({ angle: tools.planAngle(box.w, box.h), elev: tools.planTilt(box.w, box.h), wide: box.w >= box.h });
+  /* The plan lies across a wide card and stands in a tall one. Once open it keeps the way it has while the card grows or
+     shrinks a little (the guide's bar coming in turned it over on a phone); a screen turned over changes it. */
+  const homeTurn = (box) => {
+    const shape = box.w / box.h;
+    const wide = shape >= (planTurn.wide == null ? 0.85 : planTurn.wide ? 0.7 : 1.3);
+    return { angle: tools.planAngle(wide), elev: tools.planTilt(wide), wide };
+  };
+  /* The card a floor opens into, where it is not laid out yet (a floor chosen on the house): on an upright phone the screen
+     less the tabs above it and the buttons below. */
+  const cardAhead = () => { const b = wholeStage(); return b.w < b.h ? { ...b, w: b.w - 24, h: Math.max(120, b.h - 282) } : b; };
   const partFloors = (open, base) => {
     const card = () => (planView && planView.box ? { fit: cardFit(planView), clip: planView.box } : { fit: wholeStage(), clip: wholeStage() });
-    const goal = open ? homeTurn(card().fit) : HOUSE_REST;
-    const to = tools.closeTo(base.angle, goal.angle);
+    if (open) { planTurn.wide = null; Object.assign(planTurn, homeTurn(planView && planView.box ? card().fit : cardAhead())); }
+    const goal = open ? { ...planTurn } : HOUSE_REST;
+    const to = tools.closeTo(goal.angle, base.angle); // the short way round
     const steady = (a, b, t) => tools.smooth(a, b, t);
     return (t) => {
       const u = easeSine(t);
@@ -642,7 +652,7 @@
       if (house) await moveHouse(PART_IN_MS, partFloors(true, viewNow()));
       landed = planView && planView.box ? null : { fit: wholeStage(), clip: wholeStage() };
       window.SiteFlight = null;
-      openPlan(f);
+      openPlan(f, true);
     } else {
       await SiteWait.on(planImage(f));
       await fadeThrough(async () => { hideFlight(); openPlan(f); });
@@ -862,7 +872,8 @@
       at = { fit: boxBetween(landed.fit, at.fit, t), clip: boxBetween(landed.clip, at.clip, t) };
       if (t >= 1) landed = null;
     }
-    const home = homeTurn(at.fit);
+    /* before the card is laid out the plan stays as it landed */
+    const home = planView && planView.box ? homeTurn(cardFit(planView)) : planTurn.wide == null ? homeTurn(cardAhead()) : planTurn;
     if (planTurn.wide !== home.wide) Object.assign(planTurn, home);
     house.set({ sec: 1, near: 1, still: null, k: 0, angle: planTurn.angle, elev: planTurn.elev, box: at.fit, zoom: (planView && planView.zoom) || 1, panX: (planView && planView.panX) || 0, panY: (planView && planView.panY) || 0 });
     houseCanvas.style.clipPath = cardClip(at.clip);
@@ -1057,13 +1068,13 @@
       return item;
     }));
   };
-  function openPlan(f) {
+  function openPlan(f, landing = false) {
     leaveTour();
     closeStill();
     closeRoomCard();
     planFloor = f;
     livePlan = f.level === 0 && !!house;
-    if (livePlan) planTurn.wide = null; /* its own angle, each time it opens */
+    if (livePlan && !landing) planTurn.wide = null; /* its own angle, each time it opens; out of the house it has just turned to it */
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.clearRect(0, 0, view.width, view.height);
     setMode('floor');

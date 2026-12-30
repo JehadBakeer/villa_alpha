@@ -1041,7 +1041,7 @@
     /* Dragging right turns the view left and dragging down looks up, like the 3D tour, and the picture follows the finger whatever the screen size. */
     const box = cover();
     /* 2.5 times as quick as the picture following the finger (2026-12-09, owner: drag sensitivity about 1.5x, then "make the sensitivity even higher"). */
-    const DRAG_GAIN = 2.5;
+    const DRAG_GAIN = TOUCH ? 4 : 2.5; // a finger's swipe turns further still (2026-12-30, owner, on an iPhone: "raise the sensitivity ... in the 360 rooms")
     const perPixel = (DRAG_GAIN * 2 * Math.atan(lensOf(lensFov())[0]) * 180) / Math.PI / box.width;
     const perPixelUp = (DRAG_GAIN * lensFov()) / box.height;
     lookTo(drag.yaw + (event.clientX - drag.x) * perPixel, drag.pitch + (event.clientY - drag.y) * perPixelUp);
