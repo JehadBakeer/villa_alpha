@@ -776,7 +776,7 @@
     const h = H();
     if (!w || !w.room || !h) return null;
     const part = g && g.running ? g.index : (g ? g.partOfStop(w.room) : -1);
-    return { stop: w.room, view: w.view, part, step: g && g.running ? g.step : 0, level: h.levelOfStop(w.room), wasRunning: !!(g && g.running), wasPaused: !!(g && g.running && g.paused), at: Date.now() };
+    return { stop: w.room, view: w.view, part, step: g && g.running ? g.step : 0, level: h.levelOfStop(w.room), wasRunning: !!(g && g.running && !g.holding), wasPaused: !!(g && g.running && g.paused), at: Date.now() };
   };
   const remember = () => {
     const s = snapshot();
@@ -788,13 +788,13 @@
   window.addEventListener('pagehide', () => { if (screen === 'room' && !tourEnded) remember(); });
 
   /* ---------- The control bar's middle button ---------- */
-  const roomPaused = () => { const g = G(); return !g || !g.running || (g.paused && !g.resuming); };
+  const roomPaused = () => { const g = G(); return !g || !g.running || g.holding || (g.paused && !g.resuming); };
   const paintMid = () => {
     const pausedR = roomPaused();
     $.midRoom.innerHTML = pausedR ? ICON.play : ICON.pause;
     $.midRoom.setAttribute('aria-label', pausedR ? t('play') : t('pause'));
     $.midRoom.classList.toggle('is-call', capTarget === $.midRoom || (pausedR && capKind === 'paused'));
-    $.pausedPill.hidden = !(screen === 'room' && pausedR && capKind !== 'paused' && G() && G().running);
+    $.pausedPill.hidden = !(screen === 'room' && pausedR && capKind !== 'paused' && G() && G().running && !G().holding);
     $.pausedPill.textContent = t('pausedPill');
   };
   /* On a floor's plan, once its tour is running, the start button gives way to the tour's own bar (back | play/pause |
@@ -814,7 +814,6 @@
     if (d.type === 'part') onPart(d.index, d.part);
     if (d.type === 'arrived') onArrived(d.index, d.part);
     if (d.type === 'part-done') onPartDone(d.index, d.part);
-    if (d.type === 'end') showEnd();
   });
 
   /* ---------- Start: loading, the descent, the front of the house ---------- */
@@ -1600,8 +1599,16 @@
       }
     });
   };
-  /* A room picked on the plan: straight in, the guide stays quiet (owner 12-18: "make the guide only autostart during
-     the guided walkthrough"); during a guided run on its own plan, the guide takes the tour there as before. */
+  /* The guide starts by himself in every room the visitor goes into (2026-12-30, owner: "make it start as soon as I enter
+     the room"; before, only during the guided tour). The side path has no words of its own. */
+  const startHere = () => {
+    const g = G();
+    const w = W();
+    if (!g || g.running || !w || !w.room) return;
+    const index = g.partOfStop(w.room);
+    if (index >= 0 && g.PARTS[index].stop === w.room) g.start(index, { keepView: true });
+  };
+  /* A room picked on the plan: straight in, and the guide starts there; during a guided run on its own plan, the guide takes the tour there as before. */
   const goToRoom = (stop) => act(async () => {
     const g = G();
     const h = H();
@@ -1621,6 +1628,7 @@
     await drawIn(stop);
     await h.enterTour(stop);
     focusStop = null;
+    startHere();
     paintMid();
   });
 
@@ -2202,6 +2210,8 @@
       clearCaption('paused');
       return;
     }
+    /* he has finished here: play says it again */
+    if (g.holding) { g.start(g.index, { keepView: true }); return; }
     if (g.paused && !g.resuming) { g.resume(); clearCaption('paused'); }
     else { g.pause(); remember(); pausedTip( { kind: 'paused', ms: 4000, target: $.midRoom }); }
     paintMid();
@@ -2231,7 +2241,7 @@
   window.addEventListener('walk-drag', () => {
     if (screen !== 'room') return;
     const g = G();
-    if (g && g.running && !g.paused) {
+    if (g && g.running && !g.paused && !g.holding) {
       g.pause();
       remember();
       pausedTip( { kind: 'paused', ms: 4000, target: $.midRoom });
@@ -3229,8 +3239,16 @@
   }
 
   /* The doorways between stops are back (2026-12-17, owner: "keep the way i could move in the site"): in a room the
-     visitor can go through any doorway; doing so ends the guide's run, and Next picks it up from the room reached. */
+     visitor can go through any doorway; doing so ends the guide's run, and he starts again in the room reached. */
+  let byDoor = false;
+  window.addEventListener('demo-end', () => { byDoor = false; });
+  window.addEventListener('walk-stop', () => {
+    const start = byDoor && screen === 'room';
+    byDoor = false;
+    if (start) startHere();
+  });
   window.addEventListener('walk-door', () => {
+    byDoor = true;
     const g = G();
     if (g && g.running) g.stop();
     /* a paused guide holds the move films (walkthrough paused): the visitor's own move always plays */
