@@ -18,6 +18,7 @@ SIZES = {
     'plans/*.jpg': {'480': 1280, '720': 1920},
     'landing/*.webp': {'480': 854},
     'ui/house.jpg': {'720': 1280},
+    'ui/street*.jpg': {'480': 960, '720': 1280},
     'flights/phone/ground-rest-tall.jpg': {'480': 960, '720': 1280},
 }
 

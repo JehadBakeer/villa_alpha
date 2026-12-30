@@ -100,6 +100,7 @@ window.SiteNet = (() => {
     const at = (level) => file.replace('/', `/${level}/`);
     if (/^(pictures\/[^/]+|plans)\/[^/]+\.jpg$/.test(file) || file === 'flights/phone/ground-rest-tall.jpg') return [at('480'), at('720'), file];
     if (/^(photos\/[^/]+\/[^/]+\.jpg|landing\/[^/]+\.webp)$/.test(file)) return [at('480'), file, file];
+    if (/^ui\/street(-tall)?\.jpg$/.test(file)) return [at('480'), at('720'), file];
     if (file === 'ui/house.jpg') return ['ui/house-phone.jpg', 'ui/720/house.jpg', file];
     if (file === 'ui/house-phone.jpg') return [file, file, 'ui/720/house.jpg'];
     return [file, file, file];

@@ -1,3 +1,6 @@
+2026-12-30 THE HOUSE AND THE GROUND FLOOR'S PLAN ARE ONE LIVE 3D MODEL (live-house/, docs/LIVE-HOUSE.md). The opening film stops
+at the street, where the visitor chooses the tour or the house. The splat house and the floor films below are history.
+
 2026-12-22 THE ORBIT FILMS ARE GONE (owner): the house that turns is the 3D house (a Gaussian splat, splat/,
 docs/SPLAT-ORBIT.md), over a still (ui/rest.jpg, ui/rest-phone.jpg; upright phones flights/phone/rest-tall.jpg) that stands
 there until it is in, or on a device that cannot show it. There is no film fallback any more; the last version with the
