@@ -2259,11 +2259,8 @@
   window.addEventListener('walk-drag', () => {
     if (screen !== 'room') return;
     const g = G();
-    if (g && g.running && !g.paused && !g.holding) {
-      g.pause();
-      remember();
-      pausedTip( { kind: 'paused', ms: 4000, target: $.midRoom });
-    }
+    /* he talks on while the visitor looks around (2026-12-30, owner); only the pause button stops him */
+    if (g && g.running) g.takeView();
     if (capKind === 'hint' && !capTarget) clearCaption('hint');
     paintMid();
   });

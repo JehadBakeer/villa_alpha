@@ -374,6 +374,7 @@
     (step.looks || []).forEach(([at, yaw, pitch, seconds]) => {
       ctx.looks = ctx.looks.then(async () => {
         await untilAudio(token, lineFile(part, step), step.from + at, line);
+        if (viewTaken) return;
         looking += 1;
         try { await W().look(yaw, pitch, seconds); } finally { looking -= 1; }
       });
@@ -507,6 +508,9 @@
   /* A part said to its end: the guide stays there until Next (2026-12-30, owner: "when he finishes, don't move on until I
      press Next"). The run is kept, so the bar and its line stay; the view is the visitor's. */
   let holding = false;
+  /* The visitor turned the view while he speaks: he talks on, and leaves the view to them for the rest of this part
+     (2026-12-30, owner: "if I move while the guide is talking, he doesn't go quiet"; before, a drag paused him). */
+  let viewTaken = false;
   /* fromStep: carry on from that sentence of the first part; keepView: the visitor's own view is kept on arrival (a return
      to where they left the tour, owner's PDF boards 7 and 12). */
   const runFrom = async (index, { continuing = false, fromStep = 0, keepView = false } = {}) => {
@@ -534,6 +538,7 @@
         else await placeAt(token, part, keepView);
       } finally { if (token === run) { onWay = false; hurry(false); } }
       emit('arrived', { index, part });
+      viewTaken = false;
       await playPart(token, part, Math.max(0, Math.min(part.steps.length - 1, fromStep | 0)));
       emit('part-done', { index, part });
       hush();
@@ -725,6 +730,11 @@
     get stops() { return PARTS.map((p) => p.stop).filter(Boolean); },
     /* he has finished this part and waits for Next */
     get holding() { return holding; },
+    takeView() {
+      if (current < 0 || holding || (paused && !resuming)) return;
+      viewTaken = true;
+      if (W()) W().letGo();
+    },
     get step() { return current >= 0 ? stepNow : 0; },
     levelOf: levelOfPart,
     /* The parts of one floor, in order (its plan first). */
