@@ -127,7 +127,11 @@
   let give = 1;
   /* A stop may ask for a wider lens on an upright phone (tour.json phoneFov; the majlis, 2026-12-23, owner: "without
      feeling too close"): its 360 picture is taken well inside the seating. Everywhere else the stop's own lens. */
-  const baseFov = () => {
+  /* The lens of the film the view is on its way into or out of (tour.json clip.from / clip.to fov): k 0 = the stop's, 1 = the
+     film's. */
+  let filmLens = null;
+  const baseFov = () => { const own = stopFov(); return filmLens ? own + (filmLens.fov - own) * filmLens.k : own; };
+  const stopFov = () => {
     const stop = tour && room && tour.rooms[room];
     return PHONE && stop && stop.phoneFov && stage.clientHeight > stage.clientWidth ? Math.max(view.fov, stop.phoneFov) : view.fov;
   };
@@ -1120,19 +1124,25 @@
   });
 
   /* Turns the view the short way to a yaw, at a steady speed with eased ends; a look up or down is levelled back to the stop's own pitch on the way, so a video starts where it was made. */
-  const turnTo = async (yaw, seconds = null) => {
+  /* aim: { pitch, fov } the film's own (fov null: back to the stop's lens); without it the stop's pitch. */
+  const turnTo = async (yaw, seconds = null, aim = {}) => {
+    const toPitch = aim.pitch ?? restPitch;
+    const lensFrom = filmLens ? filmLens.k : 0;
+    if (aim.fov) filmLens = { fov: aim.fov, k: lensFrom };
+    const lensBy = (aim.fov ? 1 : aim.fov === null ? 0 : lensFrom) - lensFrom;
+    const setLens = (k) => { if (filmLens) filmLens.k = lensFrom + lensBy * k; };
     const from = view.yaw;
     const delta = wrap(yaw - from);
     const fromPitch = view.pitch;
     const fromZoom = zoom;
     zoomRun += 1;
-    const tilt = restPitch - fromPitch;
+    const tilt = toPitch - fromPitch;
     /* The quick first turn (2026-12-05, owner: the turn before a move "is still too slow"): the same as the turn before a floor's
        flight (app.js glideMs): 0.45 s for a few degrees up to 0.7 s for a half turn, smootherstep eased, then straight into the video.
        It used to be held under PEAK, which made a half turn about 4.9 s. */
     /* zoomed in, the turn also draws back to the stop's own view, where the film starts */
-    const turn = Math.max(Math.abs(delta), Math.abs(tilt), (fromZoom - 1) * 20);
-    if (turn < 0.05 && seconds == null) { view.yaw = wrap(yaw); view.pitch = restPitch; redraw(); return; }
+    const turn = Math.max(Math.abs(delta), Math.abs(tilt), (fromZoom - 1) * 20, Math.abs(lensBy) * 2);
+    if (turn < 0.05 && seconds == null) { view.yaw = wrap(yaw); view.pitch = toPitch; setLens(1); redraw(); return; }
     /* Under 15° it is shorter still, so a nudge of a few degrees is not a pause (no less than 0.15 s). */
     const time = seconds ?? Math.max(0.15, (0.45 + 0.25 * Math.min(1, turn / 180)) * Math.sqrt(Math.min(1, turn / 15)));
     const smoother = (t) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -1141,7 +1151,8 @@
       if (trip && trip.cut) return;
       const t = Math.min((performance.now() - start) / (time * 1000), 1);
       view.yaw = wrap(from + delta * smoother(t));
-      view.pitch = t >= 1 ? restPitch : fromPitch + tilt * smoother(t);
+      view.pitch = t >= 1 ? toPitch : fromPitch + tilt * smoother(t);
+      setLens(smoother(t));
       zoom = t >= 1 ? 1 : fromZoom + (1 - fromZoom) * smoother(t);
       draw();
       if (t >= 1) break;
@@ -1227,6 +1238,7 @@
     homing = false;
     if (REAL_CAMERAS[key] && !realReady) checkReal();
     give = 1;
+    filmLens = null;
     zoomRun += 1;
     const stop = tour.rooms[key];
     shown = await SiteWait.on(loadPicture(key));
@@ -1385,7 +1397,7 @@
       const shownFirst = firstFrame(video);
       return video.play().then(() => shownFirst);
     };
-    await turnTo(clip.startYaw);
+    await turnTo(clip.startYaw, null, clip.from);
     let flatRun = null;
     try {
       await loadOrCut(start());
@@ -1415,15 +1427,23 @@
       await frame();
       /* Phones and tablets (2026-12-17, owner: "when it ends the screen shows the old panorama for a moment"): their
          graphics put the new stop's picture on screen a few frames after it is drawn, so the film stays over it longer. */
-      const landing = softOut && !flat && link.end;
-      if (landing) { view.yaw = wrap(clip.endYaw); draw(); }
+      /* A film made from the site's own 360 spots (clip.to: its last view and lens, 2026-12-30) needs no melting: the room
+         takes over on that very view and turns on to its own. */
+      const landing = (softOut || clip.to) && !flat && link.end;
+      if (landing) {
+        view.yaw = wrap(clip.endYaw);
+        if (clip.to) { view.pitch = clip.to.pitch; filmLens = { fov: clip.to.fov, k: 1 }; }
+        draw();
+      }
       if (TOUCH) { await frame(); await frame(); await frame(); }
       if (landing) {
         /* The room comes up facing the way the film ends, and turns on to the view it opens on as the film melts away. */
         if (melting) melting.cancel();
-        melting = melt(video, 1, 0, SOFT_OUT);
+        melting = null;
+        if (softOut) melting = melt(video, 1, 0, SOFT_OUT); else video.classList.remove('on');
         const turn = Math.abs(wrap(link.end.yaw - clip.endYaw));
-        await orCut(Promise.all([melting.finished, turnTo(link.end.yaw, Math.max(SOFT_OUT / 1000, (turn * 1.875) / PEAK))]));
+        await orCut(Promise.all([melting && melting.finished, turnTo(link.end.yaw, Math.max(SOFT_OUT / 1000, (turn * 1.875) / PEAK), { fov: null })]));
+        filmLens = null;
       }
       video.classList.remove('on');
       if (melting) melting.cancel();
