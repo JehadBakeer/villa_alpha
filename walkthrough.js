@@ -889,7 +889,7 @@
     doorsBox.querySelectorAll('.tour-way').forEach((item) => item.remove());
     setHot(null);
     buttons = [];
-    tour.links.filter((link) => link.from === room && !noButton(link)).forEach((link) => {
+    tour.links.filter((link) => link.from === room).forEach((link) => {
       addWay({ label: link.label, outline: link.door, button: link.button, bottom: link.bottom, soft: link.soft, corners: link.corners, dot: link.dot, act: () => go(link) });
     });
     /* The live site has no "coming soon" here: the stair's ways are ways like the rest (they open those floors' plans). */
@@ -1085,7 +1085,7 @@
   /* What the stop can lead to, loaded one piece at a time once it is on screen: first the move films out of it (each file
      kept in memory, then its player made ready on its first frame), then the pictures of the stops they lead to. */
   const prepareNext = () => {
-    const out = tour.links.filter((link) => link.from === room && !noButton(link));
+    const out = tour.links.filter((link) => link.from === room);
     const guided = guideLeads();
     const trips = (tour.trips || []).filter((way) => guided && way.from === room);
     /* the guided tour's next stop first, in the films as in the pictures (2026-12-30) */
@@ -1517,14 +1517,11 @@
     setTimeout(() => { canvas.style.transition = ''; }, 220);
   };
   /* The films between rooms are back (2026-12-29, owner: "add the moves again"). A way with no film in tour.json is a quick
-     fade: leaving bedrooms 02, 03 and 04 (owner, 2026-12-22), and a trip through several stops with no film of its own. So
+     fade: a trip through several stops with no film of its own. Upstairs every room and the roof's stair
+     joins the family lounge both ways, with films (2026-12-30, owner: no stop before the stairs, all ways go to the lounge). So
      is every move with the films switched off in the settings, or whose film cannot be had (filmHere, above). In a
      fade the view on screen melts straight into the next stop, facing the same way (go, above) or, in the guided tour, on
      the view its film lands on; the old view is held as a copy over the canvas and fades. */
-  /* One way (2026-12-22, owner: "bedrooms that are not the primary have no going back to the hall"): these bedrooms show no
-     button back to the upper hall; the way on is Next or the floor plan. The guided tour still finds its way by the link. */
-  const ONE_WAY = ['bed02', 'bed03', 'bed04'];
-  const noButton = (link) => link.to === 'upperhall' && ONE_WAY.includes(link.from);
   const FADE_MS = 450;
   const fadeTo = async (link, asked, facing, onStart) => {
     await SiteWait.on(loadPicture(link.to));

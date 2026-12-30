@@ -72,7 +72,7 @@
       { from: 8.15, to: null, looks: [[0, -27.48, -5, 1.4]] },
     ] },
     /* ---- First floor and roof (owner 12-11: "continue the walkthrough along the whole home ... dont show me do everything
-       now"). Path: kitchen -> first floor plan -> upper hall, bedrooms 02, 03, 04 (back through the hall), family lounge,
+       now"). Path: kitchen -> first floor plan -> bedrooms 02, 03, 04, family lounge (the upper hall's stop taken out 2026-12-30, owner),
        primary suite -> roof plan -> roof majlis, service, side and front terraces. Times cut from the owner's recordings
        15_ ... 26_ (12-11 evening); a missing file runs silent on ESTIMATED timing (FakeVoice). ---- */
     { id: 'plan1', file: '15_first_floor_plan.mp3', plan: 1, steps: [
@@ -82,19 +82,15 @@
       { from: 6.68, to: 8.12, lights: [[0, ['Family Lounge']]] },
       { from: 8.68, to: null, lights: [[0, []]], facts: [[0, null]] },
     ] },
-    { id: 'upperhall', file: '16_upper_hall.mp3', stop: 'upperhall', arrive: [23.94, -3.87], steps: [
-      { from: 0, to: 2.96, looks: [[2.9, 132.3, -18, 1.4]] },
-      { from: 3.46, to: 5.05 },
-    ] },
-    { id: 'bed02', file: '17_bedroom_02.mp3', stop: 'bed02', from: 'upperhall', steps: [
+    { id: 'bed02', file: '17_bedroom_02.mp3', stop: 'bed02', arrive: [-45, -7.46], steps: [
       { from: 0, to: 2.62, looks: [[0.9, -61.6, -15, 1.2]] },
       { from: 2.95, to: 4.04 },
     ] },
-    { id: 'bed03', file: '18_bedroom_03.mp3', stop: 'bed03', from: 'bed02', via: ['upperhall', 'bed03'], steps: [
+    { id: 'bed03', file: '18_bedroom_03.mp3', stop: 'bed03', from: 'bed02', via: ['family', 'bed03'], steps: [
       { from: 0, to: 2.39, looks: [[1.2, 79.4, -15, 1.1], [2.1, 180, 0, 1.5]] },
       { from: 2.51, to: 3.68 },
     ] },
-    { id: 'bed04', file: '19_bedroom_04.mp3', stop: 'bed04', from: 'bed03', via: ['upperhall', 'bed04'], steps: [
+    { id: 'bed04', file: '19_bedroom_04.mp3', stop: 'bed04', from: 'bed03', via: ['family', 'bed04'], steps: [
       { from: 0, to: 3.12, looks: [[0.3, 113.2, -18, 1.3]] },
     ] },
     { id: 'family', file: '20_family_lounge.mp3', stop: 'family', from: 'bed04', steps: [
