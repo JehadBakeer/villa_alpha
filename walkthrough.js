@@ -1017,7 +1017,7 @@
     if (!drag || event.pointerId !== drag.id) return;
     if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > CLICK_SLOP) {
       drag.moved = true;
-      /* The visitor takes the view (the new interface pauses the guide on it). */
+      /* The visitor takes the view (the guide talks on and stops turning it, ui.js). */
       window.dispatchEvent(new CustomEvent('walk-drag'));
     }
     if (drag.fixed) return;
@@ -1167,8 +1167,9 @@
   };
   const homeDue = () => {
     homeTimer = 0;
-    /* the guide has the view again and turns it itself */
-    if (!room || guideLeads()) return;
+    if (!room) return;
+    /* not while the guide speaks: looked at again until he has finished */
+    if (guideLeads()) { homeAfter(500); return; }
     const left = stirredAt + HOME_AFTER - performance.now();
     if (left > 0) { homeAfter(left); return; }
     if (!viewFree()) { homeAfter(500); return; }
@@ -1632,6 +1633,8 @@
     get stops() { return tour ? tour.rooms : {}; },
     /* For the guided tour (guide.js, 2026-12-11): a slow, eased look to a yaw and pitch; the view set at once (a stop's
        arrival view); and a trip through the given stops by the existing films, resolving once it has arrived. */
+    /* Ends the turn under way where it is: the visitor has the view. */
+    letGo() { looks += 1; },
     async look(yaw, pitch, seconds = 1.4) {
       const mine = (looks += 1);
       let fy = view.yaw;
