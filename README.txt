@@ -50,7 +50,7 @@ able to tell the differance"; code before it in Backups\Prototype 4 (rendered) 2
   Lit floor   only the gold is drawn, added over the playing film; the floor under the pointer is read back without
               waiting on the graphics card (WebGL 2), which had cost ~10 ms a time.
   Stops       all 19; double click a room goes to its stop; Start walkthrough starts outside; Walk through this floor
-              starts at the picked stop, else the upper hall or the living room; Leave the tour in the street.
+              starts at the picked stop, else the family lounge or the living room; Leave the tour in the street.
   Arrows      left/right step through the stop's pictures, as live; they no longer turn the view.
   Dots        no detail dot near a button or over a doorway, as live.
   Still different: see PARITY.md.

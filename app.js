@@ -1126,12 +1126,12 @@
     await fadeThrough(async () => openPlan(f));
     busy = false;
   }
-  /* Walk through this floor (walk.js startGuide): the stop picked on the plan, else the upper hall on the first floor and
+  /* Walk through this floor (walk.js startGuide): the stop picked on the plan, else the family lounge on the first floor and
      the living room on the others. */
   $('plan-start').addEventListener('click', () => {
     if (!planFloor) return;
     const picked = pickedRoom && pickedRoom.walkable ? pickedRoom.room.stop : null;
-    enterTour(picked || (planFloor.level === 1 ? 'upperhall' : 'living'));
+    enterTour(picked || (planFloor.level === 1 ? 'family' : 'living'));
   });
 
   /* ---------- The room card, floating over its room (tour.js openRoomCard, placeRoomCard) ---------- */
