@@ -1,0 +1,234 @@
+{
+  "note": "Angles in degrees. yaw 0 = towards the street (+z), positive turns towards +x; pitch positive looks up; fov is vertical. Points are [x, y, z] in metres. way.point is on the walk about 2.5 m ahead of the stop; way.route is the stop, the points the path is drawn through, and the next stop.",
+  "moves": [
+    {
+      "name": "dining-to-majlis",
+      "file": "moves/0-ground/dining-to-majlis-3-hd.mp4",
+      "start": {
+        "yaw": -20.9,
+        "pitch": -6.3,
+        "fov": 62
+      },
+      "end": {
+        "yaw": -90,
+        "pitch": -5,
+        "fov": 62
+      },
+      "frames": 110,
+      "seconds": 3.667,
+      "fps": 30,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "dining-to-courtyard",
+      "file": "moves/0-ground/dining-to-courtyard-3-hd.mp4",
+      "start": {
+        "yaw": 146,
+        "pitch": -6.3,
+        "fov": 62
+      },
+      "end": {
+        "yaw": -90,
+        "pitch": -6.34,
+        "fov": 62
+      },
+      "frames": 146,
+      "seconds": 4.867,
+      "fps": 30,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "courtyard-to-dining",
+      "file": "moves/0-ground/courtyard-to-dining-3-hd.mp4",
+      "start": {
+        "yaw": -3.5,
+        "pitch": -6.34,
+        "fov": 62
+      },
+      "end": {
+        "yaw": 146,
+        "pitch": -6.3,
+        "fov": 62
+      },
+      "frames": 171,
+      "seconds": 5.7,
+      "fps": 30,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "courtyard-to-living",
+      "file": "moves/0-ground/courtyard-to-living-3-hd.mp4",
+      "start": {
+        "yaw": -176.2,
+        "pitch": -6.34,
+        "fov": 62
+      },
+      "end": {
+        "yaw": -151.7,
+        "pitch": -6.44,
+        "fov": 62
+      },
+      "frames": 123,
+      "seconds": 4.1,
+      "fps": 30,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "kitchen-to-living",
+      "file": "moves/0-ground/kitchen-to-living-3-hd.mp4",
+      "start": {
+        "yaw": -18.78,
+        "pitch": -5.71,
+        "fov": 62
+      },
+      "end": {
+        "yaw": -151.7,
+        "pitch": -6.44,
+        "fov": 62
+      },
+      "frames": 207,
+      "seconds": 6.9,
+      "fps": 30,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "garden-to-living",
+      "file": "moves/0-ground/garden-to-living-3-hd.mp4",
+      "start": {
+        "yaw": 15,
+        "pitch": -4,
+        "fov": 62
+      },
+      "end": {
+        "yaw": -151.7,
+        "pitch": -6.44,
+        "fov": 62
+      },
+      "frames": 261,
+      "seconds": 8.7,
+      "fps": 30,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "sidepath-to-garden",
+      "file": "moves/0-ground/sidepath-to-garden-3-hd.mp4",
+      "start": {
+        "yaw": 137.999,
+        "pitch": 0,
+        "fov": 62
+      },
+      "end": {
+        "yaw": -180,
+        "pitch": -4,
+        "fov": 62
+      },
+      "frames": 212,
+      "seconds": 7.067,
+      "fps": 30,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "frontcourt-to-sidepath",
+      "file": "moves/0-ground/frontcourt-to-sidepath-3-hd.mp4",
+      "start": {
+        "yaw": -100.3,
+        "pitch": 1,
+        "fov": 62
+      },
+      "end": {
+        "yaw": 137.999,
+        "pitch": 0,
+        "fov": 62
+      },
+      "frames": 206,
+      "seconds": 6.867,
+      "fps": 30,
+      "width": 1280,
+      "height": 720,
+      "way": {
+        "point": [
+          -1.04,
+          1.42,
+          11.03
+        ],
+        "route": [
+          [
+            1.39,
+            1.15,
+            11.54
+          ],
+          [
+            -2.6,
+            1.6,
+            10.7
+          ],
+          [
+            -3.8,
+            1.6,
+            8.6
+          ],
+          [
+            -3.88,
+            1.5,
+            3.45
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sidepath-to-frontcourt",
+      "file": "moves/0-ground/sidepath-to-frontcourt-3-hd.mp4",
+      "start": {
+        "yaw": 0.099,
+        "pitch": 0,
+        "fov": 62
+      },
+      "end": {
+        "yaw": 178,
+        "pitch": 1,
+        "fov": 62
+      },
+      "frames": 261,
+      "seconds": 8.7,
+      "fps": 30,
+      "width": 1280,
+      "height": 720,
+      "way": {
+        "point": [
+          -3.84,
+          1.55,
+          5.95
+        ],
+        "route": [
+          [
+            -3.88,
+            1.5,
+            3.45
+          ],
+          [
+            -3.8,
+            1.6,
+            8.6
+          ],
+          [
+            -2.6,
+            1.6,
+            10.7
+          ],
+          [
+            1.39,
+            1.15,
+            11.54
+          ]
+        ]
+      }
+    }
+  ]
+}
