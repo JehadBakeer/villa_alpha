@@ -2273,7 +2273,45 @@
     paintMid();
   };
   $.midRoom.addEventListener('click', toggleRoom);
+  /* Next and Previous wait for the view to settle (2026-12-30, owner: "Next doesn't work until it settles, so I can't press
+     it ten times fast and finish the tour"): while a move, a fade, a floor change or the house's flight is under way a
+     press does nothing and is not kept. Replaces "Next during a move ends it" (12-22). Should something never arrive, the
+     buttons work again after STEP_STUCK, and Next then ends that move as it used to. */
+  const STEP_SETTLE = 400; // ms still before they work again
+  const STEP_STUCK = 15000;
+  let movingSince = 0;
+  let movedAt = -STEP_SETTLE;
+  /* paused on the way to a stop: Next carries on, it does not skip */
+  const heldOnWay = () => { const g = G(); return !!(g && g.running && g.onWay && g.paused && !g.resuming); };
+  const stepLocked = () => {
+    const g = G();
+    const h = H();
+    const w = W();
+    const now = performance.now();
+    if (heldOnWay()) { movingSince = 0; return false; }
+    if (rising || toHouse || switching || (h && h.busy) || (screen === 'room' && w && w.busy) || (g && g.running && g.onWay)) {
+      if (!movingSince) movingSince = now;
+      movedAt = now;
+      return now - movingSince < STEP_STUCK;
+    }
+    movingSince = 0;
+    return now - movedAt < STEP_SETTLE;
+  };
+  const paintSteps = () => {
+    const locked = stepLocked();
+    if ($.nextBtn.classList.contains('is-locked') === locked) return;
+    [$.nextBtn, $.prevBtn].forEach((b) => { b.classList.toggle('is-locked', locked); b.setAttribute('aria-disabled', String(locked)); });
+  };
+  setInterval(paintSteps, 100);
   const stepRoom = (by) => {
+    if (stepLocked()) return;
+    if (heldOnWay()) { G().resume(); clearCaption('paused'); paintMid(); return; }
+    movingSince = 0; // a press let through a stuck move: the wait starts again
+    stepNow(by);
+    movedAt = performance.now();
+    paintSteps();
+  };
+  const stepNow = (by) => {
     if (screen === 'rest') { stepHouse(by); return; }
     const g = G();
     const w = W();
@@ -2284,7 +2322,7 @@
       g.step(by);
       return;
     }
-    /* on a walk of the visitor's own: Next ends it at the stop it leads to, as in the guided tour */
+    /* on a walk of the visitor's own that never arrives (STEP_STUCK): Next ends it at the stop it leads to */
     if (by > 0 && w && w.busy && w.finishMove && w.finishMove()) return;
     /* the side path is not in the tour: it counts with the garden, and Back from it goes to the garden */
     const at = g.partOfStop(w && w.room);
@@ -3002,7 +3040,7 @@
     }
     if (((screen === 'room' && !detailsOpen && !menuOpen) || screen === 'rest') && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       const forward = (event.key === 'ArrowLeft') === ar();
-      stepRoom(forward ? 1 : -1);
+      if (!event.repeat) stepRoom(forward ? 1 : -1); // a key held down is one press
       event.preventDefault();
     }
   });
