@@ -586,15 +586,17 @@
     house.set({ still: null, k: 0 });
     atStreet = false;
   };
-  /* The visitor's choice at the street: the house. */
-  async function showHouse() {
+  /* The street's button: the house. onGo: called as the camera sets off (the guide's first words, ui.js goHouse). */
+  async function showHouse(onGo) {
     const free = () => !busy && mode === 'building' && atStreet;
     /* not held up meanwhile: the tour may be chosen instead */
     if (!free() || !(house || (await houseIn(60000))) || !free()) return false;
     busy = true;
     window.Sound && Sound.play('out', { seconds: 1.4 });
+    if (onGo) onGo();
     await leaveStreet(3420);
     backAtHouse();
+    resumeAt = performance.now(); /* turning at once: he is describing it */
     busy = false;
     syncOrbitButton();
     return !atStreet;
