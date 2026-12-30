@@ -1279,7 +1279,7 @@
     return [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c];
   };
   const ZOOM_MAX = 3.2;
-  /* The live plan can be moved a little even when all of it shows (two fingers always move it); slack: that much of the card. */
+  /* The live plan can be moved a little even when all of it shows (one finger moves it); slack: that much of the card. */
   const clampPan = (v, slack = 0.25) => {
     v.zoom = clamp(v.zoom, 1, ZOOM_MAX);
     const live = isLive(v.level);
@@ -1770,35 +1770,34 @@
     renderFoot();
   });
 
-  /* Gestures on the card (2026-12-30, owner: "sometimes swiping turns the model, other times moves it"): the same at every
-     zoom. One finger (or the mouse) turns and tilts the live plan; two fingers (or the right mouse button) move it, and a
-     pinch zooms; a tap picks a room. The old plan pictures cannot turn: there one finger moves too. The first gesture
-     stops the tour. A gesture may begin on a room's name as well: the names cover much of the plan on a phone. */
+  /* Gestures on the card, the same at every zoom (2026-12-30, owner: "one finger to move, two fingers to turn", the other way
+     round from before). One finger moves the plan. Two fingers turn it: across turns, up and down tilts, a twist turns it
+     with them; drawn together or apart they zoom instead. The mouse keeps its own: a drag turns, the right button moves. A
+     tap picks a room. The old plan pictures cannot turn: there any drag moves. The first gesture stops the tour. A gesture
+     may begin on a room's name as well: the names cover much of the plan on a phone. */
   const pointers = new Map();
   let gesture = null;
   let dragged = false; // the press now on, or just ended, was a drag: a room's name under it is not pressed
   const stagePoint = (event) => { const st = stageRect(); return [event.clientX - st.left, event.clientY - st.top]; };
   const gapOf = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const midOf = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const slantOf = (a, b) => (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+  const twoFrom = (ids, a, b) => ({ ids, a, b, d: Math.max(10, gapOf(a, b)), mid: midOf(a, b), slant: slantOf(a, b), zoom: pv.zoom, pan: [pv.panX, pv.panY], kind: null });
   const twoBegin = () => {
     const ids = [...pointers.keys()].slice(0, 2);
-    const [a, b] = ids.map((id) => pointers.get(id));
-    /* zoomed in, two fingers move and zoom at once; at its normal size the plan waits to see which it is (twoKind) */
-    return { ids, a, b, d: Math.max(10, gapOf(a, b)), mid: midOf(a, b), zoom: pv.zoom, pan: [pv.panX, pv.panY], kind: pv.zoom > 1.01 ? 'both' : null };
+    return twoFrom(ids, ...ids.map((id) => pointers.get(id)));
   };
-  /* At normal size fingers drawn together pull the way out of the house, so a move must not be taken for that: both
-     fingers going the same way is a move, and anything else a pinch. */
+  /* Which of the two it is, a turn or a pinch, is settled by the fingers' first few pixels and then kept, so that the plan
+     never turns and zooms at once: going the same way or round each other they turn it, anything else is a pinch. */
   const twoKind = (p, a, b) => {
-    const va = [a[0] - p.a[0], a[1] - p.a[1]];
-    const vb = [b[0] - p.b[0], b[1] - p.b[1]];
-    const la = Math.hypot(...va);
-    const lb = Math.hypot(...vb);
+    const la = gapOf(a, p.a);
+    const lb = gapOf(b, p.b);
     if (Math.max(la, lb) < 6) return null;
     if (Math.min(la, lb) < 4 && Math.max(la, lb) < 24) return null; // one finger is still: is the other only first?
-    const closing = Math.abs(gapOf(a, b) - p.d);
-    const travel = gapOf(midOf(a, b), p.mid);
-    return va[0] * vb[0] + va[1] * vb[1] >= 0 && travel >= closing ? 'move' : 'pinch';
+    return Math.max(gapOf(midOf(a, b), p.mid), twistArc(p, a, b)) >= Math.abs(gapOf(a, b) - p.d) ? 'turn' : 'pinch';
   };
+  const twistOf = (from, to) => ((to - from + 540) % 360) - 180;
+  const twistArc = (p, a, b) => (Math.abs(twistOf(p.slant, slantOf(a, b))) * Math.PI * p.d) / 180;
   const dragOn = () => {
     gesture.moved = true;
     dragged = true;
@@ -1810,7 +1809,7 @@
     if (!gesture || !gesture.pinch || !pv) return;
     cancelAnimationFrame(gesture.frame);
     gesture.frame = 0;
-    const p = gesture.pinch;
+    let p = gesture.pinch;
     const [a, b] = p.ids.map((id) => pointers.get(id));
     if (!a || !b) return;
     if (!p.kind) p.kind = twoKind(p, a, b);
@@ -1818,10 +1817,24 @@
     if (!gesture.moved) dragOn();
     const d = gapOf(a, b);
     const mid = midOf(a, b);
-    if (p.kind === 'move') {
-      if (p.d - d > 60 && p.d - d > 2 * gapOf(mid, p.mid)) { p.kind = 'pinch'; p.d = d; } // it became a pinch after all
-      else if (d > p.d * 1.15) { p.kind = 'both'; p.d *= 1.15; }
+    if (p.kind === 'turn') {
+      const change = Math.abs(d - p.d);
+      if (change > 60 && change > 2 * Math.max(gapOf(mid, p.mid), twistArc(p, a, b))) {
+        /* it became a pinch after all: from here */
+        p = gesture.pinch = Object.assign(twoFrom(p.ids, a, b), { kind: 'pinch' });
+      } else {
+        const was = p.at || { mid: p.mid, slant: p.slant };
+        p.at = { mid, slant: slantOf(a, b) };
+        touchedPlan();
+        if (H() && H().livePlan) { turnBy(mid[0] - was.mid[0], mid[1] - was.mid[1], twistOf(was.slant, p.at.slant)); return; }
+        pv.panX = p.pan[0] + (mid[0] - p.mid[0]);
+        pv.panY = p.pan[1] + (mid[1] - p.mid[1]);
+        clampPan(pv);
+        applyPlan();
+        return;
+      }
     }
+    if (p.kind === 'pinch' && p.zoom > 1.01) p.kind = 'both'; // zoomed in, a pinch never pulls the way out
     if (p.kind === 'pinch') {
       if (d < p.d * 1.02) {
         if (d < p.d || pull > 0) { gesture.pulling = true; pullSet((p.d - d) * 0.9); }
@@ -1833,7 +1846,7 @@
     pv.zoom = p.zoom;
     pv.panX = p.pan[0] + (mid[0] - p.mid[0]);
     pv.panY = p.pan[1] + (mid[1] - p.mid[1]);
-    zoomAt(pv, p.kind === 'move' ? 1 : d / p.d, mid[0], mid[1]);
+    zoomAt(pv, d / p.d, mid[0], mid[1]);
     touchedPlan();
     applyPlan();
   };
@@ -1855,12 +1868,12 @@
     }
     return uv;
   };
-  const turnBy = (dx, dy) => {
+  const turnBy = (dx, dy, twist = 0) => {
     const h = H();
-    if (pv.zoom <= 1.01) { h.turnPlan(dx, dy); return; }
+    if (pv.zoom <= 1.01) { h.turnPlan(dx, dy, twist); return; }
     if (!gesture.about) gesture.about = middleUV();
     const was = h.livePlanPoint(pv, gesture.about);
-    h.turnPlan(dx, dy);
+    h.turnPlan(dx, dy, twist);
     const now = h.livePlanPoint(pv, gesture.about);
     pv.panX += was[0] - now[0];
     pv.panY += was[1] - now[1];
@@ -1878,7 +1891,7 @@
     pointers.set(event.pointerId, stagePoint(event));
     tweenId += 1;
     dragged = false;
-    gesture = { moved: false, start: stagePoint(event), pan: [pv.panX, pv.panY], pinch: null, shift: event.pointerType === 'mouse' && event.button === 2 };
+    gesture = { moved: false, start: stagePoint(event), pan: [pv.panX, pv.panY], pinch: null, moves: event.pointerType !== 'mouse' || event.button === 2, right: event.pointerType === 'mouse' && event.button === 2 };
     if (pointers.size >= 2) gesture.pinch = twoBegin();
   };
   const pointerMove = (event) => {
@@ -1896,11 +1909,11 @@
     if (!gesture.going && Math.hypot(dx, dy) < (gesture.left ? 14 : 6)) return;
     if (!gesture.going) {
       gesture.going = true;
-      if (gesture.left) { gesture.start = p; gesture.at = p; }
+      if (gesture.left) { tweenId += 1; gesture.start = p; gesture.pan = [pv.panX, pv.panY]; }
       dragOn();
     }
     const h = H();
-    if (h && h.livePlan && !gesture.shift) {
+    if (h && h.livePlan && !gesture.moves) {
       const from = gesture.at || gesture.start;
       gesture.at = p;
       touchedPlan();
@@ -1910,7 +1923,7 @@
     pv.panX = gesture.pan[0] + (p[0] - gesture.start[0]);
     pv.panY = gesture.pan[1] + (p[1] - gesture.start[1]);
     clampPan(pv);
-    if (gesture.shift || pv.zoom > 1.01 || Math.hypot(dx, dy) > 12) touchedPlan();
+    if (gesture.moves || pv.zoom > 1.01 || Math.hypot(dx, dy) > 12) touchedPlan();
     applyPlan();
   };
   const endPointer = (event) => {
@@ -1921,7 +1934,7 @@
     if (gesture.pulling) { gesture.pulling = false; pullRelease(); }
     const zoomedOut = gesture.pinch && gesture.pinch.zoom > 1.01;
     if (pointers.size && pv) {
-      gesture = { moved: true, start: [...pointers.values()][0], pan: [pv.panX, pv.panY], pinch: null, left: true };
+      gesture = { moved: true, start: [...pointers.values()][0], pan: [pv.panX, pv.panY], pinch: null, left: true, moves: true };
       if (pointers.size >= 2) gesture.pinch = twoBegin();
     } else { gesture = null; $.hit.classList.remove('is-dragging'); }
     if (zoomedOut && pointers.size < 2) settlePlan();
@@ -1945,7 +1958,7 @@
   });
   $.hit.addEventListener('pointerleave', () => { labelItems.forEach((i) => i.el.classList.remove('is-hot')); hoverStop = null; $.hit.style.cursor = ''; if (H() && H().hoverPlanAt) H().hoverPlanAt(null); });
   $.hit.addEventListener('pointerup', (event) => {
-    if (screen !== 'plan' || !gesture || gesture.moved || gesture.shift || pointers.size > 1 || !H() || !H().hoverPlanAt) return;
+    if (screen !== 'plan' || !gesture || gesture.moved || gesture.right || pointers.size > 1 || !H() || !H().hoverPlanAt) return;
     const stop = H().hoverPlanAt(event.clientX, event.clientY); /* lights the pressed room; on touch it stays lit (litRoom) */
     /* A room pressed anywhere opens its window (owner 12-18: "when I press the room, anywhere in the room, open a window
        similar to the one before the UI revamp"); a second press on it, a double click, or the window's button goes in. */
