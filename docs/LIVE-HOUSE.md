@@ -13,7 +13,8 @@ floor's plan picture and the films between them. Both views come from the owner'
 
 **The visit.** The opening film, without a voice, stops at the street with one button, Start the tour: the camera goes to the
 house, which turns while the guide describes it (`guide/ar/01_opening.mp3`), then he is quiet; Next parts the floors into the
-ground floor's plan. If the house cannot be drawn, the button goes straight to the plan. The street's still (`ui/street.jpg`, `ui/street-tall.jpg`) is the film's last picture; `STREET` in app.js is
+ground floor's plan. The house has the rooms' own bar: play/pause is his description (the turn waits with him), Next the plan,
+Back the street (`showStreet`). If the house cannot be drawn, the button goes straight to the plan. The street's still (`ui/street.jpg`, `ui/street-tall.jpg`) is the film's last picture; `STREET` in app.js is
 its camera, so the model comes up in the same place. A new opening film needs new stills, `facade` / `tallFacade` (its last
 frame) in flights.json and site-data.js, and that camera.
 
@@ -34,6 +35,11 @@ and stands in a tall one (`homeTurn`), chosen as it opens and kept while the gui
 **From the plan to the street** (`flyToStop`, 2026-12-30): one move through the model. The floors come back down, the street comes in
 round the house in daylight (`day` in live-house.js), and the camera lands on the very place, direction and lens of the outside
 stop's 360 (`stopCamera`), which melts in over it. A new street 360 needs `STREET_UP` / `STREET_DIP` measured again.
+
+**The plan fills the screen** (2026-12-30, owner): there is no card round it any more, on any device or floor. ui.js `cardBox` is
+the whole screen, `areaBox` the part the tabs, buttons and side column leave free; the whole plan is fitted into that and drawn
+on past it. On a screen held upright the plan stands (`homeTurn`). The first floor and roof pictures are cut at the plot's
+walls (`PLAN_EDGE`, app.js) and stand on the same dark ground.
 
 **If it cannot be drawn** (no WebGL 2, no `DecompressionStream`: Safari before 16.4; or the graphics are taken away), Start the tour
 goes on to the ground floor, which opens as its old picture (`plans/`).

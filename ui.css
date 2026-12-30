@@ -34,7 +34,8 @@ html.wx-mist .plan-shapes polygon.hot { fill: transparent !important; }
 .tour-doors-bottom .tour-door.is-behind:hover::before { color: #24343c; }
 /* the room's name button lights with the room pointed at (2026-12-17, owner) */
 .stage { background: #1d1915; }
-html.wx-plan-on .stage, html.wx-plan-on body { background: #d2d5d5; }
+html.wx-plan-on body { background: #14181b; }
+html.wx-plan-on .stage { background: radial-gradient(ellipse at 50% 46%, #272d32, #14181b 78%) #14181b; }
 .tour-still { background: transparent; }
 body { background: #1d1915; }
 
@@ -469,6 +470,9 @@ html[dir="rtl"] .wx-details.is-desk { inset: calc(78px + var(--safe-t)) auto cal
 @media (prefers-reduced-motion: reduce) { .wx-mid.is-invite { animation: none; box-shadow: 0 0 0 5px rgba(94, 143, 166, 0.5); } }
 /* Next lights up once the guide has finished, until it is pressed (2026-12-30, owner). */
 .wx-step.is-lit, .wx-step.is-lit:hover { background: #5e8fa6; color: #fff; animation: wx-invite 1.8s ease-in-out infinite; }
+/* the view still moving: Next and Previous wait (ui.js stepLocked) */
+.wx-step { transition: background 0.2s ease, opacity 0.2s ease; }
+.wx-step.is-locked, .wx-step.is-locked:hover { opacity: 0.35; cursor: default; background: none; animation: none; }
 @media (prefers-reduced-motion: reduce) { .wx-step.is-lit { animation: none; box-shadow: 0 0 0 5px rgba(94, 143, 166, 0.5); } }
 
 /* Every round top button the same: 44 px circle, 20 px icon (owner 12-18). */
@@ -870,7 +874,16 @@ html[dir="rtl"] .wx-land-steps button:last-child svg { transform: rotate(90deg);
 .wx-street .wx-house-load { display: none; }
 .wx.wx-house-wait .wx-street .wx-house-load { display: flex; }
 /* The live plan's ground is dark: the words over it on a computer are light. */
-.wx.wx-live-plan .wx-plan.is-fill .wx-plan-foot:not(.is-sheet) .wx-plan-note { color: rgba(251, 244, 235, 0.86); text-shadow: none; }
+.wx .wx-plan .wx-plan-foot:not(.is-sheet) .wx-plan-note { color: rgba(251, 244, 235, 0.86); text-shadow: none; }
+/* The plan fills the screen on every device (2026-12-30, owner: "remove the white frame, let the model take the whole
+   screen"): no card, the tabs and buttons float on the dark ground. */
+.wx .wx-card, .wx .wx-hit { border-radius: 0; box-shadow: none; }
+.wx .wx-plan-head, .wx .wx-plan-foot { z-index: 2; pointer-events: none; }
+.wx .wx-plan-foot.is-sheet { pointer-events: auto; }
+.wx .wx-plan .wx-tabs { background: rgba(251, 244, 235, 0.16); }
+.wx .wx-plan .wx-plan-foot:not(.is-sheet) .wx-text { color: #fbf4eb !important; text-decoration-color: rgba(251, 244, 235, 0.4); }
+.wx .wx-plan .wx-plan-foot:not(.is-sheet) .wx-main { background: #fbf4eb; color: #24343c !important; }
+@media (hover: hover) { .wx .wx-plan .wx-plan-foot:not(.is-sheet) .wx-main:hover { background: #5e8fa6; color: #fff !important; } }
 
 /* ---------- Book a visit | Create a tour: two pages side by side in one sheet (2026-12-30, owner: "another page to the
    side ... swipe or press the button"). Both pages are as tall as the taller one, so the sheet never changes size. ---------- */
@@ -892,3 +905,15 @@ html[dir="rtl"] .wx-pages-tabs[data-at="1"]::before { transform: translateX(-100
 @media (max-height: 830px) { .wx-page { gap: 8px; } }
 @media (max-height: 740px) { .wx-page { padding: 0 20px; gap: 6px; } .wx-pages-tabs { margin: 0 20px; padding: 3px; } .wx-pages-tabs::before { top: 3px; bottom: 3px; inset-inline-start: 3px; width: calc(50% - 3px); } .wx-pages-tabs button { min-height: 40px; font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .wx-pages-tabs::before { transition: none; } }
+
+/* The turning house has the rooms' own bar, in the same place, without its plan button (2026-12-30, owner: "next, previous
+   and play here the same as below"); Book a visit sits over it, beside it on a phone held sideways. */
+.wx[data-screen="rest"] .wx-bar-room { display: flex; order: 1; width: auto; padding: 0 18px; animation: wx-bar-in 0.6s ease 0.35s backwards; }
+.wx[data-screen="rest"] .wx-bar-room :is(.wx-planbtn, .wx-sep) { display: none; }
+.wx[data-screen="rest"] .wx-rest:not(.wx-street) { margin-bottom: 14px; }
+.wx.wx-going .wx-bar-room { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s ease, visibility 0s linear 0.25s; }
+@keyframes wx-bar-in { from { opacity: 0; } }
+@media (max-height: 500px) {
+  .wx[data-screen="rest"] .wx-rest:not(.wx-street) { position: absolute; bottom: calc(10px + var(--safe-b)); inset-inline-end: calc(var(--edge) + var(--safe-r)); width: auto; min-height: var(--bar-h); justify-content: center; margin: 0; }
+  .wx[data-screen="rest"] .wx-rest:not(.wx-street) .wx-book { min-height: 44px; align-self: center; padding: 0 18px; font-size: 15px; }
+}

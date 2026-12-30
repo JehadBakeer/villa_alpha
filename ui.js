@@ -57,7 +57,6 @@
     loadFilm: ['جارٍ تحميل الفيلم الافتتاحي', 'Loading the opening film'],
     loadStill: ['جارٍ تحميل صورة المنزل', 'Loading the view of the house'],
     startTour: ['ابدأ الجولة', 'Start the tour'],
-    guided: ['ابدأ الجولة المرشدة', 'Start the guided tour'],
     streetTour: ['ابدأ الجولة', 'Start the tour'],
     restHint: ['مرّر على أي دور لتراه، واضغط لتدخله', 'Point at a floor to see it, click to go in'],
     restHintTouch: ['اضغط على دور لتراه، واضغط مرة أخرى لتدخله', 'Tap a floor to see it, tap again to go in'],
@@ -317,7 +316,6 @@
         <p class="wx-rest-hint" data-el="restHint"></p>
         <div class="wx-rest-floors" data-el="restFloors"></div>
         <div class="wx-rest-acts">
-          <button class="wx-main wx-rest-go" type="button" data-el="guidedBtn" data-t="guided"></button>
           <button class="wx-book" type="button" data-el="bookRest">${ICON.visit}<span data-t="visitBtn"></span></button>
         </div>
       </div>
@@ -380,8 +378,6 @@
     labelsLevel = -1;
     $.infoBtn.setAttribute('aria-label', t('details'));
     nameFloorBtn();
-    $.prevBtn.setAttribute('aria-label', spoken(t('prevShort'), t('prev')));
-    $.nextBtn.setAttribute('aria-label', spoken(t('nextShort'), t('next')));
     $.planBtn.setAttribute('aria-label', t('plan'));
     $.zoomIn.setAttribute('aria-label', t('zoomIn'));
     $.zoomOut.setAttribute('aria-label', t('zoomOut'));
@@ -547,11 +543,11 @@
 
   /* ---------- Screens ---------- */
   let screen = 'loading';
-  /* The plan screens' light ground, the phone browser's own bars with it (they take the page's colour). */
+  /* The plan screens' dark ground, the live plan's own (2026-12-30, owner: no white frame), the phone browser's own bars with it (they take the page's colour). */
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const planGround = (on) => {
     html.classList.toggle('wx-plan-on', on);
-    if (themeColor) themeColor.content = on ? '#d2d5d5' : '#1d1915';
+    if (themeColor) themeColor.content = on ? '#14181b' : '#1d1915';
   };
   const setScreen = (name) => {
     if (screen === name) return;
@@ -583,6 +579,7 @@
     if (now && now !== document.body && !root.contains(now)) return;
     const pick = {
       room: [$.midRoom],
+      rest: [$.midRoom],
       plan: [$.foot && $.foot.querySelector('.wx-main'), $.tabs && $.tabs.querySelector('[aria-selected="true"]')],
     }[screen] || [];
     const el = pick.find(visible);
@@ -788,16 +785,20 @@
   window.addEventListener('pagehide', () => { if (screen === 'room' && !tourEnded) remember(); });
 
   /* ---------- The control bar's middle button ---------- */
+  const houseTalking = () => { const g = G(); return !!g && g.describing && (!g.paused || g.resuming); };
   const roomPaused = () => { const g = G(); return !g || !g.running || g.holding || (g.paused && !g.resuming); };
   const paintMid = () => {
-    const pausedR = roomPaused();
+    const atHouse = screen === 'rest';
+    const pausedR = atHouse ? !houseTalking() : roomPaused();
+    $.prevBtn.setAttribute('aria-label', atHouse ? t('prevShort') : spoken(t('prevShort'), t('prev')));
+    $.nextBtn.setAttribute('aria-label', atHouse ? t('nextShort') : spoken(t('nextShort'), t('next')));
     $.midRoom.innerHTML = pausedR ? ICON.play : ICON.pause;
     $.midRoom.setAttribute('aria-label', pausedR ? t('play') : t('pause'));
     $.midRoom.classList.toggle('is-call', capTarget === $.midRoom || (pausedR && capKind === 'paused'));
     $.pausedPill.hidden = !(screen === 'room' && pausedR && capKind !== 'paused' && G() && G().running && !G().holding);
     $.pausedPill.textContent = t('pausedPill');
     /* the guide has finished here and waits for Next: the button lights up (2026-12-30, owner) */
-    $.nextBtn.classList.toggle('is-lit', !!(G() && G().running && G().holding));
+    $.nextBtn.classList.toggle('is-lit', !!(G() && (atHouse ? G().described : G().running && G().holding)));
   };
   /* On a floor's plan, once its tour is running, the start button gives way to the tour's own bar (back | play/pause |
      next), as in the rooms; back on the plan with no tour running, the start button is there again (owner 12-18). */
@@ -866,7 +867,8 @@
   };
   /* The film stops at the street, with one button (2026-12-30, owner: "after the landing only a start-the-tour button; the
      guide comes for the 360 and describes the house while it turns, then he is quiet", "after Next, the plan"): the camera
-     goes to the live 3D house, the guide describes it, and the button there (Next, this first time) opens the plan. */
+     goes to the live 3D house, the guide describes it, and Next there opens the plan. The house has the rooms' own bar
+     (2026-12-30, owner: "next, previous and play here the same as below"): Back returns to the street. */
   const toStreet = () => { setScreen('facade'); setBar(true); afterFacade(); };
   $.streetTour.addEventListener('click', () => { unlockAll(); goHouse(); });
   let toHouse = false; // the button pressed, the house not reached yet
@@ -884,7 +886,7 @@
     const ok = await h.showHouse(() => { if (g) g.welcome(); });
     toHouse = false;
     root.classList.remove('wx-house-wait');
-    if (ok) { toRest(true); return; }
+    if (ok) { toRest(); return; }
     root.classList.remove('wx-going');
     if (g) g.hush();
     /* the 3D house cannot be drawn here: the tour goes on without it */
@@ -950,11 +952,8 @@
       $.restFloors.append(b);
     });
   };
-  /* intro: just come from the street, the guide describing the house: the button is Next. */
-  const toRest = (intro = false) => {
+  const toRest = () => {
     if (screen === 'rest') return;
-    $.guidedBtn.dataset.t = intro ? 'nextShort' : 'guided';
-    $.guidedBtn.textContent = t($.guidedBtn.dataset.t);
     paintRest();
     setScreen('rest');
     window.dispatchEvent(new CustomEvent('site-rest'));
@@ -980,7 +979,27 @@
     if (screen === 'rest' && h.mode === 'building') root.classList.remove('wx-going');
   };
   let freeFrom = false;
-  $.guidedBtn.addEventListener('click', () => { unlockAll(); goGround(); });
+  /* The bar at the house: play/pause is his description of it, Next the ground floor's plan, Back the street. */
+  const toggleHouse = () => {
+    const g = G();
+    const h = H();
+    if (!g || !h || h.busy) return;
+    unlockAll();
+    if (!g.describing) g.welcome();
+    else if (g.paused && !g.resuming) g.resume();
+    else g.pause();
+    paintMid();
+  };
+  const stepHouse = async (by) => {
+    const h = H();
+    const g = G();
+    if (!h || h.busy || rising) return;
+    unlockAll();
+    if (by > 0) { goGround(); return; }
+    if (g) g.hush();
+    root.classList.add('wx-going');
+    if (await h.showStreet()) toStreet(); else root.classList.remove('wx-going');
+  };
   const afterFacade = () => {
     const h = H();
     setTimeout(() => { try { if (h.keepRest) h.keepRest(); } catch (error) { /* loading later is fine */ } }, 600);
@@ -1065,10 +1084,16 @@
   };
   const stageRect = () => { const s = document.getElementById('stage'); return s ? s.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }; };
   /* The card's box on the screen, the tabs above it and the buttons below (beside it on a short wide screen). */
+  /* 2026-12-30, owner: "remove the white frame, let the model take the whole screen": the card IS the whole screen on every
+     device; areaBox is the part of it the tabs, buttons and side column leave free, where the whole plan is fitted. */
   let cardBox = null;
+  let areaBox = null;
   let lastPad = null;
   /* the middle of the part of the card the plan is fitted into (the card less the floating tabs and buttons) */
-  const fitMid = (v) => { const pt = (v.pad && v.pad.t) || 0; const pb = (v.pad && v.pad.b) || 0; return [v.box.x + v.box.w / 2, v.box.y + pt + (v.box.h - pt - pb) / 2, Math.max(60, v.box.h - pt - pb)]; };
+  const fitBox = (v) => { const p = v.pad || {}; const l = p.l || 0; const t = p.t || 0; return { x: v.box.x + l, y: v.box.y + t, w: Math.max(60, v.box.w - l - (p.r || 0)), h: Math.max(60, v.box.h - t - (p.b || 0)) }; };
+  const fitMid = (v) => { const f = fitBox(v); return [f.x + f.w / 2, f.y + f.h / 2, f.h]; };
+  /* strips measured from the free part (areaBox), made strips of the whole screen */
+  const padOut = (area, p, sides = false) => ({ t: area.y + p.t, b: innerHeight - area.y - area.h + p.b, l: sides ? area.x : 0, r: sides ? innerWidth - area.x - area.w : 0 });
   let sideLayout = false;
   let planRot = 0;
   const relayout = (force = false) => {
@@ -1119,7 +1144,6 @@
          (tablet test: the first floor lay sideways on an upright tablet because its foot was taller). */
       refH = Math.max(120, vh - 150 - gap - top);
     }
-    box.r = 28;
     /* Phones and tablets (owner 12-19: "the ui overlaps and i cant see the whole floor"): the card keeps a top strip for
        Outside the house and where you are, and a bottom strip for Whole plan and the zoom, so nothing sits on the plan. */
     const hb = $.houseBtn;
@@ -1134,22 +1158,28 @@
       root.style.setProperty('--col-l', `${ar() ? vw - safeR - 12 - colW : safeL + 12}px`);
       root.style.setProperty('--col-w', `${colW}px`);
     }
+    const area = box;
+    areaBox = area;
+    box = { x: 0, y: 0, w: vw, h: vh, r: 0 };
     cardBox = box;
+    pad = padOut(area, pad, sideLayout);
     lastPad = pad;
-    [$.card, $.hit, $.cardUi].forEach((node) => Object.assign(node.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` }));
+    const lay = (node, b) => Object.assign(node.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
+    [$.card, $.hit].forEach((node) => lay(node, box));
+    lay($.cardUi, area);
     /* The plan turned upright when that shows it larger (a screen held upright). */
     const b = boundsOf(0);
     const S = planSize();
     const bw = (b.x1 - b.x0) * S.w;
     const bh = (b.y1 - b.y0) * S.h;
-    const boxH = refH || box.h;
-    const flat = Math.min(box.w / bw, boxH / bh);
-    const turned = Math.min(box.w / bh, boxH / bw);
+    const boxH = refH || area.h;
+    const flat = Math.min(area.w / bw, boxH / bh);
+    const turned = Math.min(area.w / bh, boxH / bw);
     planRot = turned > flat * 1.08 ? Math.PI / 2 : 0;
     /* Upright phones (owner 12-20: "sometimes the ui make the floor plan too small"): the strips above and below the plan
        are only kept where the plan would run under the card's buttons. */
     if (!fill && !sideLayout) {
-      pad = cardPadFor(box, pv ? pv.level : planCtx.level, planRot);
+      pad = cardPadFor(pv ? pv.level : planCtx.level, planRot);
       lastPad = pad;
     }
     if (pv) {
@@ -1170,9 +1200,12 @@
      Whole plan and the zoom at the bottom, unless the plan, drawn taller into them, still leaves room beside it in the
      card's corners for those buttons (a tall, narrow floor on an upright phone: it was drawn about a fifth smaller). */
   const PAD_FULL = 54;
-  const cardPadFor = (box, level, rot) => {
-    const full = { t: PAD_FULL, b: PAD_FULL };
-    if (!box || level == null || (H() && !H().plans)) return full;
+  const cardPadFor = (level, rot) => {
+    if (!areaBox) return { t: PAD_FULL, b: PAD_FULL };
+    /* as wide as the screen, as tall as the free part */
+    const box = { x: 0, y: areaBox.y, w: innerWidth, h: areaBox.h };
+    const full = padOut(areaBox, { t: PAD_FULL, b: PAD_FULL });
+    if (level == null || (H() && !H().plans)) return full;
     const b = boundsOf(level);
     const S = planSize();
     const bw = (b.x1 - b.x0) * S.w;
@@ -1180,7 +1213,7 @@
     const q = Math.abs(Math.sin(rot || 0)) > 0.5;
     let ew = q ? bh : bw;
     let eh = q ? bw : bh;
-    if (isLive(level)) { const st = stageRect(); ({ ew, eh } = H().livePlanSize({ box: { x: box.x - st.left, y: box.y - st.top, w: box.w, h: box.h }, pad: full, zoom: 1, panX: 0, panY: 0 })); }
+    if (isLive(level)) { const st = stageRect(); ({ ew, eh } = H().livePlanSize({ box: { x: box.x - st.left, y: box.y - st.top, w: box.w, h: box.h }, pad: { t: PAD_FULL, b: PAD_FULL }, zoom: 1, panX: 0, panY: 0 })); }
     const zoomEl = root.querySelector('.wx-zoom');
     const need = Math.max($.whole.offsetWidth || 110, (zoomEl && zoomEl.offsetWidth) || 90, $.houseBtn.offsetWidth ? 62 : 0) + 16;
     /* "you are in ..." sits in the top strip: kept there */
@@ -1189,12 +1222,12 @@
     const wide = Math.min(box.w / ew, (box.h - 2 * PAD_FULL) / eh);
     if (!(tight > wide * 1.02)) return full;
     const spare = Math.max(0, box.h - top - 8 - eh * tight);
-    return { t: top + spare / 2, b: 8 + spare / 2 };
+    return padOut(areaBox, { t: top + spare / 2, b: 8 + spare / 2 });
   };
   const makeView = (level, box = cardBox || relayout(true)) => {
     const st = stageRect();
-    const v = { level, box: { x: box.x - st.left, y: box.y - st.top, w: box.w, h: box.h, r: box.r || 28 }, bounds: { ...boundsOf(level) }, zoom: 1, panX: 0, panY: 0, mix: 1, rot: planRot, pad: cardPad() };
-    if (cardBox && root.classList.contains('wx-cardpad') && !sideLayout) v.pad = cardPadFor(box, level, planRot);
+    const v = { level, box: { x: box.x - st.left, y: box.y - st.top, w: box.w, h: box.h, r: box.r || 0 }, bounds: { ...boundsOf(level) }, zoom: 1, panX: 0, panY: 0, mix: 1, rot: planRot, pad: cardPad() };
+    if (cardBox && root.classList.contains('wx-cardpad') && !sideLayout) v.pad = cardPadFor(level, planRot);
     v.zoom = baseZoom(v);
     return v;
   };
@@ -1218,7 +1251,8 @@
     const rot = v.rot || 0;
     const quarter = Math.abs(Math.sin(rot)) > 0.5;
     const [mx0, my0, fh] = fitMid(v);
-    const fit = quarter ? Math.min(v.box.w / bh, fh / bw) : Math.min(v.box.w / bw, fh / bh);
+    const fw = fitBox(v).w;
+    const fit = quarter ? Math.min(fw / bh, fh / bw) : Math.min(fw / bw, fh / bh);
     const scale = fit * (v.zoom || 1);
     const w = S.w * scale;
     const h = S.h * scale;
@@ -1299,7 +1333,7 @@
       pv.panY = from.panY + (to.panY - from.panY) * e;
       pv.mix = from.mix + (to.mix - from.mix) * e;
       ['x0', 'y0', 'x1', 'y1'].forEach((key) => { pv.bounds[key] = from.bounds[key] + (to.bounds[key] - from.bounds[key]) * e; });
-      if (padTo) pv.pad = { t: padFrom.t + (padTo.t - padFrom.t) * e, b: padFrom.b + (padTo.b - padFrom.b) * e };
+      if (padTo) pv.pad = Object.fromEntries(['t', 'b', 'l', 'r'].map((key) => [key, (padFrom[key] || 0) + ((padTo[key] || 0) - (padFrom[key] || 0)) * e]));
       applyPlan();
       if (k < 1) requestAnimationFrame(step); else done();
     };
@@ -1515,7 +1549,7 @@
     hb.classList.toggle('is-gutter', !!spot && !sideLayout);
     hb.classList.toggle('is-col', !!spot && sideLayout);
     if (!spot) {
-      Object.assign(hb.style, { top: `${cardBox.y + 8}px`, bottom: 'auto', left: ar() ? 'auto' : `${cardBox.x + 10}px`, right: ar() ? `${innerWidth - cardBox.x - cardBox.w + 10}px` : 'auto', maxWidth: '' });
+      Object.assign(hb.style, { top: `${areaBox.y + 8}px`, bottom: 'auto', left: ar() ? 'auto' : `${areaBox.x + 10}px`, right: ar() ? `${innerWidth - areaBox.x - areaBox.w + 10}px` : 'auto', maxWidth: '' });
       return;
     }
     Object.assign(hb.style, { left: `${spot.x}px`, right: 'auto', top: `${spot.y}px`, bottom: 'auto', maxWidth: `${Math.max(56, spot.w)}px` });
@@ -1542,7 +1576,7 @@
     /* Names never sit on each other: rooms the tour stops in are placed first, and a name that would cover one
        already placed moves a little up or down, or is left out if there is no room for it. */
     /* The dot, the start ring with its label and the "you are here" pill keep their place too. */
-    const placed = [$.markLabel, $.here, $.ring, $.dot, $.foot.classList.contains('is-sheet') ? $.foot : $.footMain, $.tabs].filter((el) => el && !el.hidden && el.getClientRects().length).map((el) => {
+    const placed = [$.markLabel, $.here, $.ring, $.dot, $.foot.classList.contains('is-sheet') ? $.foot : $.footMain, $.tabs, $.whole, $.zoomIn.parentNode, $.houseBtn, $.barRoom].filter((el) => el && !el.hidden && el.getClientRects().length).map((el) => {
       const r = el.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
     }).filter((r) => r.w > 0);
@@ -1709,7 +1743,7 @@
     $.tabs.classList.remove('is-sliding');
     if (pv && pv.level !== h.planLevel) {
       pv.level = h.planLevel;
-      const pad = root.classList.contains('wx-cardpad') && !sideLayout ? cardPadFor(cardBox, h.planLevel, pv.rot) : null;
+      const pad = root.classList.contains('wx-cardpad') && !sideLayout ? cardPadFor(h.planLevel, pv.rot) : null;
       await tweenView({ bounds: boundsOf(h.planLevel), zoom: homeZoom(), panX: 0, panY: 0, pad }, reduce ? 0 : 420);
       if (pad) lastPad = pad;
     }
@@ -1945,7 +1979,7 @@
     if (!pv) return;
     touchedPlan();
     const probe = { ...pv, box: { ...pv.box }, bounds: { ...pv.bounds } };
-    zoomAt(probe, factor, pv.box.x + pv.box.w / 2, pv.box.y + pv.box.h / 2);
+    zoomAt(probe, factor, ...fitMid(pv).slice(0, 2));
     if (probe.zoom <= 1.01) { probe.panX = 0; probe.panY = 0; }
     tweenView({ zoom: probe.zoom, panX: probe.panX, panY: probe.panY }, 260, easeOut);
   };
@@ -2223,6 +2257,7 @@
     }
   };
   const toggleRoom = () => {
+    if (screen === 'rest') { toggleHouse(); return; }
     const g = G();
     const w = W();
     if (!g) return;
@@ -2239,7 +2274,46 @@
     paintMid();
   };
   $.midRoom.addEventListener('click', toggleRoom);
+  /* Next and Previous wait for the view to settle (2026-12-30, owner: "Next doesn't work until it settles, so I can't press
+     it ten times fast and finish the tour"): while a move, a fade, a floor change or the house's flight is under way a
+     press does nothing and is not kept. Replaces "Next during a move ends it" (12-22). Should something never arrive, the
+     buttons work again after STEP_STUCK, and Next then ends that move as it used to. */
+  const STEP_SETTLE = 400; // ms still before they work again
+  const STEP_STUCK = 15000;
+  let movingSince = 0;
+  let movedAt = -STEP_SETTLE;
+  /* paused on the way to a stop: Next carries on, it does not skip */
+  const heldOnWay = () => { const g = G(); return !!(g && g.running && g.onWay && g.paused && !g.resuming); };
+  const stepLocked = () => {
+    const g = G();
+    const h = H();
+    const w = W();
+    const now = performance.now();
+    if (heldOnWay()) { movingSince = 0; return false; }
+    if (rising || toHouse || switching || (h && h.busy) || (screen === 'room' && w && w.busy) || (g && g.running && g.onWay)) {
+      if (!movingSince) movingSince = now;
+      movedAt = now;
+      return now - movingSince < STEP_STUCK;
+    }
+    movingSince = 0;
+    return now - movedAt < STEP_SETTLE;
+  };
+  const paintSteps = () => {
+    const locked = stepLocked();
+    if ($.nextBtn.classList.contains('is-locked') === locked) return;
+    [$.nextBtn, $.prevBtn].forEach((b) => { b.classList.toggle('is-locked', locked); b.setAttribute('aria-disabled', String(locked)); });
+  };
+  setInterval(paintSteps, 100);
   const stepRoom = (by) => {
+    if (stepLocked()) return;
+    if (heldOnWay()) { G().resume(); clearCaption('paused'); paintMid(); return; }
+    movingSince = 0; // a press let through a stuck move: the wait starts again
+    stepNow(by);
+    movedAt = performance.now();
+    paintSteps();
+  };
+  const stepNow = (by) => {
+    if (screen === 'rest') { stepHouse(by); return; }
     const g = G();
     const w = W();
     if (!g) return;
@@ -2249,7 +2323,7 @@
       g.step(by);
       return;
     }
-    /* on a walk of the visitor's own: Next ends it at the stop it leads to, as in the guided tour */
+    /* on a walk of the visitor's own that never arrives (STEP_STUCK): Next ends it at the stop it leads to */
     if (by > 0 && w && w.busy && w.finishMove && w.finishMove()) return;
     /* the side path is not in the tour: it counts with the garden, and Back from it goes to the garden */
     const at = g.partOfStop(w && w.room);
@@ -2925,7 +2999,7 @@
     const r = (v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
     const b = pv && pv.box;
     const sig = [h && h.mode, h && h.planLevel, pv && [r(pv.mix), r(pv.zoom), r(pv.panX), r(pv.panY), r(pv.rot)], h && (h.planTurned || []).map(r), b && [r(b.x), r(b.y), r(b.w), r(b.h)],
-      cardBox && [r(cardBox.x), r(cardBox.y), r(cardBox.w), r(cardBox.h)], focusStop, planCtx && planCtx.reason, planCtx && planCtx.back && planCtx.back.stop,
+      cardBox && [r(cardBox.w), r(cardBox.h), r(areaBox.x), r(areaBox.y), r(areaBox.w), r(areaBox.h)], focusStop, planCtx && planCtx.reason, planCtx && planCtx.back && planCtx.back.stop,
       popItem && popItem.stop, innerWidth, innerHeight, document.documentElement.lang, $.foot.className, $.tabs && $.tabs.className].map((v) => JSON.stringify(v ?? null)).join('|');
     const now = performance.now();
     if (sig === marksSig && now - marksAt < 500) return;
@@ -2962,12 +3036,12 @@
     if (event.key === ' ' || event.code === 'Space') {
       const onButton = event.target && event.target.closest && event.target.closest('button');
       if (onButton && onButton !== $.midRoom) return;
-      if (screen === 'room' && !detailsOpen) { toggleRoom(); event.preventDefault(); }
+      if ((screen === 'room' && !detailsOpen) || screen === 'rest') { toggleRoom(); event.preventDefault(); }
       return;
     }
-    if (screen === 'room' && !detailsOpen && !menuOpen && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    if (((screen === 'room' && !detailsOpen && !menuOpen) || screen === 'rest') && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       const forward = (event.key === 'ArrowLeft') === ar();
-      stepRoom(forward ? 1 : -1);
+      if (!event.repeat) stepRoom(forward ? 1 : -1); // a key held down is one press
       event.preventDefault();
     }
   });
@@ -3043,7 +3117,7 @@
     }
     if (!inRoom && cardBox) {
       const pb = (pv && pv.pad && pv.pad.b) || 0;
-      pullEl.style.left = `${cardBox.x + cardBox.w / 2}px`;
+      pullEl.style.left = `${pv ? fitMid(pv)[0] : cardBox.w / 2}px`;
       pullEl.style.top = `${cardBox.y + cardBox.h - pb - 16}px`;
     }
     pullEl.style.setProperty('--k', k.toFixed(3));

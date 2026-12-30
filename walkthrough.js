@@ -1502,7 +1502,7 @@
   };
   /* The films between rooms are back (2026-12-29, owner: "add the moves again"). A way with no film in tour.json is a quick
      fade: a trip through several stops with no film of its own. Upstairs every room and the roof's stair
-     joins the family lounge both ways, with films (2026-12-30, owner: no stop before the stairs, all ways go to the lounge). So
+     joins the family lounge both ways; no films there (2026-12-30, owner: none rendered from the old model). So
      is every move with the films switched off in the settings, or whose film cannot be had (filmHere, above). In a
      fade the view on screen melts straight into the next stop, facing the same way (go, above) or, in the guided tour, on
      the view its film lands on; the old view is held as a copy over the canvas and fades. */
