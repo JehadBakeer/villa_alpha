@@ -200,7 +200,7 @@
      brief": "Avoid downloading all room panoramas upfront ... Implement bounded caching and eviction"). This replaces
      "keep everything" (2026-12-12), which fetched the whole house (~90 MB of pictures and films, 240 files) right after
      the opening. Now only the stop the visitor is at and the next AHEAD_STOPS stops of the guided tour are fetched (each
-     with its 360 picture, the move films arriving there and its stills), one file at a time, only while nothing moves
+     with its 360 picture and the move films arriving there), one file at a time, only while nothing moves
      and nothing nearer is waiting (prepareNext's jobs go first). It runs again at every arrival. Files outside that
      window and away from the current stop are let go, least recently used first, once the files held pass FILE_BUDGET
      (their blob addresses revoked); one let go is simply fetched again if it is needed (the browser's cache usually
@@ -208,7 +208,7 @@
   const AHEAD_STOPS = PHONE ? 2 : TOUCH ? 3 : 4;
   /* (window.SITE_FILE_BUDGET_MB overrides it, for testing the eviction) */
   const FILE_BUDGET = (window.SITE_FILE_BUDGET_MB || (PHONE ? 60 : TOUCH ? 100 : 160)) * 1e6;
-  const keeper = { gen: 0, running: false, done: false, held: new Map(), window: new Set() };
+  const keeper = { gen: 0, running: false, done: false, window: new Set() };
   const guidedOrder = () => {
     const order = [];
     const g = window.SiteGuide;
@@ -237,15 +237,12 @@
     const i = Math.max(0, order.indexOf(from));
     const stops = order.slice(i, i + AHEAD_STOPS + 1);
     const blobs = stops.map(lightImage); /* the light copies first: a room opens in one */
-    const stills = [];
     stops.forEach((key, j) => {
-      const stop = tour.rooms[key];
       blobs.push(imageNow(key));
       const prev = j ? stops[j - 1] : null;
       if (prev) blobs.push(...filmsOf(wayOf(prev, key)));
-      (stop.pictures || []).forEach((p) => p && p.file && stills.push(SiteNet.picture(p.file)));
     });
-    return { blobs: [...new Set(blobs.filter(Boolean))], stills: [...new Set(stills)] };
+    return [...new Set(blobs.filter(Boolean))];
   };
   /* The files the current stop needs or leads to, never let go. */
   const protectedFiles = () => {
@@ -284,10 +281,8 @@
       await Walkthrough.ready;
       const g = window.SiteGuide;
       const from = room || ((g && g.stops && g.stops.find((k) => tour.rooms[k])) || tour.start);
-      const { blobs, stills } = windowOf(from);
+      const blobs = windowOf(from);
       keeper.window = new Set(blobs);
-      /* stills outside the window are let go (the browser's cache still has them) */
-      [...keeper.held.keys()].forEach((url) => { if (!stills.includes(url)) keeper.held.delete(url); });
       for (const url of blobs) {
         if (gen !== keeper.gen) return;
         if (files.has(url)) { fileUsed.set(url, performance.now()); continue; }
@@ -295,18 +290,6 @@
         await quietFrame();
         if (gen !== keeper.gen) return;
         try { await fileUrlOf(url, true); } catch (error) { /* a file that will not load is simply loaded when asked for */ }
-      }
-      for (const url of stills) {
-        if (gen !== keeper.gen) return;
-        if (keeper.held.has(url)) continue;
-        await SiteNet.clear();
-        await quietFrame();
-        /* Held, not decoded: drawn the moment an <img> asks for it. */
-        const img = new Image();
-        img.fetchPriority = 'low';
-        img.src = url;
-        keeper.held.set(url, img);
-        await new Promise((done) => { img.onload = img.onerror = done; });
       }
       evictFiles();
       if (gen === keeper.gen) keeper.done = true;
