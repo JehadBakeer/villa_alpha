@@ -116,7 +116,7 @@
     youAreIn: (room) => [`أنت في ${room}`, `You are in: ${room}`],
     backTo: (room) => [`العودة إلى ${room}`, `Back to ${room}`],
     startMark: ['البداية', 'Start'],
-    startFrom: (level) => [['البداية من باب الفيلا', 'البداية من أعلى الدرج', 'البداية من مجلس السطح'][level], ['Starts at the front door', 'Starts at the top of the stairs', 'Starts in the roof majlis'][level]],
+    startFrom: (level) => [['البداية من أمام الفيلا', 'البداية من أعلى الدرج', 'البداية من مجلس السطح'][level], ['Starts in front of the villa', 'Starts at the top of the stairs', 'Starts in the roof majlis'][level]],
     lastHere: (room) => [`آخر مكان زرته: ${room}`, `Where you left off: ${room}`],
     continueFrom: (room) => [`تابع من ${room}`, `Continue from ${room}`],
     restartFloor: ['ابدأ هذا الدور من البداية', 'Start this floor from the beginning'],
@@ -1385,7 +1385,9 @@
       const saved = null; /* no remembered place (owner 12-17) */
       const g = G();
       const first = g ? g.PARTS[g.firstOfFloor(level, { skipPlan: true })] : null;
-      ringKey = saved ? saved.stop : first && first.stop;
+      /* the ground floor starts in front of the villa, off the plan: its own button stands there, and a start mark on the front
+         court pointed at the main entrance instead (2026-12-30, owner: "after the ground floor plan, the front, not the entrance") */
+      ringKey = saved ? saved.stop : first && first.stop !== 'outside' ? first.stop : null;
       label = saved ? roomName(saved.stop) : t('startMark');
     }
     const at = (key) => { const s = stopUV(key); if (!s) return null; const [x, y] = h.planToStage(s.uv); return { x: x + st.left, y: y + st.top, s }; };
@@ -2347,6 +2349,9 @@
     if (capTarget === $.nextBtn) clearCaption('hint');
     if (g.running) {
       if (by > 0 && g.index >= g.PARTS.length - 1 && !g.onWay) { showEnd(); return; }
+      /* the plan opened from in front of the villa: Next flies back there, it does not go on to the main entrance (2026-12-30,
+         owner: "after the ground floor plan, the front of the house, not the entrance") */
+      if (by > 0 && screen === 'plan' && g.part && g.part.stop === 'outside' && !g.onWay) { g.start(g.index); return; }
       g.step(by);
       return;
     }
