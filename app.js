@@ -1814,12 +1814,12 @@
     get atStreet() { return atStreet; },
     get houseReady() { return !!house; },
     get hoverLevel() { return hoverLevel; },
-    /* Turning the live plan by hand (a drag on the card): across turns it, up and down tilts it. */
+    /* Turning the live plan by hand: across turns it, up and down tilts it, a twist of two fingers (degrees, clockwise) turns it with them. */
     get livePlan() { return mode === 'floor' && livePlan; },
-    turnPlan(dx, dy) {
+    turnPlan(dx, dy, twist = 0) {
       if (mode !== 'floor' || !livePlan || busy) return;
       const box = stageBox();
-      planTurn.angle -= (dx * 185) / Math.max(395, Math.min(box.width, box.height * 1.16));
+      planTurn.angle -= (dx * 185) / Math.max(395, Math.min(box.width, box.height * 1.16)) - twist;
       planTurn.elev = clamp(planTurn.elev + (dy * 97) / box.height, 32, 88);
       drawPlan();
     },

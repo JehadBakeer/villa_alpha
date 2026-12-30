@@ -22,9 +22,9 @@ A film or model replaced later gets a NEW FILE NAME: it is fetched in pieces, an
 mixed the two and froze on the first frame (2026-12-30).
 
 **By hand.** House: drag turns and tilts, wheel or two fingers nearer or further. Plan, the same at every zoom: one
-finger or the mouse turns and tilts it (zoomed in, about the middle of the card), two fingers or the right mouse button move it, a
-pinch zooms, a tap picks a room; at its normal size, fingers drawn together pull the way out (ui.js `twoKind` tells that from a
-move). "Whole plan" sets it straight.
+finger moves it, two fingers turn and tilt it (across, up and down, or a twist; zoomed in, about the middle of the card), a pinch
+zooms, a tap picks a room. With the mouse a drag turns it and the right button moves it. Two fingers either turn or pinch, settled
+as they set off (ui.js `twoKind`); at its normal size, fingers drawn together pull the way out. "Whole plan" sets it straight.
 
 **Room names** are placed with `PLAN_LINES` (app.js), the plan picture's own scale, so plans.json stays the one list of rooms.
 
