@@ -917,3 +917,7 @@ html[dir="rtl"] .wx-pages-tabs[data-at="1"]::before { transform: translateX(-100
   .wx[data-screen="rest"] .wx-rest:not(.wx-street) { position: absolute; bottom: calc(10px + var(--safe-b)); inset-inline-end: calc(var(--edge) + var(--safe-r)); width: auto; min-height: var(--bar-h); justify-content: center; margin: 0; }
   .wx[data-screen="rest"] .wx-rest:not(.wx-street) .wx-book { min-height: 44px; align-self: center; padding: 0 18px; font-size: 15px; }
 }
+
+/* Play where the guide has no words: a short shake, "not here" (2026-12-30, owner). */
+.wx-mid.is-no { animation: wx-no 0.42s ease-in-out; }
+@keyframes wx-no { 0%, 100% { transform: none; } 15%, 55% { transform: translateX(-7px); } 35%, 75% { transform: translateX(7px); } 90% { transform: translateX(-3px); } }

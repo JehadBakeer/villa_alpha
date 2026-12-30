@@ -2207,10 +2207,19 @@
   /* Outside the guided walkthrough the guide waits: the play button glows for a few moments to offer him, and keeps
      its own colour until the visitor first presses it (owner 12-18). */
   let invitedAt = 0;
+  /* A stop he has no words for (the side path). */
+  const noVoiceHere = () => { const g = G(); const w = W(); return !!(g && w && w.room) && !g.PARTS.some((p) => p.stop === w.room); };
+  const shakePlay = () => {
+    $.midRoom.classList.remove('is-no');
+    void $.midRoom.offsetWidth;
+    $.midRoom.classList.add('is-no');
+    buzz();
+  };
+  $.midRoom.addEventListener('animationend', (event) => { if (event.animationName === 'wx-no') $.midRoom.classList.remove('is-no'); });
   const invitePlay = () => {
     const g = G();
     $.midRoom.classList.toggle('is-first', !store.get('wareef-played'));
-    if (g && g.running) return;
+    if ((g && g.running) || noVoiceHere()) return;
     $.midRoom.classList.remove('is-invite');
     void $.midRoom.offsetWidth;
     $.midRoom.classList.add('is-invite');
@@ -2261,6 +2270,9 @@
     const g = G();
     const w = W();
     if (!g) return;
+    /* nothing to say here: the button shakes, and nobody is taken away (2026-12-30, owner: "play in the side path takes me to
+       the garden; make the button shake that it is not possible") */
+    if (noVoiceHere() && (!g.running || g.holding)) { shakePlay(); return; }
     if (!g.running) {
       const index = g.partOfStop(w && w.room);
       if (index >= 0) g.start(index, { keepView: true });
