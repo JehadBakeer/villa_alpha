@@ -2245,9 +2245,9 @@
     }
     /* on a walk of the visitor's own: Next ends it at the stop it leads to, as in the guided tour */
     if (by > 0 && w && w.busy && w.finishMove && w.finishMove()) return;
-    /* the entrance has no words of its own: it counts with the street, and Back from it goes to the street */
+    /* the side path is not in the tour: it counts with the garden, and Back from it goes to the garden */
     const at = g.partOfStop(w && w.room);
-    if (by < 0 && w && w.room === 'frontcourt') { g.start(at); return; }
+    if (by < 0 && w && w.room === 'sidepath') { g.start(at); return; }
     const to = clamp((at < 0 ? 0 : at) + by, 0, g.PARTS.length - 1);
     if (by > 0 && at >= g.PARTS.length - 1) { showEnd(); return; }
     g.start(to, { continuing: by === 1 && g.PARTS[to].from === (w && w.room) });
