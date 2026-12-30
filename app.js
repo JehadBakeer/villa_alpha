@@ -207,7 +207,7 @@
   houseCanvas.setAttribute('aria-hidden', 'true');
   let atStreet = true; // the street on screen, the house not come to yet
   let livePlan = false; // the open plan is the live house's
-  const HOUSE_REST = { angle: -37, elev: 23, near: 1 };
+  const HOUSE_REST = { floor: 0, angle: -37, elev: 23, near: 1 };
   const ELEV = [6, 72];
   const NEAR = [0.66, 2.6];
   /* Drawn only where it is on screen. */
@@ -518,7 +518,7 @@
       }
       return new Blob(pieces).arrayBuffer();
     };
-    houseJob = Promise.all([import('./live-house/live-house.js?v=20261231x'), twice(model), window.Live3DReady]);
+    houseJob = Promise.all([import('./live-house/live-house.js?v=20261231y'), twice(model), window.Live3DReady]);
     houseJob.catch(() => tellHouse(null)); /* why: startHouse */
     return houseJob;
   };
@@ -678,7 +678,7 @@
       const c = card();
       const all = wholeStage();
       house.set({
-        sec: tools.parting(open ? t : 1 - t), angle: between(base.angle, to, u), elev: between(base.elev, goal.elev, open ? steady(0.39, 1, t) : u), near: between(base.near, 1, steady(0, 0.74, t)),
+        floor: 0, sec: tools.parting(open ? t : 1 - t), angle: between(base.angle, to, u), elev: between(base.elev, goal.elev, open ? steady(0.39, 1, t) : u), near: between(base.near, 1, steady(0, 0.74, t)),
         zoom: between(base.zoom, 1, u), panX: between(base.panX, 0, u), panY: between(base.panY, 0, u), box: open ? boxBetween(all, c.fit, u) : boxBetween(c.fit, all, u), still: null, k: 0,
       });
       houseCanvas.style.clipPath = cardClip(open ? boxBetween(all, c.clip, u) : boxBetween(c.clip, all, u));
@@ -707,7 +707,7 @@
       window.SiteFlight = null;
       openPlan(f, true);
     } else {
-      await SiteWait.on(planImage(f));
+      if (!(house || (await SiteWait.on(houseIn(20000))))) await SiteWait.on(planImage(f));
       await fadeThrough(async () => { hideFlight(); openPlan(f); });
     }
     atStreet = false;
@@ -720,7 +720,7 @@
     livePlan = false;
     atStreet = !house;
     houseCanvas.style.clipPath = '';
-    if (house) house.set({ sec: 0, box: null, zoom: 1, panX: 0, panY: 0, still: null, k: 0 });
+    if (house) house.set({ floor: 0, sec: 0, box: null, zoom: 1, panX: 0, panY: 0, still: null, k: 0 });
     speed = 0;
     resumeAt = performance.now() + RESUME_MS;
     setMode('building');
@@ -732,7 +732,7 @@
     if (busy || mode !== 'floor') return;
     busy = true;
     closeRoomCard();
-    if (livePlan) {
+    if (livePlan && !planFloor.level) {
       const base = peeked ? peeked.base : viewNow();
       const from = peeked ? peeked.t : 0;
       peeked = null;
@@ -930,19 +930,20 @@
     /* before the card is laid out the plan stays as it landed */
     const home = planView && planView.box ? homeTurn(cardFit(planView)) : planTurn.wide == null ? homeTurn(cardAhead()) : planTurn;
     if (planTurn.wide !== home.wide) Object.assign(planTurn, home);
-    house.set({ sec: 1, near: 1, still: null, k: 0, angle: planTurn.angle, elev: planTurn.elev, box: at.fit, zoom: (planView && planView.zoom) || 1, panX: (planView && planView.panX) || 0, panY: (planView && planView.panY) || 0 });
+    house.set({ floor: planFloor.level, sec: 1, near: 1, still: null, k: 0, angle: planTurn.angle, elev: planTurn.elev, box: at.fit, zoom: (planView && planView.zoom) || 1, panX: (planView && planView.panX) || 0, panY: (planView && planView.panY) || 0 });
     houseCanvas.style.clipPath = cardClip(at.clip);
     shapes.style.clipPath = houseCanvas.style.clipPath;
     placePlan();
     window.dispatchEvent(new CustomEvent('site-plan-drawn'));
   };
   /* A place of the plan picture (0..1, plans.json) in the live model: the picture is laid out along the plot (ui.js PLAN_MAP). */
-  const PLAN_LINE = [0.03225, 0.5019, -0.0573, 0.5568];
+  const PLAN_LINES = [[0.03225, 0.5019, -0.0573, 0.5568], [0.03692, 0.573, -0.0656, 0.5642], [0.0398, 0.5384, -0.0708, 0.5694]];
   const PLAN_UP = 0.9; // the rooms' names and outlines, metres over the floor
   const GROUND_UP = 0.1; // the outlines of the places out of doors, which lie on the ground
-  const inModel = ([u, v], up = PLAN_UP) => [(v - PLAN_LINE[3]) / PLAN_LINE[2] + 4.98, 15.01 - (u - PLAN_LINE[1]) / PLAN_LINE[0], up];
+  /* An upper floor open as the plan lies where the ground floor does (live-house.js DOWN), so the height is the same for all. */
+  const inModel = ([u, v], up = PLAN_UP, level = planFloor ? planFloor.level : 0) => { const m = PLAN_LINES[level]; return [(v - m[3]) / m[2] + 4.98, 15.01 - (u - m[1]) / m[0], up]; };
   /* The live view a card would give (ui.js aims its zoom with it): turned as now, or at its own angle. */
-  const liveViewOf = (v, home = false) => { const fit = cardFit(v); return { ...house.view, sec: 1, near: 1, still: null, k: 0, ...(home ? homeTurn(fit) : { angle: planTurn.angle, elev: planTurn.elev }), box: fit, zoom: v.zoom || 1, panX: v.panX || 0, panY: v.panY || 0 }; };
+  const liveViewOf = (v, home = false) => { const fit = cardFit(v); return { ...house.view, floor: v.level || 0, sec: 1, near: 1, still: null, k: 0, ...(home ? homeTurn(fit) : { angle: planTurn.angle, elev: planTurn.elev }), box: fit, zoom: v.zoom || 1, panX: v.panX || 0, panY: v.panY || 0 }; };
   /* The floor's own part of its picture (0..1), the lawns beside it left out: the plan stands on the dark ground as the live
      one does (2026-12-30, the plan fills the screen, and a picture's edges would show on it). */
   const PLAN_EDGE = { 1: { x0: 0.0195, x1: 1, y0: 0.236, y1: 0.893 }, 2: { x0: 0, x1: 1, y0: 0.2135, y1: 0.927 } };
@@ -999,8 +1000,9 @@
   const GROUND_FROM = 1.35;
   const outlineOf = (room, seen = false) => {
     if (!livePlan) return room.outline.map((p) => toStage(p));
-    const up = room.open || room.name === 'Guard Room' ? GROUND_UP : PLAN_UP;
-    return house.project(room.outline.map((p) => { const at = inModel(p, up); if (seen) at[0] = Math.max(GROUND_FROM, at[0]); return at; }));
+    const ground = !planFloor || !planFloor.level;
+    const up = ground && (room.open || room.name === 'Guard Room') ? GROUND_UP : PLAN_UP;
+    return house.project(room.outline.map((p) => { const at = inModel(p, up); if (seen && ground) at[0] = Math.max(GROUND_FROM, at[0]); return at; }));
   };
   const placePlan = () => {
     const place = ({ room, shape }) => shape.setAttribute('points', outlineOf(room, true).map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '));
@@ -1152,7 +1154,7 @@
     closeStill();
     closeRoomCard();
     planFloor = f;
-    livePlan = f.level === 0 && !!house;
+    livePlan = !!house; /* every floor, from the model (2026-12-30, owner: "not a picture, from the model like the ground floor") */
     if (livePlan && !landing) planTurn.wide = null; /* its own angle, each time it opens; out of the house it has just turned to it */
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.clearRect(0, 0, view.width, view.height);
@@ -1171,7 +1173,7 @@
     busy = true;
     closeRoomCard();
     window.Sound && Sound.play('glide');
-    if (level || !house) await SiteWait.on(planImage(f));
+    if (!house) await SiteWait.on(planImage(f));
     await fadeThrough(async () => openPlan(f));
     busy = false;
   }
@@ -1181,7 +1183,7 @@
     if (!f) return;
     busy = true;
     window.Sound && Sound.play('leave');
-    if (level || !house) await SiteWait.on(planImage(f));
+    if (!house) await SiteWait.on(planImage(f));
     atStreet = false;
     await fadeThrough(async () => openPlan(f));
     busy = false;
@@ -1517,7 +1519,7 @@
      across the street, down to the very place, direction and lens of the stop's 360 picture, which the model then melts into. */
   const FLY_STOP = 'outside';
   const FLY_MS = 5600;
-  const fliesTo = (key) => key === FLY_STOP && mode === 'floor' && livePlan && !!house;
+  const fliesTo = (key) => key === FLY_STOP && mode === 'floor' && livePlan && !planFloor.level && !!house;
   /* A stop's 360 view as a camera of the model (docs/LIVE-HOUSE.md: x = X - 4.98, z = 15.01 - Y): its picture is 16:9, covering
      the stage. Matched to the model by eye and by its edges (2026-12-30): the picture was taken 0.38 m higher than tour.json says
      and looks 0.45 degrees lower; a new street picture needs this measured again. */
@@ -1802,13 +1804,15 @@
     },
     get planTurned() { return livePlan ? [planTurn.angle, planTurn.elev] : null; },
     /* Where a place of the plan would be on the stage in a card's view, and how much of the stage the whole floor takes. */
-    livePlanPoint: (v, p) => house.project([inModel(p)], liveViewOf(v))[0],
+    livePlanPoint: (v, p) => house.project([inModel(p, PLAN_UP, v.level || 0)], liveViewOf(v))[0],
     livePlanSize: (v, turned = false) => house.planSize(liveViewOf(v, !turned)), // at its own angle, or as turned now
     /* Pinch to leave (2026-12-17, owner: "give an indication that if i keep pinching it will leave the house"): k 0..1 shows
        the way out's first moments, following the fingers; let go there, exitFloor carries on from them. */
     peekOut(k) {
       if (mode !== 'floor' || busy || !planFloor || !livePlan) return;
-      if (!(k > 0.001)) { if (peeked) { peeked = null; window.SiteFlight = null; drawPlan(); shapes.style.opacity = ''; } return; }
+      if (!(k > 0.001)) { if (planFloor.level) drawPlan(); if (peeked) { peeked = null; window.SiteFlight = null; drawPlan(); shapes.style.opacity = ''; } return; }
+      /* an upper floor only draws back a little: its way out is a fade */
+      if (planFloor.level) { drawPlan(); house.set({ zoom: ((planView && planView.zoom) || 1) * (1 - 0.06 * clamp(k, 0, 1)) }); placePlan(); return; }
       if (!peeked) peeked = { base: viewNow(), t: 0 };
       peeked.t = clamp(k, 0, 1) * 0.24;
       partFloors(false, peeked.base)(peeked.t);

@@ -1194,8 +1194,8 @@
     return box;
   };
   const cardPad = () => (lastPad ? { ...lastPad } : null);
-  /* The ground floor's plan is the live 3D house's (app.js), which fits itself into the card. */
-  const isLive = (level) => { const h = H(); return !!h && h.houseReady && level === 0 && (h.mode !== 'floor' || h.livePlan); };
+  /* Every floor's plan is the live 3D house's (app.js), which fits itself into the card. */
+  const isLive = (level) => { const h = H(); return !!h && h.houseReady && level != null && (h.mode !== 'floor' || h.livePlan); };
   /* The card's top and bottom strips for a floor (phones and tablets): 54 px each, for Outside the house at the top and
      Whole plan and the zoom at the bottom, unless the plan, drawn taller into them, still leaves room beside it in the
      card's corners for those buttons (a tall, narrow floor on an upright phone: it was drawn about a fifth smaller). */

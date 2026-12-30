@@ -89,7 +89,7 @@ const FINISH = `precision highp float;
 in vec3 p,local,albedo;
 out vec4 pix;
 uniform vec3 cameraPosition, sun;
-uniform float contextFade, cut, lid, split, part, glass, pass,mirror,lamp,ghost,day;
+uniform float open, storey, shell, contextFade, cut, lid, split, part, glass, pass,mirror,lamp,ghost,day;
 uniform vec3 glow;
 uniform sampler2D shadowMapA;
 uniform mat4 shadowTransform;
@@ -121,9 +121,12 @@ void main(){
              (p.x>=1.92&&p.y>=15.36&&p.y<=20.74)||
              (p.x>=4.29&&p.y>=20.2&&p.y<=22.33)||
              (p.x>=5.77&&p.y>=22.12&&p.y<=30.13);
+ /* the first floor or the roof open as a plan: cut like the ground floor's walls, with only the stairs of the floors below */
+ bool plan=open>.5&&!env;
+ if(plan&&(p.z>cut||(storey<open-.5&&(local.x<7.2||local.x>9.81||local.y<15.3||local.y>20.3))))discard;
  float top=built?min(cut,lid):cut;
- if(!env&&!upper&&p.z>top)discard;
- if(!env&&!upper&&!built&&sectionMask>.01&&p.z>mix(7.52,.34,sectionMask))discard;
+ if(!plan&&!env&&!upper&&p.z>top)discard;
+ if(!plan&&!env&&!upper&&!built&&sectionMask>.01&&p.z>mix(7.52,.34,sectionMask))discard;
  if(upper&&ghost>0.&&hsh(floor(gl_FragCoord.xy))<ghost) discard;
  if(pass>0.5){pix=vec4(1.);return;}
  vec3 n=norm,view=normalize(cameraPosition-p);
@@ -147,8 +150,16 @@ void main(){
  if(!env&&lamp>.001){
    vec2 t=local.xy;
    acc=spot(t,vec2(6.91,1.7),vec2(.52,.51))*2.1+spot(t,vec2(3.27,.64),vec2(.72,.48))*.8+spot(t,vec2(7.03,6.46),vec2(.54,.85))*1.55;
-   if(upper)acc=.42*strip(t,vec2(7.61,4.02),vec2(1.88,.09))+.32*strip(t,vec2(4.13,15.61),vec2(2.1,.08));
-   if(!upper){
+   if(plan){
+    acc=0.;
+    if(open<1.5){
+     acc=spot(t,vec2(4.,7.2),vec2(1.6,1.6))*1.2+spot(t,vec2(7.8,9.6),vec2(1.5,.8))*.9+spot(t,vec2(7.8,7.),vec2(1.3,1.))*1.05+
+        spot(t,vec2(7.9,13.1),vec2(1.4,1.6))*1.4+spot(t,vec2(6.6,18.),vec2(.6,2.4))*.8+spot(t,vec2(4.,17.7),vec2(1.4,1.5))*1.15+
+        spot(t,vec2(4.,22.3),vec2(1.4,1.4))*1.15+spot(t,vec2(7.7,25.8),vec2(1.4,1.5))*1.2+spot(t,vec2(8.6,22.1),vec2(.9,1.4))*.8;
+    }else acc=spot(t,vec2(7.8,13.2),vec2(1.5,1.7))*1.4+spot(t,vec2(6.6,18.),vec2(.6,2.4))*.8+spot(t,vec2(8.6,22.2),vec2(.9,1.4))*.8+
+        spot(t,vec2(4.4,8.9),vec2(1.6,1.3))*.55+spot(t,vec2(4.4,6.2),vec2(1.6,1.2))*.45;
+   }else if(upper)acc=.42*strip(t,vec2(7.61,4.02),vec2(1.88,.09))+.32*strip(t,vec2(4.13,15.61),vec2(2.1,.08));
+   if(!upper&&!plan){
     acc+=spot(t,vec2(4.2,8.45),vec2(1.38,1.37))*1.2+spot(t,vec2(7.81,12.7),vec2(1.24,1.62))*1.65+
         spot(t,vec2(4.27,17.56),vec2(1.64,1.62))*1.25+spot(t,vec2(7.63,24.7),vec2(.84,1.82))*1.35+
         spot(t,vec2(2.8,27.5),vec2(1.2,1.2))*.99+spot(t,vec2(3.19,13.47),vec2(.68,.89))*.94;
@@ -158,8 +169,8 @@ void main(){
     acc+=spot(vec2(t.x,mod(t.y+.25,3.92)),vec2(.48,2.07),vec2(.50,.56))*1.78;
    }
    acc*=lamp;
-   if(!built&&!upper)acc*=1.-sectionMask;
-   light*=1.-.40*internal*lamp;light+=vec3(1.17,.65,.238)*acc*(1.-smoothstep(2.6,4.5,local.z)*.67);
+   if(!plan&&!built&&!upper)acc*=1.-sectionMask;
+   light*=1.-.40*internal*lamp;light+=vec3(1.17,.65,.238)*acc*(1.-smoothstep(2.6,4.5,plan?p.z:local.z)*.67);
  }
  vec3 c=lin*light+(vec3(.032,.035,.04)*edge+vec3(.029,.035,.047)*f)*(1.-leaf);
  if(part<.5&&p.z>cut-.022&&cut<2.7)c=vec3(.065,.047,.032);
@@ -174,14 +185,19 @@ void main(){
  }
  c=pow(max(vec3(0.),c/(1.+.29*c)),vec3(.45455));
  c=mix(vec3(.018),vec3(1.02),c);c+=vec3(.014,.002,-.007);
- if(!env&&!upper&&!built&&sectionMask>0.){
+ if(!plan&&!env&&!upper&&!built&&sectionMask>0.){
    float deep=min(p.y-1.2,min(p.x-1.55,30.1-p.y));
    float fade=smoothstep(-4.,1.5,deep);
    vec3 grey=vec3(.125,.144,.157)+mix(vec3(dot(c,vec3(.3,.58,.12))),c,.24)*(.092+.115*fade);
    c=mix(c,grey,sectionMask);
    if(sectionMask>.99&&p.x<1.32)discard;
  }
- if(!env&&built&&!upper&&sectionMask>.0){
+ if(plan){
+  c*=1.045;
+  /* the cut through a wall: what shows of its inside is the cut itself */
+  if(shell>.5&&!gl_FrontFacing)c=vec3(.80,.71,.59);
+ }
+ if(!plan&&!env&&built&&!upper&&sectionMask>.0){
   c*=1.+.045*sectionMask;
   if(p.z>top-.045&&part<.5)c=mix(c,vec3(.24,.163,.107),.90*sectionMask);
  }
@@ -224,20 +240,27 @@ const FLOORS = [
 ];
 const FOOT = { x0: 0.6, x1: 9.95, y0: 1, y1: 30.2 }; // the plan's own ground, kept in view
 
+/* The floors' own ground, and how far each is brought down so that its floor lies where the ground floor's does: the plan's
+   camera, its cut and the rooms' names are then the same for all three (2026-12-30, owner: the first floor from the model too). */
+const SPANS = [FOOT, { x0: 1.9, x1: 10, y0: 3.9, y1: 30.1 }, { x0: 1.9, x1: 10, y0: 4, y1: 28.1 }];
+const DOWN = [0, 3.86 - 0.32, 7.21 - 0.32];
+
 /* The camera for an angle, a height above the ground (degrees), a nearness and how far the floors are parted (s, 0 to 1),
    for a picture of the shape asp. margins: how much of the picture the plan may take, across and down. */
-export function orbital(a, e, near, s, asp, margins = [0.96, 0.95]) {
+export function orbital(a, e, near, s, asp, margins = [0.96, 0.95], floor = 0) {
+  const own = floor > 0.5 ? SPANS[Math.round(floor)] : null; // an upper floor's plan is fitted to that floor
   const lifted = LIFT * smooth(0, 0.825, s);
   const height = mix(10.8 + lifted, 1.95, smooth(0.65, 0.993, s));
   const fov = asp < 0.8 ? 44 : 35;
   const h = Math.tan(D * 0.5 * fov);
   const t = [5 + 1.01 * smooth(0.7, 0.995, s), 15.05 + 0.55 * smooth(0.7, 0.995, s), mix(4.50 + lifted * 0.465, 0.86, smooth(0.65, 0.993, s))];
+  if (own) { t[0] = (own.x0 + own.x1) / 2; t[1] = (own.y0 + own.y1) / 2; }
   const x = Math.sin(a * D); const y = Math.cos(a * D); const u = Math.cos(e * D); const v = Math.sin(e * D);
   const cutFit = smooth(0.73, 1, s);
   const across = mix(asp < 0.72 ? 0.885 : 0.895, margins[0], cutFit);
   const down = mix(asp < 0.72 ? 0.71 : 0.745, margins[1], cutFit);
   let dist = 0;
-  for (const i of [-5.05 + cutFit * 0.70, 5.05 - cutFit * 0.84]) for (const j of [-15.08 + 0.48 * cutFit, 15.08 - 0.48 * cutFit]) for (const k of [-t[2], height - t[2]]) {
+  for (const i of own ? [own.x0 - t[0], own.x1 - t[0]] : [-5.05 + cutFit * 0.70, 5.05 - cutFit * 0.84]) for (const j of own ? [own.y0 - t[1], own.y1 - t[1]] : [-15.08 + 0.48 * cutFit, 15.08 - 0.48 * cutFit]) for (const k of [-t[2], height - t[2]]) {
     const depth = u * (i * x - j * y) + v * k;
     dist = Math.max(dist, depth + Math.abs(y * i + x * j) / (h * asp * across), depth + Math.abs(k * u - v * (i * x - j * y)) / (h * down));
   }
@@ -273,8 +296,8 @@ export function createLiveHouse(o) {
   const screenCam = new T.Camera();
   const cam = new T.PerspectiveCamera(38, 1, 0.2, 450);
   cam.up.set(0, 0, 1);
-  const world = new T.Scene(); const house = new T.Group(); const upper = new T.Group(); const lower = new T.Group(); const around = new T.Group();
-  world.add(house, around); house.add(lower, upper);
+  const world = new T.Scene(); const house = new T.Group(); const upper = new T.Group(); const lower = new T.Group(); const first = new T.Group(); const roof = new T.Group(); const around = new T.Group();
+  world.add(house, around); house.add(lower, upper); upper.add(first, roof);
   const target = (w, h, linear = false) => {
     const filter = linear ? T.LinearFilter : T.NearestFilter;
     const t = new T.WebGLRenderTarget(w, h, { minFilter: filter, magFilter: filter, generateMipmaps: false, depthBuffer: true, stencilBuffer: false });
@@ -284,7 +307,7 @@ export function createLiveHouse(o) {
   const shadowSize = o.small ? 1536 : 3072;
   const basePass = target(4, 4, true); const buffer = target(4, 4, true); const district = target(4, 4, true); const shadow = target(shadowSize, shadowSize);
   const lightCam = new T.OrthographicCamera(-18.7, 18.7, 18.7, -18.7, 0.5, 93);
-  const U = uni({ contextFade: 1, cut: 45, lid: 60, split: 0, pass: 0, mirror: 0, lamp: 1, ghost: 0, day: 0, sun: new T.Vector3(-0.58, -0.68, 0.99).normalize(), shadowMapA: null, shadowTransform: new T.Matrix4(), palette: null, glow: new T.Vector3() });
+  const U = uni({ open: 0, contextFade: 1, cut: 45, lid: 60, split: 0, pass: 0, mirror: 0, lamp: 1, ghost: 0, day: 0, sun: new T.Vector3(-0.58, -0.68, 0.99).normalize(), shadowMapA: null, shadowTransform: new T.Matrix4(), palette: null, glow: new T.Vector3() });
   const P = uni({ surface: buffer.texture, depth: buffer.depthTexture, baseTex: basePass.texture, baseZ: basePass.depthTexture, trans: 0, pixel: new T.Vector2(), planes: new T.Vector2(), isolation: 1, contrast: 1, focal: 1200, quality: 1, reveal: 1, frontMap: null, neighbourMap: district.texture, neighbourMix: 0 });
   const post = new T.Scene();
   {
@@ -301,16 +324,23 @@ export function createLiveHouse(o) {
   const VERTEX = 'in vec3 position;in float tone;uniform vec3 lo,step_;uniform sampler2D palette;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;uniform float mirror;out vec3 p,local,albedo;'
     + 'void main(){vec3 at=lo+position*step_;vec4 w=modelMatrix*vec4(at,1.);p=w.xyz;local=at;albedo=texelFetch(palette,ivec2(int(tone+.5),0),0).rgb;if(mirror>.5)w.z=-w.z-.07;gl_Position=projectionMatrix*viewMatrix*w;}';
   const glassParts = []; const meshes = [];
+  const STOREY = (id) => (/^roof/.test(id) ? 2 : /^l1/.test(id) ? 1 : 0);
+  /* What an open floor shows: 0 the whole house (the ground floor's plan and the parting), 1 or 2 that floor and the stairs. */
+  const showFloor = (floor) => meshes.forEach((m) => {
+    if (m.parent === around) return;
+    const own = STOREY(m.name);
+    m.visible = !floor || own === floor || (own < floor && /^(gf|l1)$/.test(m.name));
+  });
   const component = (id, points, index, lo, step, part, isGlass = false) => {
     const g = new T.BufferGeometry();
     const data = new T.InterleavedBuffer(points, 4);
     g.setAttribute('position', new T.InterleavedBufferAttribute(data, 3, 0));
     g.setAttribute('tone', new T.InterleavedBufferAttribute(data, 1, 3));
     g.setIndex(new T.BufferAttribute(index, 1));
-    const mat = new T.RawShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...U, ...uni({ part, glass: isGlass ? 1 : 0, lo: new T.Vector3(...lo), step_: new T.Vector3(...step) }) }, vertexShader: VERTEX, fragmentShader: FINISH, side: T.DoubleSide, transparent: isGlass || part === 3, depthWrite: !isGlass });
+    const mat = new T.RawShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...U, ...uni({ part, storey: STOREY(id), shell: /^(l1|roof)$/.test(id) ? 1 : 0, glass: isGlass ? 1 : 0, lo: new T.Vector3(...lo), step_: new T.Vector3(...step) }) }, vertexShader: VERTEX, fragmentShader: FINISH, side: T.DoubleSide, transparent: isGlass || part === 3, depthWrite: !isGlass });
     const m = new T.Mesh(g, mat);
     m.frustumCulled = false; m.name = id; m.renderOrder = isGlass ? 3 : part === 3 ? 2 : 1;
-    (part === 3 ? around : part === 2 ? upper : lower).add(m);
+    (part === 3 ? around : part === 2 ? (STOREY(id) === 2 ? roof : first) : lower).add(m);
     if (isGlass) glassParts.push(m);
     meshes.push(m);
   };
@@ -320,14 +350,15 @@ export function createLiveHouse(o) {
      (CSS px), which the drawing goes on beyond, to the stage's edges; zoom and pan: that box made larger and moved.
      still: another camera { p, d, reach (how far off what it looks at is), fov, box }, and k, how much of it is in the view (1: all).
      day: the daylight street coming in round the house, 0 (the house alone, in the dark) to 1. */
-  const view = { angle: -37, elev: 23, near: 1, sec: 0, box: null, zoom: 1, panX: 0, panY: 0, still: null, k: 0, day: 0 };
+  /* floor: whose plan it is with sec 1 (0, 1, 2) */
+  const view = { floor: 0, angle: -37, elev: 23, near: 1, sec: 0, box: null, zoom: 1, panX: 0, panY: 0, still: null, k: 0, day: 0 };
   let ready = false; let disposed = false; let failed = false; let suspended = true; let rate = 0;
   let raf = 0; let last = 0; let dirty = false; let movedAt = -1e9; let shadowKey = '';
   const whole = () => ({ x: 0, y: 0, w: stage.w, h: stage.h });
   /* the camera and its box for a view */
   const pose = (v) => {
     const b = v.box || whole();
-    const at = orbital(v.angle, v.elev, v.near, v.sec, b.w / b.h);
+    const at = orbital(v.angle, v.elev, v.near, v.sec, b.w / b.h, undefined, v.sec === 1 ? v.floor : 0);
     const w = b.w * v.zoom; const h = b.h * v.zoom;
     let box = { x: b.x + b.w / 2 + v.panX - w / 2, y: b.y + b.h / 2 + v.panY - h / 2, w, h };
     if (v.still && v.k > 0) {
@@ -357,16 +388,17 @@ export function createLiveHouse(o) {
 
   /* ---------- drawing ---------- */
   const drawShadow = () => {
-    const key = U.split.value > 0.52 ? 'section' : 'exterior';
+    const floor = U.open.value;
+    const key = floor ? `floor${floor}` : U.split.value > 0.52 ? 'section' : 'exterior';
     if (shadowKey === key) return;
     const [ctx, up, cut, high] = [around.visible, upper.visible, U.cut.value, upper.position.z];
-    around.visible = false; upper.visible = key === 'exterior'; upper.position.z = 0; U.cut.value = key === 'section' ? CUT : 60;
+    around.visible = false; upper.visible = key !== 'section'; upper.position.z = floor ? high : 0; U.cut.value = key === 'exterior' ? 60 : CUT;
     glassParts.forEach((m) => { m.visible = false; });
     U.lid.value = 60;
     U.pass.value = 1; U.shadowMapA.value = null;
     R.setRenderTarget(shadow); R.clear(); R.render(world, lightCam); R.setRenderTarget(null);
     around.visible = ctx; upper.visible = up; upper.position.z = high; U.cut.value = cut;
-    glassParts.forEach((m) => { m.visible = true; });
+    glassParts.forEach((m) => { m.visible = true; }); showFloor(floor);
     U.pass.value = 0; U.shadowMapA.value = shadow.depthTexture; shadowKey = key;
   };
   const size = () => {
@@ -384,6 +416,11 @@ export function createLiveHouse(o) {
     aim(cam, q);
     U.split.value = s; U.cut.value = mix(7.5, CUT, smooth(0.12, 0.79, s)); U.contextFade.value = 1; around.visible = false;
     upper.position.z = LIFT * smooth(0, 0.825, s); upper.visible = s < 0.913; P.trans.value = smooth(0.55, 0.913, s);
+    const floor = s === 1 ? Math.round(view.floor || 0) : 0;
+    U.open.value = floor;
+    lower.position.z = floor ? -DOWN[floor] : 0;
+    if (floor) { upper.position.z = -DOWN[floor]; upper.visible = true; }
+    showFloor(floor);
     drawShadow();
     /* the ground floor's ceiling goes with the floors above as they leave it, so the rooms are open to view at once
        (2026-12-30, owner: "see directly the rooms, not a white cover") */
@@ -525,7 +562,8 @@ export function createLiveHouse(o) {
     /** how much of the stage the plan takes in a view at its own angle, across and down */
     planSize(v) {
       const list = [];
-      for (const x of [FOOT.x0, FOOT.x1]) for (const y of [FOOT.y0, FOOT.y1]) for (const z of [0, CUT]) list.push([x, y, z]);
+      const f = SPANS[Math.round(v.floor || 0)];
+      for (const x of [f.x0, f.x1]) for (const y of [f.y0, f.y1]) for (const z of [0, CUT]) list.push([x, y, z]);
       const at = project(list, v);
       const xs = at.map((p) => p[0]); const ys = at.map((p) => p[1]);
       return { ew: Math.max(...xs) - Math.min(...xs), eh: Math.max(...ys) - Math.min(...ys) };

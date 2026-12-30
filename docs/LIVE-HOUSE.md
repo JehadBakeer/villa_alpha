@@ -26,7 +26,7 @@ finger or the mouse turns and tilts it (zoomed in, about the middle of the card)
 pinch zooms, a tap picks a room; at its normal size, fingers drawn together pull the way out (ui.js `twoKind` tells that from a
 move). "Whole plan" sets it straight.
 
-**Room names** are placed with `PLAN_LINE` (app.js), the plan picture's own scale, so plans.json stays the one list of rooms.
+**Room names** are placed with `PLAN_LINES` (app.js), the plan picture's own scale, so plans.json stays the one list of rooms.
 
 **Into the plan** (`partFloors`): one turn from the house's angle to the plan's, the short way round. The ground floor's ceiling
 goes as soon as the floors above leave it (`lid`, `UNDER_CEILING`), so the rooms show at once. The plan lies across a wide card
@@ -40,6 +40,13 @@ stop's 360 (`stopCamera`), which melts in over it. A new street 360 needs `STREE
 the whole screen, `areaBox` the part the tabs, buttons and side column leave free; the whole plan is fitted into that and drawn
 on past it. On a screen held upright the plan stands (`homeTurn`). The first floor and roof pictures are cut at the plot's
 walls (`PLAN_EDGE`, app.js) and stand on the same dark ground.
+
+**The first floor and the roof** (2026-12-30, owner) are drawn from the same model: `view.floor` (0, 1, 2; read only where `sec` is
+1) says whose plan it is. That floor is brought down to where the ground floor lies (`DOWN`), so the cut, the camera's height and
+the names' height are the same; the floors below show only their stairs; `SPANS` is what the camera fits. Walls are cut at `CUT`
+and the inside of a cut wall is painted as the cut (`shell`). Switching floors and the way out of them are fades. `PLAN_LINES`
+(app.js, the same numbers as ui.js `PLAN_MAP`) places each floor's rooms. The pictures in `plans/` are only for a browser that
+cannot draw the model.
 
 **If it cannot be drawn** (no WebGL 2, no `DecompressionStream`: Safari before 16.4; or the graphics are taken away), Start the tour
 goes on to the ground floor, which opens as its old picture (`plans/`).
