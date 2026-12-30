@@ -323,7 +323,7 @@
       return;
     }
     /* not while a hand is on it, nor while the window is not the one in front */
-    speed = held || pinch || now < resumeAt || !document.hasFocus() ? 0 : Math.min(1, speed + dt / EASE_SECONDS);
+    speed = held || pinch || guideWaits() || now < resumeAt || !document.hasFocus() ? 0 : Math.min(1, speed + dt / EASE_SECONDS);
     house.play(speed / TURN_SECONDS);
   };
   const loop = (now) => {
@@ -553,9 +553,8 @@
   };
   /* The street's camera, for a picture that covers the stage: where the opening film stops. */
   const STREET = { p: [3.98, -8.89, 3.28], wide: { size: [16, 9], yaw: 0, pitch: 3, fov: 64 }, tall: { size: [9, 16], yaw: 3.94, pitch: 1.16, fov: 102.1 } };
-  /* From the street the camera goes up and round to the house's rest view, the street's picture giving way to the model
-     (the villa page's own move). */
-  const leaveStreet = async (ms) => {
+  /* The street's picture as it covers the stage, and the camera it was taken with. */
+  const streetView = () => {
     const box = stageBox();
     const k = Math.min(window.devicePixelRatio || 1, 2);
     const front = Object.assign(document.createElement('canvas'), { width: Math.round(box.width * k), height: Math.round(box.height * k) });
@@ -571,6 +570,12 @@
     const h = (w * cam.size[1]) / cam.size[0];
     const [yaw, pitch] = [cam.yaw, cam.pitch].map((a) => (a * Math.PI) / 180);
     const still = { p: STREET.p, d: [Math.sin(yaw) * Math.cos(pitch), Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch)], reach: 13, fov: cam.fov, box: { x: (box.width - w) / 2, y: (box.height - h) / 2, w, h } };
+    return { front, still };
+  };
+  /* From the street the camera goes up and round to the house's rest view, the street's picture giving way to the model
+     (the villa page's own move). */
+  const leaveStreet = async (ms) => {
+    const { front, still } = streetView();
     house.set({ ...HOUSE_REST, sec: 0, box: null, zoom: 1, panX: 0, panY: 0, still, k: 1 });
     house.setFront(front, 0);
     setMode('moving');
@@ -601,6 +606,45 @@
     syncOrbitButton();
     return !atStreet;
   }
+  /* Back in the house's bar (2026-12-30): the same move the other way, down to the street. The house first turns to the side
+     it is come to from, however it stands, so the camera never goes through it. */
+  async function showStreet() {
+    if (busy || mode !== 'building' || atStreet || !house || !houseStill.naturalWidth) return false;
+    busy = true;
+    syncOrbitButton();
+    setHover(null);
+    drag = null;
+    turn.on = false;
+    house.play(0);
+    drawGlow();
+    window.Sound && Sound.play('in', { seconds: 1.4 });
+    const { front, still } = streetView();
+    const base = viewNow();
+    const to = tools.closeTo(HOUSE_REST.angle, base.angle); // the short way round
+    const turnMs = (Math.abs(to - base.angle) / 180) * 1400;
+    const downMs = 2600;
+    const ms = turnMs + downMs;
+    house.set({ still, k: 0 });
+    setMode('moving');
+    await moveHouse(ms, (t) => {
+      if (!house) return;
+      const u = easeSine(clamp((t * ms) / (turnMs + 700), 0, 1));
+      const down = clamp((t * ms - turnMs) / downMs, 0, 1);
+      house.setFront(front, clamp((1 - down) / 0.24, 0, 1));
+      house.set({
+        angle: between(base.angle, to, u), elev: between(base.elev, HOUSE_REST.elev, u), near: between(base.near, HOUSE_REST.near, u),
+        zoom: between(base.zoom, 1, u), panX: between(base.panX, 0, u), panY: between(base.panY, 0, u), k: easeSine(clamp(down / 0.804, 0, 1)),
+      });
+    });
+    atStreet = true;
+    setMode('building');
+    if (house) { house.setFront(null, 1); house.set({ ...HOUSE_REST, still: null, k: 0 }); }
+    busy = false;
+    syncOrbitButton();
+    return true;
+  }
+  /* The guide paused while he describes the house: its slow turn waits with him, as the view does in the rooms. */
+  const guideWaits = () => { const g = window.SiteGuide; return !!g && g.describing && g.paused; };
   /* Into the ground floor: the floors above lift off and go, the walls come down to the plan's height, and the picture draws
      in to the plan's card. open false: the same way back. from: how far along it is already (the pull to leave). */
   const PART_IN_MS = 3700;
@@ -1650,6 +1694,7 @@
     exitFloor: () => exitFloor(),
     switchFloor,
     showHouse,
+    showStreet,
     get atStreet() { return atStreet; },
     get houseReady() { return !!house; },
     get hoverLevel() { return hoverLevel; },

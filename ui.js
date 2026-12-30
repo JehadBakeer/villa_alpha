@@ -57,7 +57,6 @@
     loadFilm: ['جارٍ تحميل الفيلم الافتتاحي', 'Loading the opening film'],
     loadStill: ['جارٍ تحميل صورة المنزل', 'Loading the view of the house'],
     startTour: ['ابدأ الجولة', 'Start the tour'],
-    guided: ['ابدأ الجولة المرشدة', 'Start the guided tour'],
     streetTour: ['ابدأ الجولة', 'Start the tour'],
     restHint: ['مرّر على أي دور لتراه، واضغط لتدخله', 'Point at a floor to see it, click to go in'],
     restHintTouch: ['اضغط على دور لتراه، واضغط مرة أخرى لتدخله', 'Tap a floor to see it, tap again to go in'],
@@ -317,7 +316,6 @@
         <p class="wx-rest-hint" data-el="restHint"></p>
         <div class="wx-rest-floors" data-el="restFloors"></div>
         <div class="wx-rest-acts">
-          <button class="wx-main wx-rest-go" type="button" data-el="guidedBtn" data-t="guided"></button>
           <button class="wx-book" type="button" data-el="bookRest">${ICON.visit}<span data-t="visitBtn"></span></button>
         </div>
       </div>
@@ -380,8 +378,6 @@
     labelsLevel = -1;
     $.infoBtn.setAttribute('aria-label', t('details'));
     nameFloorBtn();
-    $.prevBtn.setAttribute('aria-label', spoken(t('prevShort'), t('prev')));
-    $.nextBtn.setAttribute('aria-label', spoken(t('nextShort'), t('next')));
     $.planBtn.setAttribute('aria-label', t('plan'));
     $.zoomIn.setAttribute('aria-label', t('zoomIn'));
     $.zoomOut.setAttribute('aria-label', t('zoomOut'));
@@ -583,6 +579,7 @@
     if (now && now !== document.body && !root.contains(now)) return;
     const pick = {
       room: [$.midRoom],
+      rest: [$.midRoom],
       plan: [$.foot && $.foot.querySelector('.wx-main'), $.tabs && $.tabs.querySelector('[aria-selected="true"]')],
     }[screen] || [];
     const el = pick.find(visible);
@@ -788,16 +785,20 @@
   window.addEventListener('pagehide', () => { if (screen === 'room' && !tourEnded) remember(); });
 
   /* ---------- The control bar's middle button ---------- */
+  const houseTalking = () => { const g = G(); return !!g && g.describing && (!g.paused || g.resuming); };
   const roomPaused = () => { const g = G(); return !g || !g.running || g.holding || (g.paused && !g.resuming); };
   const paintMid = () => {
-    const pausedR = roomPaused();
+    const atHouse = screen === 'rest';
+    const pausedR = atHouse ? !houseTalking() : roomPaused();
+    $.prevBtn.setAttribute('aria-label', atHouse ? t('prevShort') : spoken(t('prevShort'), t('prev')));
+    $.nextBtn.setAttribute('aria-label', atHouse ? t('nextShort') : spoken(t('nextShort'), t('next')));
     $.midRoom.innerHTML = pausedR ? ICON.play : ICON.pause;
     $.midRoom.setAttribute('aria-label', pausedR ? t('play') : t('pause'));
     $.midRoom.classList.toggle('is-call', capTarget === $.midRoom || (pausedR && capKind === 'paused'));
     $.pausedPill.hidden = !(screen === 'room' && pausedR && capKind !== 'paused' && G() && G().running && !G().holding);
     $.pausedPill.textContent = t('pausedPill');
     /* the guide has finished here and waits for Next: the button lights up (2026-12-30, owner) */
-    $.nextBtn.classList.toggle('is-lit', !!(G() && G().running && G().holding));
+    $.nextBtn.classList.toggle('is-lit', !!(G() && (atHouse ? G().described : G().running && G().holding)));
   };
   /* On a floor's plan, once its tour is running, the start button gives way to the tour's own bar (back | play/pause |
      next), as in the rooms; back on the plan with no tour running, the start button is there again (owner 12-18). */
@@ -866,7 +867,8 @@
   };
   /* The film stops at the street, with one button (2026-12-30, owner: "after the landing only a start-the-tour button; the
      guide comes for the 360 and describes the house while it turns, then he is quiet", "after Next, the plan"): the camera
-     goes to the live 3D house, the guide describes it, and the button there (Next, this first time) opens the plan. */
+     goes to the live 3D house, the guide describes it, and Next there opens the plan. The house has the rooms' own bar
+     (2026-12-30, owner: "next, previous and play here the same as below"): Back returns to the street. */
   const toStreet = () => { setScreen('facade'); setBar(true); afterFacade(); };
   $.streetTour.addEventListener('click', () => { unlockAll(); goHouse(); });
   let toHouse = false; // the button pressed, the house not reached yet
@@ -884,7 +886,7 @@
     const ok = await h.showHouse(() => { if (g) g.welcome(); });
     toHouse = false;
     root.classList.remove('wx-house-wait');
-    if (ok) { toRest(true); return; }
+    if (ok) { toRest(); return; }
     root.classList.remove('wx-going');
     if (g) g.hush();
     /* the 3D house cannot be drawn here: the tour goes on without it */
@@ -950,11 +952,8 @@
       $.restFloors.append(b);
     });
   };
-  /* intro: just come from the street, the guide describing the house: the button is Next. */
-  const toRest = (intro = false) => {
+  const toRest = () => {
     if (screen === 'rest') return;
-    $.guidedBtn.dataset.t = intro ? 'nextShort' : 'guided';
-    $.guidedBtn.textContent = t($.guidedBtn.dataset.t);
     paintRest();
     setScreen('rest');
     window.dispatchEvent(new CustomEvent('site-rest'));
@@ -980,7 +979,27 @@
     if (screen === 'rest' && h.mode === 'building') root.classList.remove('wx-going');
   };
   let freeFrom = false;
-  $.guidedBtn.addEventListener('click', () => { unlockAll(); goGround(); });
+  /* The bar at the house: play/pause is his description of it, Next the ground floor's plan, Back the street. */
+  const toggleHouse = () => {
+    const g = G();
+    const h = H();
+    if (!g || !h || h.busy) return;
+    unlockAll();
+    if (!g.describing) g.welcome();
+    else if (g.paused && !g.resuming) g.resume();
+    else g.pause();
+    paintMid();
+  };
+  const stepHouse = async (by) => {
+    const h = H();
+    const g = G();
+    if (!h || h.busy || rising) return;
+    unlockAll();
+    if (by > 0) { goGround(); return; }
+    if (g) g.hush();
+    root.classList.add('wx-going');
+    if (await h.showStreet()) toStreet(); else root.classList.remove('wx-going');
+  };
   const afterFacade = () => {
     const h = H();
     setTimeout(() => { try { if (h.keepRest) h.keepRest(); } catch (error) { /* loading later is fine */ } }, 600);
@@ -2222,6 +2241,7 @@
     }
   };
   const toggleRoom = () => {
+    if (screen === 'rest') { toggleHouse(); return; }
     const g = G();
     const w = W();
     if (!g) return;
@@ -2239,6 +2259,7 @@
   };
   $.midRoom.addEventListener('click', toggleRoom);
   const stepRoom = (by) => {
+    if (screen === 'rest') { stepHouse(by); return; }
     const g = G();
     const w = W();
     if (!g) return;
@@ -2961,10 +2982,10 @@
     if (event.key === ' ' || event.code === 'Space') {
       const onButton = event.target && event.target.closest && event.target.closest('button');
       if (onButton && onButton !== $.midRoom) return;
-      if (screen === 'room' && !detailsOpen) { toggleRoom(); event.preventDefault(); }
+      if ((screen === 'room' && !detailsOpen) || screen === 'rest') { toggleRoom(); event.preventDefault(); }
       return;
     }
-    if (screen === 'room' && !detailsOpen && !menuOpen && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    if (((screen === 'room' && !detailsOpen && !menuOpen) || screen === 'rest') && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       const forward = (event.key === 'ArrowLeft') === ar();
       stepRoom(forward ? 1 : -1);
       event.preventDefault();
