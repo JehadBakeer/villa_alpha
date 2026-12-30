@@ -660,11 +660,12 @@
   /* The look of the reel the owner picked (12-26): the villa's name stands behind the house, small pictures and a white card
      at the side, arrows and a line at the foot. Every picture is a flat view
      cut from the ground floor's photoreal 360s (12-28, owner: "Use any new rendered images"), a wide and an upright copy of
-     each; the house comes from the street 360. landing/mask/ is the outline of all that stands against its sky, so a second
+     each; the house comes from the street 360. (2026-12-30: courtyard seen from the family
+     living, darker slides lifted so all eight share one light.) landing/mask/ is the outline of all that stands against its sky, so a second
      copy of it can stand in front of the name: a new house picture needs a new mask of the same size.
      One at a time, the next fetched only once the last is showing, so they never crowd the
      downloads Start waits for. */
-  const SHOWS = ['house-v3', 'entrance', 'majlis-v2', 'living-v2', 'dining-v2', 'courtyard-v2', 'kitchen-v2', 'garden-v2'];
+  const SHOWS = ['house-v4', 'entrance-v2', 'majlis-v2', 'living-v3', 'dining-v2', 'courtyard-v3', 'kitchen-v2', 'garden-v3'];
   const SHOW_MS = 6500; /* long enough to read the description */
   const upright = () => (innerHeight > innerWidth ? '-tall' : '');
   const showEls = SHOWS.map(() => { const el = document.createElement('i'); $.loadShows.append(el); return el; });
