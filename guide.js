@@ -273,8 +273,11 @@
   /* The recording's own clock: on a phone, the one player while it holds this file. */
   const clockOf = (file) => (player && player.dataset.file === file ? player : voiceOf(file));
   let speaking = null;
+  /* Describing the turning house (the welcome), and whether he has said it to its end there: the house's bar shows both. */
+  let describing = false;
+  let described = false;
   const duck = (on) => { if (window.Sound && Sound.duck) Sound.duck(on); };
-  const hush = () => { if (speaking) { speaking.pause(); speaking = null; } duck(false); const h = H(); if (h && h.lightRooms) h.lightRooms([]); if (h && h.lightFloors) h.lightFloors([]); if (typeof clearFacts === 'function') clearFacts(); };
+  const hush = () => { describing = false; described = false; if (speaking) { speaking.pause(); speaking = null; } duck(false); const h = H(); if (h && h.lightRooms) h.lightRooms([]); if (h && h.lightFloors) h.lightFloors([]); if (typeof clearFacts === 'function') clearFacts(); };
 
   /* ---------- One run of the guide at a time; skipping or ending starts a new run, and the old one stops at its next wait. ---------- */
   let run = 0;
@@ -640,18 +643,22 @@
     { t: 14.02, clearFacts: true },
   ];
   /* A line said on its own (the welcome, "come with me"), pausing with the guide. */
-  const sayAlone = async (file, cues = null) => {
+  const sayAlone = async (file, cues = null, ofHouse = false) => {
     run += 1;
     const token = run;
     paused = false;
+    if (W()) W().paused = false;
     holding = false;
+    describing = ofHouse;
+    described = false;
+    sync();
     try {
       try { clockOf(file).currentTime = 0; } catch (error) { /* not loaded yet: it is at its start */ } /* the cues read it */
       const jobs = [say(token, file)];
       if (cues) jobs.push(runCues(token, file, cues));
       await Promise.all(jobs);
     } catch (error) { if (error !== STOP) console.warn(error); }
-    finally { if (token === run) { clearFacts(); lightFloors([]); } }
+    finally { if (token === run) { clearFacts(); lightFloors([]); described = describing; describing = false; sync(); } }
   };
 
   /* ---------- Pause and resume (owner's PDF, board 6): the camera, the voice and the progress stop together; the
@@ -763,11 +770,13 @@
       const at = list.indexOf(current);
       return { count: list.length, at, part: at < 0 ? 0 : partProgress() };
     },
-    welcome: () => sayAlone('01_opening-v2.mp3', OPENING_CUES),
+    welcome: () => sayAlone('01_opening-v2.mp3', OPENING_CUES, true),
+    get describing() { return describing; },
+    get described() { return described; },
     /* its recording asked for ahead of the film it goes with */
     readyComeWithMe: () => { voiceOf('03_ground_floor_intro.mp3'); fetchWhole('03_ground_floor_intro.mp3'); },
     comeWithMe: () => sayAlone('03_ground_floor_intro.mp3'),
-    hush: () => { run += 1; holding = false; hush(); },
+    hush: () => { run += 1; holding = false; paused = false; if (W()) W().paused = false; hush(); sync(); },
     preload: preloadVoices,
     /* Mute: every voice player silenced (the music is sound.js's). */
     set muted(on) { voices.forEach((a) => { if ('muted' in a) a.muted = !!on; }); if (player) player.muted = !!on; voiceMuted = !!on; },

@@ -892,3 +892,15 @@ html[dir="rtl"] .wx-pages-tabs[data-at="1"]::before { transform: translateX(-100
 @media (max-height: 830px) { .wx-page { gap: 8px; } }
 @media (max-height: 740px) { .wx-page { padding: 0 20px; gap: 6px; } .wx-pages-tabs { margin: 0 20px; padding: 3px; } .wx-pages-tabs::before { top: 3px; bottom: 3px; inset-inline-start: 3px; width: calc(50% - 3px); } .wx-pages-tabs button { min-height: 40px; font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .wx-pages-tabs::before { transition: none; } }
+
+/* The turning house has the rooms' own bar, in the same place, without its plan button (2026-12-30, owner: "next, previous
+   and play here the same as below"); Book a visit sits over it, beside it on a phone held sideways. */
+.wx[data-screen="rest"] .wx-bar-room { display: flex; order: 1; width: auto; padding: 0 18px; animation: wx-bar-in 0.6s ease 0.35s backwards; }
+.wx[data-screen="rest"] .wx-bar-room :is(.wx-planbtn, .wx-sep) { display: none; }
+.wx[data-screen="rest"] .wx-rest:not(.wx-street) { margin-bottom: 14px; }
+.wx.wx-going .wx-bar-room { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s ease, visibility 0s linear 0.25s; }
+@keyframes wx-bar-in { from { opacity: 0; } }
+@media (max-height: 500px) {
+  .wx[data-screen="rest"] .wx-rest:not(.wx-street) { position: absolute; bottom: calc(10px + var(--safe-b)); inset-inline-end: calc(var(--edge) + var(--safe-r)); width: auto; min-height: var(--bar-h); justify-content: center; margin: 0; }
+  .wx[data-screen="rest"] .wx-rest:not(.wx-street) .wx-book { min-height: 44px; align-self: center; padding: 0 18px; font-size: 15px; }
+}
