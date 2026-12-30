@@ -518,7 +518,7 @@
       }
       return new Blob(pieces).arrayBuffer();
     };
-    houseJob = Promise.all([import('./live-house/live-house.js?v=20261231y'), twice(model), window.Live3DReady]);
+    houseJob = Promise.all([import('./live-house/live-house.js?v=20261231z'), twice(model), window.Live3DReady]);
     houseJob.catch(() => tellHouse(null)); /* why: startHouse */
     return houseJob;
   };
@@ -648,8 +648,9 @@
   }
   /* The guide paused while he describes the house: its slow turn waits with him, as the view does in the rooms. */
   const guideWaits = () => { const g = window.SiteGuide; return !!g && g.describing && g.paused; };
-  /* Into the ground floor: the floors above lift off and go, the walls come down to the plan's height, and the picture draws
-     in to the plan's card. open false: the same way back. from: how far along it is already (the pull to leave). */
+  /* Into a floor: what is above it lifts off and goes, the walls come down to the plan's height, and the picture draws in to the
+     plan's card. open false: the same way back. from: how far along it is already (the pull to leave). The upper floors go the
+     same way since 2026-12-30 (owner), by live-house.js passage. */
   const PART_IN_MS = 3700;
   const PART_OUT_MS = 3200;
   const planTurn = { angle: 0, elev: 62, wide: null };
@@ -667,7 +668,7 @@
   /* The card a floor opens into, where it is not laid out yet (a floor chosen on the house): on an upright phone the screen
      less the tabs above it and the buttons below. */
   const cardAhead = () => { const b = wholeStage(); return b.w < b.h ? { ...b, h: Math.max(120, b.h - 282) } : b; };
-  const partFloors = (open, base) => {
+  const partFloors = (open, base, level = 0) => {
     const card = () => (planView && planView.box ? { fit: cardFit(planView), clip: planView.box } : { fit: wholeStage(), clip: wholeStage() });
     if (open) { planTurn.wide = null; Object.assign(planTurn, homeTurn(planView && planView.box ? card().fit : cardAhead())); }
     const goal = open ? { ...planTurn } : HOUSE_REST;
@@ -678,7 +679,7 @@
       const c = card();
       const all = wholeStage();
       house.set({
-        floor: 0, sec: tools.parting(open ? t : 1 - t), angle: between(base.angle, to, u), elev: between(base.elev, goal.elev, open ? steady(0.39, 1, t) : u), near: between(base.near, 1, steady(0, 0.74, t)),
+        floor: 0, sec: level ? 0 : tools.parting(open ? t : 1 - t), go: level ? tools.passage(-1, level, open ? t : 1 - t) : null, angle: between(base.angle, to, u), elev: between(base.elev, goal.elev, open ? steady(0.39, 1, t) : u), near: between(base.near, 1, steady(0, 0.74, t)),
         zoom: between(base.zoom, 1, u), panX: between(base.panX, 0, u), panY: between(base.panY, 0, u), box: open ? boxBetween(all, c.fit, u) : boxBetween(c.fit, all, u), still: null, k: 0,
       });
       houseCanvas.style.clipPath = cardClip(open ? boxBetween(all, c.clip, u) : boxBetween(c.clip, all, u));
@@ -695,19 +696,19 @@
     setHover(null);
     drag = null;
     turn.on = false;
-    const alive = level === 0 && (house || (await SiteWait.on(houseIn(20000))));
+    const alive = (house || (await SiteWait.on(houseIn(20000))));
     if (alive) {
       house.play(0);
       drawGlow();
       window.dispatchEvent(new CustomEvent('site-floor-film')); /* the guide's line starts on this (ui.js goGround) */
       window.Sound && Sound.play('in');
       if (atStreet) await leaveStreet(2400); else setMode('moving');
-      if (house) await moveHouse(PART_IN_MS, partFloors(true, viewNow()));
+      if (house) await moveHouse(PART_IN_MS, partFloors(true, viewNow(), level));
       landed = planView && planView.box ? null : { fit: wholeStage(), clip: wholeStage() };
       window.SiteFlight = null;
       openPlan(f, true);
     } else {
-      if (!(house || (await SiteWait.on(houseIn(20000))))) await SiteWait.on(planImage(f));
+      await SiteWait.on(planImage(f));
       await fadeThrough(async () => { hideFlight(); openPlan(f); });
     }
     atStreet = false;
@@ -720,7 +721,7 @@
     livePlan = false;
     atStreet = !house;
     houseCanvas.style.clipPath = '';
-    if (house) house.set({ floor: 0, sec: 0, box: null, zoom: 1, panX: 0, panY: 0, still: null, k: 0 });
+    if (house) house.set({ go: null, floor: 0, sec: 0, box: null, zoom: 1, panX: 0, panY: 0, still: null, k: 0 });
     speed = 0;
     resumeAt = performance.now() + RESUME_MS;
     setMode('building');
@@ -732,11 +733,11 @@
     if (busy || mode !== 'floor') return;
     busy = true;
     closeRoomCard();
-    if (livePlan && !planFloor.level) {
+    if (livePlan) {
       const base = peeked ? peeked.base : viewNow();
       const from = peeked ? peeked.t : 0;
       peeked = null;
-      const move = partFloors(false, base);
+      const move = partFloors(false, base, planFloor.level);
       setMode('moving');
       clearPlan();
       window.dispatchEvent(new CustomEvent('site-floor-leave'));
@@ -930,7 +931,7 @@
     /* before the card is laid out the plan stays as it landed */
     const home = planView && planView.box ? homeTurn(cardFit(planView)) : planTurn.wide == null ? homeTurn(cardAhead()) : planTurn;
     if (planTurn.wide !== home.wide) Object.assign(planTurn, home);
-    house.set({ floor: planFloor.level, sec: 1, near: 1, still: null, k: 0, angle: planTurn.angle, elev: planTurn.elev, box: at.fit, zoom: (planView && planView.zoom) || 1, panX: (planView && planView.panX) || 0, panY: (planView && planView.panY) || 0 });
+    house.set({ go: null, floor: planFloor.level, sec: 1, near: 1, still: null, k: 0, angle: planTurn.angle, elev: planTurn.elev, box: at.fit, zoom: (planView && planView.zoom) || 1, panX: (planView && planView.panX) || 0, panY: (planView && planView.panY) || 0 });
     houseCanvas.style.clipPath = cardClip(at.clip);
     shapes.style.clipPath = houseCanvas.style.clipPath;
     placePlan();
@@ -943,7 +944,7 @@
   /* An upper floor open as the plan lies where the ground floor does (live-house.js DOWN), so the height is the same for all. */
   const inModel = ([u, v], up = PLAN_UP, level = planFloor ? planFloor.level : 0) => { const m = PLAN_LINES[level]; return [(v - m[3]) / m[2] + 4.98, 15.01 - (u - m[1]) / m[0], up]; };
   /* The live view a card would give (ui.js aims its zoom with it): turned as now, or at its own angle. */
-  const liveViewOf = (v, home = false) => { const fit = cardFit(v); return { ...house.view, floor: v.level || 0, sec: 1, near: 1, still: null, k: 0, ...(home ? homeTurn(fit) : { angle: planTurn.angle, elev: planTurn.elev }), box: fit, zoom: v.zoom || 1, panX: v.panX || 0, panY: v.panY || 0 }; };
+  const liveViewOf = (v, home = false) => { const fit = cardFit(v); return { ...house.view, go: null, floor: v.level || 0, sec: 1, near: 1, still: null, k: 0, ...(home ? homeTurn(fit) : { angle: planTurn.angle, elev: planTurn.elev }), box: fit, zoom: v.zoom || 1, panX: v.panX || 0, panY: v.panY || 0 }; };
   /* The floor's own part of its picture (0..1), the lawns beside it left out: the plan stands on the dark ground as the live
      one does (2026-12-30, the plan fills the screen, and a picture's edges would show on it). */
   const PLAN_EDGE = { 1: { x0: 0.0195, x1: 1, y0: 0.236, y1: 0.893 }, 2: { x0: 0, x1: 1, y0: 0.2135, y1: 0.927 } };
@@ -1166,15 +1167,41 @@
     planAhead(f);
     window.dispatchEvent(new CustomEvent('site-plan', { detail: f.level }));
   }
-  /* Another floor's plan from the floor buttons: a plain fade. */
+  /* Another floor's plan from the floor buttons, or the guide's way up: the floor comes down onto the one below it, or lifts off
+     it, in the model (2026-12-30, owner; it was a plain fade, which is what the old pictures still do). */
+  const SWITCH_MS = 3000;
+  const glideFloor = async (f) => {
+    const from = planFloor.level;
+    const base = { ...planTurn };
+    const home = homeTurn(planView && planView.box ? cardFit(planView) : cardAhead());
+    const to = tools.closeTo(home.angle, base.angle); // the short way round
+    peeked = null;
+    setMode('moving');
+    clearPlan();
+    window.dispatchEvent(new CustomEvent('site-floor-glide', { detail: true }));
+    await moveHouse(SWITCH_MS, (t) => {
+      if (!house) return;
+      const u = easeSine(t);
+      const v = planView || {};
+      Object.assign(planTurn, { angle: between(base.angle, to, u), elev: between(base.elev, home.elev, u) });
+      house.set({ go: tools.passage(from, f.level, t), sec: 1, near: 1, still: null, k: 0, angle: planTurn.angle, elev: planTurn.elev, box: v.box ? cardFit(v) : wholeStage(), zoom: v.zoom || 1, panX: v.panX || 0, panY: v.panY || 0 });
+    });
+    Object.assign(planTurn, home);
+    landed = null;
+    openPlan(f, true);
+    window.dispatchEvent(new CustomEvent('site-floor-glide', { detail: false }));
+  };
   async function switchFloor(level) {
     if (busy || mode !== 'floor' || planFloor.level === level) return;
     const f = plans.floors.find((item) => item.level === level);
     busy = true;
     closeRoomCard();
     window.Sound && Sound.play('glide');
-    if (!house) await SiteWait.on(planImage(f));
-    await fadeThrough(async () => openPlan(f));
+    if (livePlan && house) await glideFloor(f);
+    else {
+      if (!house) await SiteWait.on(planImage(f));
+      await fadeThrough(async () => openPlan(f));
+    }
     busy = false;
   }
   /* Down from a stop to its floor's plan: a plain fade. */
@@ -1810,12 +1837,10 @@
        the way out's first moments, following the fingers; let go there, exitFloor carries on from them. */
     peekOut(k) {
       if (mode !== 'floor' || busy || !planFloor || !livePlan) return;
-      if (!(k > 0.001)) { if (planFloor.level) drawPlan(); if (peeked) { peeked = null; window.SiteFlight = null; drawPlan(); shapes.style.opacity = ''; } return; }
-      /* an upper floor only draws back a little: its way out is a fade */
-      if (planFloor.level) { drawPlan(); house.set({ zoom: ((planView && planView.zoom) || 1) * (1 - 0.06 * clamp(k, 0, 1)) }); placePlan(); return; }
+      if (!(k > 0.001)) { if (peeked) { peeked = null; window.SiteFlight = null; drawPlan(); shapes.style.opacity = ''; } return; }
       if (!peeked) peeked = { base: viewNow(), t: 0 };
       peeked.t = clamp(k, 0, 1) * 0.24;
-      partFloors(false, peeked.base)(peeked.t);
+      partFloors(false, peeked.base, planFloor.level)(peeked.t);
       window.SiteFlight = null;
     },
     enterTour: (key, end) => enterTourAt(key, end),
