@@ -12,9 +12,9 @@
   if (!box) return;
 
   const T = {
-    en: { kicker: 'Wareef · Courtyard villa', name: 'Wareef A28', preparing: 'Preparing your tour',
+    en: { kicker: 'Riyadh · Courtyard villa', name: 'Alpha A28', preparing: 'Preparing your tour',
       sub: 'Four bedrooms over two floors and a roof annex with its own majlis, around a central courtyard.' },
-    ar: { kicker: 'وريف · فيلا بفناء داخلي', name: 'وريف A28', preparing: 'جارٍ تجهيز جولتك',
+    ar: { kicker: 'الرياض · فيلا بفناء داخلي', name: 'الفا A28', preparing: 'جارٍ تجهيز جولتك',
       sub: 'أربع غرف نوم على دورين وملحق علوي بمجلسه الخاص، حول فناء داخلي في قلب المنزل.' },
   };
   /* [picture, scene EN, scene AR, big figure, line EN, line AR] */

@@ -50,7 +50,7 @@
 
   /* ---------- Words (the boards' own, in Arabic; English beside them) ---------- */
   const TEXT = {
-    brand: ['وريف', 'Wareef'],
+    brand: ['الفا', 'Alpha'],
     landWord: ['الفا', 'Alpha'], /* the big name behind the house on the loading page (owner 12-30) */
     loading: ['جاري تجهيز الجولة', 'Getting the tour ready'],
     /* What is coming in on the loading page, by app.js's window.SiteLoadStage (owner 12-22: "make the loading say what its loading") */
@@ -77,7 +77,7 @@
       ['المطبخ', 'جزيرة واسعة وخزائن فاتحة بلمسات من الخشب، بجوار الحديقة الخلفية.', 'Kitchen', 'A wide island and light cabinets with touches of wood, beside the rear garden.'],
       ['الحديقة الخلفية', 'حديقة مسوّرة خلف المنزل، بجلسة تحت برجولة.', 'Rear garden', 'A walled garden behind the house, with seating under a pergola.'],
     ],
-    landCity: ['حي وريف، الرياض', 'Wareef, Riyadh'],
+    landCity: ['الرياض', 'Riyadh'],
     landGround: ['الدور الأرضي', 'Ground floor'],
     landNext: ['الصورة التالية', 'Next picture'],
     landPrev: ['الصورة السابقة', 'Previous picture'],
@@ -128,7 +128,7 @@
     finishes: ['التشطيبات', 'Finishes'],
     locate: (room) => [`موقع ${room} في المخطط`, `Show ${room} on the plan`],
     close: ['إغلاق', 'Close'],
-    endTitle: ['انتهت جولة وريف', 'That was the Wareef tour'],
+    endTitle: ['انتهت جولة الفا', 'That was the Alpha tour'],
     endFacts: ['٤ غرف نوم، بناء نحو ٣٦٤ م²', '4 bedrooms · about 364 m² built'],
     demoTitle: ['هنا تنتهي النسخة التجريبية', 'The demo ends here'],
     demoText: ['الدور الأرضي والدور الأول متاحان الآن بالكامل. الملحق العلوي قيد التجهيز.', 'The ground and first floors are open now. The roof annex is still being prepared.'],
@@ -2563,13 +2563,13 @@
     const site = window.SITE || (typeof SITE !== 'undefined' ? SITE : null);
     const pick = (list, key) => list.find((item) => item[0] === key)[2];
     const about = kind === 'make'
-      ? { subject: `Tour request: ${state.name}, ${pick(MAKE_TYPE, state.type).toLowerCase()}`, 'Wants a tour made for': pick(MAKE_TYPE, state.type), City: state.city || 'Not given', 'Asked from': site && site.name ? site.name : 'Wareef A28' }
-      : { subject: `Visit request: ${state.name}, ${pick(VISIT_WHEN, state.when).toLowerCase()}`, 'Wants to visit': pick(VISIT_WHEN, state.when), Home: site && site.name ? site.name : 'Wareef A28' };
+      ? { subject: `Tour request: ${state.name}, ${pick(MAKE_TYPE, state.type).toLowerCase()}`, 'Wants a tour made for': pick(MAKE_TYPE, state.type), City: state.city || 'Not given', 'Asked from': site && site.name ? site.name : 'Alpha A28' }
+      : { subject: `Visit request: ${state.name}, ${pick(VISIT_WHEN, state.when).toLowerCase()}`, 'Wants to visit': pick(VISIT_WHEN, state.when), Home: site && site.name ? site.name : 'Alpha A28' };
     const response = await fetch('https://api.web3forms.com/submit', {
       method: 'POST',
       signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined,
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ access_key: VISIT_KEY, from_name: 'Wareef website', Name: state.name, Phone: state.phone, WhatsApp: state.whatsapp || 'Not given', ...about, Language: ar() ? 'Arabic' : 'English' }),
+      body: JSON.stringify({ access_key: VISIT_KEY, from_name: 'Alpha website', Name: state.name, Phone: state.phone, WhatsApp: state.whatsapp || 'Not given', ...about, Language: ar() ? 'Arabic' : 'English' }),
     });
     const answer = await response.json().catch(() => null);
     return response.ok && !!answer && String(answer.success) === 'true';
