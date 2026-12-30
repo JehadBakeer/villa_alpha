@@ -1,3 +1,5 @@
+> 2026-12-30: no longer used. The house is the live 3D model, see LIVE-HOUSE.md. The rest of this page is history.
+
 > 2026-12-22: the orbit films and the `?orbit=` / `localStorage` / `SITE_SPLAT_ORBIT` switches are removed. If the splat cannot be
 > shown, the house rests on a still picture. What follows about film fallbacks is history.
 

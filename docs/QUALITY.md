@@ -10,12 +10,11 @@ The choice is on the loading page and in the settings (ui.js), and is not kept: 
 | Films, computer | `flights/phone/` | `flights/720/` | `flights/` |
 | Upright phone films of the drop (arrival-tall) and the ground floor | `flights/phone/480/` | `flights/phone/light/` | `flights/phone/` |
 | Films between rooms | `moves/480/` | `moves/720/` (ground floor), `moves/` (upper floors) | `moves/` (phone as 720) |
-| Turning house: file | `splat/orbit-light.sog` | `splat/orbit-light.sog` | `splat/orbit.sog` |
 | Turning house: pixels at most | 854 x 480 | 1280 x 720 | 1920 x 1080 (phone 3 million) |
 | Phone films held sideways, floor switches on phones | `flights/phone/` | `flights/phone/` | `flights/720/` |
 | Room images (الصور), floor plans, the upright phone's house picture | `480/` | `720/` | the original |
 | Room photos on the plan, loading page pictures | `480/` | the original | the original |
-| House picture under the turning house | `ui/house-phone.jpg` | `ui/720/house.jpg` | `ui/house.jpg` (phones the 720 one) |
+| Street picture (where the opening stops) | `ui/480/` | `ui/720/` | `ui/` |
 
 One size only: the upright phone films of the first floor and the roof (`flights/phone/*-slow-tall.mp4`, 540 x 960; a sharper one needs a new render), the first picture of the loading page (asked for before the quality is known), and the plan's fog (not shown now).
 

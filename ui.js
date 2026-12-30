@@ -2746,6 +2746,7 @@
   /* ---------- Following the films: the screen matches where the camera is ---------- */
   let lastMode = '';
   let busySince = 0;
+  let lastMotion = null;
   const tick = () => {
     requestAnimationFrame(tick);
     const h = H();
@@ -2801,6 +2802,9 @@
     }
     /* A scene that does not come (board 12): the last picture stays, with a way to try again or go to the plan. */
     const stuck = (h.busy || (W() && W().busy)) && ['room', 'plan', 'rise'].includes(screen);
+    /* a move's film that starts after a wait begins the count again */
+    const motionNow = (W() && W().motion) || null;
+    if (motionNow !== lastMotion) { lastMotion = motionNow; busySince = 0; }
     if (stuck) { if (!busySince) busySince = performance.now(); } else busySince = 0;
     const troubleOff = !(busySince && performance.now() - busySince > 25000);
     if ($.trouble.hidden !== troubleOff) { $.trouble.hidden = troubleOff; root.classList.toggle('wx-in-trouble', !troubleOff); }

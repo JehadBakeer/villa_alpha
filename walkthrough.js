@@ -1088,6 +1088,11 @@
     const out = tour.links.filter((link) => link.from === room && !noButton(link));
     const guided = guideLeads();
     const trips = (tour.trips || []).filter((way) => guided && way.from === room);
+    /* the guided tour's next stop first, in the films as in the pictures (2026-12-30) */
+    const order = guidedOrder();
+    const here = order.indexOf(room);
+    const steps = (key) => (order.indexOf(key) - here + order.length) % order.length;
+    out.sort((a, b) => steps(a.to) - steps(b.to));
     const wanted = new Set([...trips, ...out].flatMap(filmsOf));
     videos.forEach((video, file) => {
       if (!wanted.has(file) && !video.classList.contains('on')) {
@@ -1108,10 +1113,7 @@
        readying each one (a 4096 x 2048 picture drawn and handed over) stalled the turning view, and a phone holds just
        a few on the card at once anyway. */
     /* The guided tour's next stop first; a computer readies as many as the graphics card's share holds (ON_CARD). */
-    const order = guidedOrder();
-    const here = order.indexOf(room);
-    const steps = (key) => (order.indexOf(key) - here + order.length) % order.length;
-    const stops = [...new Set(out.map((link) => link.to))].sort((a, b) => steps(a) - steps(b)).map((key, i) => () => (TOUCH || i >= ON_CARD - 1 ? fileOf(imageNow(key), true) : loadPicture(key, true)));
+    const stops = [...new Set(out.map((link) => link.to))].map((key, i) => () => (TOUCH || i >= ON_CARD - 1 ? fileOf(imageNow(key), true) : loadPicture(key, true)));
     /* First this room made sharp, in the line's copy (the visitor is looking at it); then the ways on, light copies first, then the films to them; then this room's full picture, where the line's was a lighter one. */
     const stop = room;
     const light = [...new Set(out.map((link) => link.to))].map((key) => () => fileOf(lightImage(key), true));
@@ -1365,15 +1367,40 @@
       },
     };
   };
-  /* The film's file in memory, or false if the line is too slow for it: the move is then a fade, never a long wait. The
-     film goes on loading for the next time. */
-  const FILM_WAIT = 2500;
+  /* The film's file in memory (2026-12-30, owner: a move waits for its film "rather than" fading to the next stop). The
+     loading ring shows meanwhile. On Auto, a film that is slow to come is asked for in its lightest copy too, and the
+     first one here plays. false, and the move is a fade, only when the film cannot be had: asked for FILM_TRIES times
+     and refused, or nothing in FILM_LIMIT (under the 25 s at which ui.js says a scene does not come). */
+  const FILM_LIGHTER = 5000;
+  const FILM_LIMIT = 22000;
+  const FILM_TRIES = 4;
   const filmHere = async (link) => {
     if (fromFile) return true;
-    const file = filmOf(clipFor(link, view.yaw));
+    const clip = clipFor(link, view.yaw);
+    const file = filmOf(clip);
     if (fileUrls.has(file)) return true;
-    const here = fileUrlOf(file).then(() => true, () => false);
-    return SiteWait.on(Promise.race([here, new Promise((done) => setTimeout(done, FILM_WAIT, false)), trip.whenCut]));
+    const mine = trip;
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    let over = false;
+    const come = async (url) => {
+      for (let i = 1; ; i += 1) {
+        try { await fileUrlOf(url); return true; } catch (error) { if (over || i >= FILM_TRIES) throw error; }
+        await wait(1000);
+        if (over) throw new Error('given up');
+      }
+    };
+    const lighter = async () => {
+      await wait(FILM_LIGHTER);
+      const [light] = SiteNet.copies(clip.file);
+      if (over || SiteNet.choice !== 'auto' || light === file) throw new Error('no lighter copy');
+      return come(light);
+    };
+    const first = come(file);
+    /* refused outright: no use waiting for the lighter copy's turn */
+    const any = new Promise((done) => { first.then(done, () => done(false)); lighter().then(done, () => {}); });
+    const here = await SiteWait.on(Promise.race([any, wait(FILM_LIMIT).then(() => false), mine.whenCut]));
+    over = true;
+    return here;
   };
   /* Where a stop's 360 is newer than the film, or taken from another spot, the two melt into each other (2026-12-29;
      tour.json clip.soft: [leaving, arriving]). Upstairs the film and the pictures are the same, and join with no seam. */
@@ -1382,9 +1409,11 @@
   const melt = (video, from, to, ms) => video.animate([{ opacity: from }, { opacity: to }], { duration: ms, easing: 'ease-in-out', fill: 'both' });
   const playMove = async (link, onStart) => {
     const clip = clipFor(link, view.yaw);
-    const video = videoFor(filmOf(clip));
+    const film = filmOf(clip);
+    const video = videoFor(film);
     const [softIn, softOut] = clip.soft || [false, false];
     let melting = null;
+    let started = false;
     const next = loadPicture(link.to);
     /* The video is wound to its start while the view turns, so it plays the moment the turn ends. */
     if (video.currentTime !== 0) video.currentTime = 0;
@@ -1404,6 +1433,7 @@
     let flatRun = null;
     try {
       await loadOrCut(start());
+      started = true;
       if (onStart) onStart();
       window.Sound && Sound.play('move', { seconds: video.duration || null });
       /* The photoreal moves (2026-12-18, owner's email: "photo real version of some panoramas and transitions") are made
@@ -1464,7 +1494,13 @@
       motion = null;
       video.style.opacity = '';
       video.classList.remove('on');
-      await arrive(link.to, link.end);
+      if (started) { await arrive(link.to, link.end); return; }
+      /* a film the browser would not start: a fade, and a new player for it the next time */
+      video.removeAttribute('src');
+      video.load();
+      video.remove();
+      videos.delete(film);
+      await fadeTo(link, performance.now(), null, onStart);
     }
   };
 
@@ -1482,7 +1518,7 @@
   };
   /* The films between rooms are back (2026-12-29, owner: "add the moves again"). A way with no film in tour.json is a quick
      fade: leaving bedrooms 02, 03 and 04 (owner, 2026-12-22), and a trip through several stops with no film of its own. So
-     is every move with the films switched off in the settings, or when a slow line does not bring the film in time. In a
+     is every move with the films switched off in the settings, or whose film cannot be had (filmHere, above). In a
      fade the view on screen melts straight into the next stop, facing the same way (go, above) or, in the guided tour, on
      the view its film lands on; the old view is held as a copy over the canvas and fades. */
   /* One way (2026-12-22, owner: "bedrooms that are not the primary have no going back to the hall"): these bedrooms show no

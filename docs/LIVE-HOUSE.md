@@ -1,0 +1,27 @@
+# The live 3D house (2026-12-30)
+
+One 3D model of villa A28, drawn live in the browser, takes the place of the Gaussian splat house (SPLAT-ORBIT.md), the ground
+floor's plan picture and the films between them. Both views come from the owner's page "وريف A28 · تجربة المجسم الحي".
+
+| File | |
+|---|---|
+| `live-house/model.bin` | the model, gzip, 5.7 MB, fetched after Start |
+| `live-house/live-house.js` | loads and draws it: shaders, the camera's fit, the parting of the floors, the floors' glow |
+| `live-house/three-r147.min.js` | Three.js r147, loaded by index.html once the page is up |
+| `app.js` | when it shows and moves: `leaveStreet`, `partFloors`, `enterFloor`, `exitFloor`, `startHouse` |
+| `ui.js` | the buttons at the street (`toStreet`, `goHouse`), and the plan card's gestures |
+
+**The visit.** The opening film stops at the street and the visitor chooses: the tour (house, floors part, ground floor's plan,
+guide) or the house. The street's still (`ui/street.jpg`, `ui/street-tall.jpg`) is the film's last picture; `STREET` in app.js is
+its camera, so the model comes up in the same place. A new opening film needs new stills, `facade` / `tallFacade` (its last
+frame) in flights.json and site-data.js, and that camera.
+
+**By hand.** House: drag turns and tilts, wheel or two fingers nearer or further. Plan: drag turns and tilts it whole; zoomed in,
+a drag moves it; "Whole plan" sets it straight.
+
+**Room names** are placed with `PLAN_LINE` (app.js), the plan picture's own scale, so plans.json stays the one list of rooms.
+
+**If it cannot be drawn** (no WebGL 2, no `DecompressionStream`: Safari before 16.4; or the graphics are taken away), the street
+says so with "Try again", and the ground floor opens as its old picture (`plans/`).
+
+**No longer used**, kept for now: `splat/`, `flights/` other than arrival, `fog/`, `ui/house*.jpg`, `ui/rest*.jpg`, `models/`.
