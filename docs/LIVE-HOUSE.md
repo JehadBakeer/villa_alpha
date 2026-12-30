@@ -19,8 +19,10 @@ frame) in flights.json and site-data.js, and that camera.
 A film or model replaced later gets a NEW FILE NAME: it is fetched in pieces, and a phone that had saved a piece of the old file
 mixed the two and froze on the first frame (2026-12-30).
 
-**By hand.** House: drag turns and tilts, wheel or two fingers nearer or further. Plan: drag turns and tilts it whole; zoomed in,
-a drag moves it; "Whole plan" sets it straight.
+**By hand.** House: drag turns and tilts, wheel or two fingers nearer or further. Plan, the same at every zoom: one
+finger or the mouse turns and tilts it (zoomed in, about the middle of the card), two fingers or the right mouse button move it, a
+pinch zooms, a tap picks a room; at its normal size, fingers drawn together pull the way out (ui.js `twoKind` tells that from a
+move). "Whole plan" sets it straight.
 
 **Room names** are placed with `PLAN_LINE` (app.js), the plan picture's own scale, so plans.json stays the one list of rooms.
 
