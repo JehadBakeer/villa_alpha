@@ -862,7 +862,8 @@
        screen still and its floors can light (2026-12-19, owner: "fix the timing on the highlights in the landing"). */
     let welcomed = false;
     const welcome = () => { if (welcomed || introSkipped || !g) return; welcomed = true; g.welcome(); };
-    window.addEventListener('site-opening', () => setTimeout(welcome, 2500), { once: true });
+    /* 2026-12-30: counted back from the film's end, so a longer film keeps the floors' words on the still house. */
+    window.addEventListener('site-opening', () => setTimeout(welcome, Math.max(2500, h.opening.length - 10700)), { once: true });
     const ok = await h.opening.toFacade();
     if (introSkipped) return;
     welcome();

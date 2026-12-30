@@ -68,7 +68,7 @@ window.SiteNet = (() => {
   /* A film's copies, lightest first; the last is the full one. The upright phone films have copies of their own; the
      upright phone films of the upper floors exist in one size only (540 x 960). */
   net.copies = (src) => {
-    const tall = /^flights\/phone\/((?:drop|ground-in|ground-out)-tall\.mp4)$/.exec(src || '');
+    const tall = /^flights\/phone\/((?:drop|arrival|ground-in|ground-out)-tall\.mp4)$/.exec(src || '');
     if (tall) return [`flights/phone/480/${tall[1]}`, `flights/phone/light/${tall[1]}`, src];
     const wide = /^flights\/([^/]+\.mp4)$/.exec(src || '');
     if (wide) return [`flights/phone/${wide[1]}`, `flights/720/${wide[1]}`, src];
