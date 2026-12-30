@@ -2067,6 +2067,7 @@
   const drawIn = async (stop) => {
     const h = H();
     if (!pv || screen !== 'plan' || !h || h.mode !== 'floor') return;
+    if (h.fliesTo && h.fliesTo(stop)) return; /* the camera flies there from the plan as it is (app.js flyToStop) */
     const s = stopUV(stop);
     if (!s || s.level !== h.planLevel) return;
     focusStop = stop;

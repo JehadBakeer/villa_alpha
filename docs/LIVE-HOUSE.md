@@ -32,6 +32,10 @@ move). "Whole plan" sets it straight.
 goes as soon as the floors above leave it (`lid`, `UNDER_CEILING`), so the rooms show at once. The plan lies across a wide card
 and stands in a tall one (`homeTurn`), chosen as it opens and kept while the guide's bar changes the card's height.
 
+**From the plan to the street** (`flyToStop`, 2026-12-30): one move through the model. The floors come back down, the street comes in
+round the house in daylight (`day` in live-house.js), and the camera lands on the very place, direction and lens of the outside
+stop's 360 (`stopCamera`), which melts in over it. A new street 360 needs `STREET_UP` / `STREET_DIP` measured again.
+
 **The plan fills the screen** (2026-12-30, owner): there is no card round it any more, on any device or floor. ui.js `cardBox` is
 the whole screen, `areaBox` the part the tabs, buttons and side column leave free; the whole plan is fitted into that and drawn
 on past it. On a screen held upright the plan stands (`homeTurn`). The first floor and roof pictures are cut at the plot's
