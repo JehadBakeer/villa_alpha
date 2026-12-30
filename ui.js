@@ -142,6 +142,16 @@
     backToPlan: ['العودة للمخطط', 'Back to the plan'],
     visitTitle: ['احجز زيارة', 'Book a visit'],
     visitSub: ['نتواصل معك لتنسيق الموعد', 'We will contact you to arrange a time'],
+    makeTitle: ['أنشئ جولة', 'Create a tour'],
+    makeSub: ['نصنع جولة مثل هذه لمنزل آخر', 'We make a tour like this one for another home'],
+    makeType: ['ما نوع المنزل؟', 'What kind of home is it?'],
+    typeVilla: ['فيلا', 'Villa'],
+    typeFlat: ['شقة', 'Apartment'],
+    typeDuplex: ['دوبلكس', 'Duplex'],
+    typeOther: ['نوع آخر', 'Something else'],
+    needType: ['اختر نوع المنزل', 'Please choose the kind of home'],
+    makeSent: ['وصل طلبك. سنتواصل معك بخصوص الجولة.', 'Your request arrived. We will contact you about the tour.'],
+    city: ['المدينة', 'City'],
     name: ['الاسم', 'Name'],
     phone: ['رقم الجوال', 'Mobile number'],
     whatsappNumber: ['رقم الواتساب', 'WhatsApp number'],
@@ -2661,19 +2671,23 @@
   const VISIT_KEY = '9ef09ade-b918-4102-b6b1-bb92e147551d';
   const VISIT_EVERY_MS = 10000;
   const VISIT_WHEN = [['day', 'whenDay', 'Within a day'], ['week', 'whenWeek', 'Within a week'], ['two-weeks', 'whenTwoWeeks', 'Within two weeks'], ['month', 'whenMonth', 'Within a month']];
+  const MAKE_TYPE = [['villa', 'typeVilla', 'Villa'], ['flat', 'typeFlat', 'Apartment'], ['duplex', 'typeDuplex', 'Duplex'], ['other', 'typeOther', 'Something else']];
   let visitAt = 0;
   let visitDraft = null; /* what was typed, kept while the page is open, so a form slid away by accident loses nothing */
   const visitWait = () => clamp(VISIT_EVERY_MS - (Date.now() - (visitAt || Number(store.get('wareef-visit-at')) || 0)), 0, VISIT_EVERY_MS);
   const plainDigits = (text) => text.replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x6f0);
-  const sendVisit = async (state) => {
+  const sendVisit = async (state, kind) => {
     if (state.honey) return true; // a robot filled the hidden box: nothing is sent
     const site = window.SITE || (typeof SITE !== 'undefined' ? SITE : null);
-    const when = VISIT_WHEN.find(([key]) => key === state.when)[2];
+    const pick = (list, key) => list.find((item) => item[0] === key)[2];
+    const about = kind === 'make'
+      ? { subject: `Tour request: ${state.name}, ${pick(MAKE_TYPE, state.type).toLowerCase()}`, 'Wants a tour made for': pick(MAKE_TYPE, state.type), City: state.city || 'Not given', 'Asked from': site && site.name ? site.name : 'Wareef A28' }
+      : { subject: `Visit request: ${state.name}, ${pick(VISIT_WHEN, state.when).toLowerCase()}`, 'Wants to visit': pick(VISIT_WHEN, state.when), Home: site && site.name ? site.name : 'Wareef A28' };
     const response = await fetch('https://api.web3forms.com/submit', {
       method: 'POST',
       signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined,
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ access_key: VISIT_KEY, subject: `Visit request: ${state.name}, ${when.toLowerCase()}`, from_name: 'Wareef website', Name: state.name, Phone: state.phone, WhatsApp: state.whatsapp || 'Not given', 'Wants to visit': when, Home: site && site.name ? site.name : 'Wareef A28', Language: ar() ? 'Arabic' : 'English' }),
+      body: JSON.stringify({ access_key: VISIT_KEY, from_name: 'Wareef website', Name: state.name, Phone: state.phone, WhatsApp: state.whatsapp || 'Not given', ...about, Language: ar() ? 'Arabic' : 'English' }),
     });
     const answer = await response.json().catch(() => null);
     return response.ok && !!answer && String(answer.success) === 'true';
@@ -2682,8 +2696,8 @@
   const callLink = () => (CONTACT.phone ? `<a class="wx-main" style="text-decoration:none;background:#dce6e9;color:#1c2a31 !important" href="tel:${CONTACT.phone}">${t('call')}</a>` : '');
   /* PLACEHOLDER (owner 12-23: "make the whats app a place holder for now"): with no number in CONTACT.whatsapp the button
      only says it is coming; fill the number in (digits with the country code, no +) and it opens the chat. */
-  const whatsappButton = () => (CONTACT.whatsapp
-    ? `<a class="wx-second wx-wa" data-x="wa" href="https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(`${t('visitTitle')} – ${t('brand')} A28`)}" target="_blank" rel="noopener">${ICON.whatsapp}<span>${t('whatsappUs')}</span></a>`
+  const whatsappButton = (title = 'visitTitle') => (CONTACT.whatsapp
+    ? `<a class="wx-second wx-wa" data-x="wa" href="https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(`${t(title)} – ${t('brand')} A28`)}" target="_blank" rel="noopener">${ICON.whatsapp}<span>${t('whatsappUs')}</span></a>`
     : `<button class="wx-second wx-wa" type="button" data-x="wa">${ICON.whatsapp}<span aria-live="polite">${t('whatsappUs')}</span></button>`);
   const whatsappSoon = (button) => {
     if (CONTACT.whatsapp) return;
@@ -2696,7 +2710,10 @@
     });
   };
   /* Opened from any screen (owner 12-23: "make a contact us or book a visit button clear on the ui and add a whatsapp
-     field"): the guide waits, and closing the form goes back to where the visitor was, the guide going on if it was. */
+     field"): the guide waits, and closing the form goes back to where the visitor was, the guide going on if it was.
+     Two pages side by side (owner 12-30: "another page to the side ... swipe or press the button to create a tour for
+     another home"): the visit, and a request to have a tour made. The two names on top are the buttons; a sideways swipe
+     does the same. Name and numbers typed on one page are on the other too. */
   const showVisit = ({ fromEnd = false } = {}) => {
     const g = G();
     const goOn = !fromEnd && !!(g && g.running && (!g.paused || g.resuming));
@@ -2710,87 +2727,119 @@
       paintMid();
       paintPlanBar();
     };
-    const state = { name: '', phone: '', whatsapp: '', when: '', ...visitDraft, honey: '', status: '', error: '' };
+    const state = { name: '', phone: '', whatsapp: '', when: '', city: '', type: '', ...visitDraft, honey: '' };
+    const PAGES = [
+      { key: 'visit', title: 'visitTitle', sub: 'visitSub', sent: 'sent', field: 'when', ask: 'visitWhen', need: 'needWhen', list: VISIT_WHEN, status: '' },
+      { key: 'make', title: 'makeTitle', sub: 'makeSub', sent: 'makeSent', field: 'type', ask: 'makeType', need: 'needType', list: MAKE_TYPE, status: '' },
+    ];
+    let at = 0;
     let mine = null;
-    mine = openSheet((el) => {
-      el.setAttribute('aria-labelledby', 'wx-visit-title');
-      if (state.status === 'sent') {
-        el.innerHTML = `<h2 id="wx-visit-title">${t('visitTitle')}</h2><p class="wx-msg is-good" role="status">${t('sent')}</p>
+    const tabOf = (i) => mine.el.querySelector(`#wx-tab-${PAGES[i].key}`);
+    const pageOf = (i) => mine.el.querySelector(`#wx-page-${PAGES[i].key}`);
+    const place = (x, ms) => {
+      const track = mine.el.querySelector('.wx-pages-track');
+      track.style.transition = ms && !reduce ? `transform ${ms}ms cubic-bezier(0.2, 0.8, 0.2, 1)` : 'none';
+      track.style.transform = `translateX(calc(${(ar() ? 1 : -1) * at * 100}% + ${x}px))`;
+    };
+    const goPage = (i, ms = 320) => {
+      at = i;
+      PAGES.forEach((page, n) => {
+        tabOf(n).setAttribute('aria-selected', String(n === at));
+        tabOf(n).tabIndex = n === at ? 0 : -1;
+        pageOf(n).inert = n !== at;
+      });
+      mine.el.querySelector('.wx-pages-tabs').dataset.at = String(at);
+      mine.el.setAttribute('aria-labelledby', `wx-tab-${PAGES[at].key}`);
+      place(0, ms);
+    };
+    const countDowns = {};
+    const paintPage = (page) => {
+      const box = mine.el.querySelector(`#wx-page-${page.key}`);
+      delete countDowns[page.key];
+      if (page.status === 'sent') {
+        box.classList.add('is-sent');
+        box.innerHTML = `<p class="wx-msg is-good" role="status">${t(page.sent)}</p>
           <button class="wx-main" type="button" data-x="done">${t('done')}</button>`;
-        el.querySelector('[data-x="done"]').addEventListener('click', leave);
+        box.querySelector('[data-x="done"]').addEventListener('click', leave);
         return;
       }
-      el.innerHTML = `<h2 id="wx-visit-title">${t('visitTitle')}</h2><p>${t('visitSub')}</p>
-        <form data-x="form" novalidate style="display:flex;flex-direction:column;gap:12px">
-          <label class="wx-field">${t('name')}<input name="name" autocomplete="name" required maxlength="80" value=""></label>
+      const failed = page.status === 'failed';
+      const nameBox = `<label class="wx-field">${t('name')}<input name="name" autocomplete="name" required maxlength="80" value=""></label>`;
+      box.innerHTML = `<p>${t(page.sub)}</p>
+        <form data-x="form" novalidate>
+          ${page.key === 'make' ? `<div class="wx-pair">${nameBox}<label class="wx-field"><span>${t('city')} <small>${t('optional')}</small></span><input name="city" autocomplete="address-level2" maxlength="60" value=""></label></div>` : nameBox}
           <div class="wx-numbers">
           <label class="wx-field">${t('phone')}<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" dir="ltr" value=""></label>
           <label class="wx-field"><span>${t('whatsappNumber')} <small>${t('optional')}</small></span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="off" maxlength="20" dir="ltr" value=""></label>
           </div>
-          <fieldset class="wx-field wx-when" aria-describedby="wx-visit-msg"><legend>${t('visitWhen')}</legend>
-            <div class="wx-when-row">${VISIT_WHEN.map(([key, label]) => `<label><input type="radio" name="when" value="${key}" required><span>${t(label)}</span></label>`).join('')}</div>
+          <fieldset class="wx-field wx-when" aria-describedby="wx-msg-${page.key}"><legend>${t(page.ask)}</legend>
+            <div class="wx-when-row">${page.list.map(([key, label]) => `<label><input type="radio" name="${page.field}" value="${key}" required><span>${t(label)}</span></label>`).join('')}</div>
           </fieldset>
           <input name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" class="wx-trap">
-          <p id="wx-visit-msg" class="wx-msg${state.status === 'failed' || state.error ? ' is-bad' : ''}" data-x="msg" role="status" aria-live="polite" tabindex="-1">${state.error || (state.status === 'failed' ? (hasContact() ? t('failedContact') : t('failed')) : '')}</p>
-          ${state.status === 'failed' ? callLink() : ''}
-          <button class="wx-main wx-send" type="submit" data-x="send">${state.status === 'failed' ? t('retry') : t('send')}</button>
-          ${whatsappButton()}
+          <p id="wx-msg-${page.key}" class="wx-msg${failed ? ' is-bad' : ''}" data-x="msg" role="status" aria-live="polite" tabindex="-1">${failed ? t(hasContact() ? 'failedContact' : 'failed') : ''}</p>
+          ${failed ? callLink() : ''}
+          <button class="wx-main wx-send" type="submit" data-x="send">${t(failed ? 'retry' : 'send')}</button>
+          ${whatsappButton(page.title)}
           <button class="wx-text" type="button" data-x="cancel">${t('cancel')}</button>
         </form>`;
-      whatsappSoon(el.querySelector('[data-x="wa"]'));
-      const form = el.querySelector('[data-x="form"]');
-      form.elements.name.value = state.name;
-      form.elements.phone.value = state.phone;
-      form.elements.whatsapp.value = state.whatsapp;
-      form.elements.when.value = state.when;
-      const sendBtn = el.querySelector('[data-x="send"]');
+      whatsappSoon(box.querySelector('[data-x="wa"]'));
+      const form = box.querySelector('[data-x="form"]');
+      const typed = ['name', 'phone', 'whatsapp', page.field, ...(page.key === 'make' ? ['city'] : [])];
+      typed.forEach((key) => { form.elements[key].value = state[key]; });
+      const sendBtn = box.querySelector('[data-x="send"]');
       const sendText = sendBtn.textContent;
+      let sending = false;
+      let timer = 0;
       const countDown = () => {
+        clearTimeout(timer);
         if (!sendBtn.isConnected || sending) return;
         const left = Math.ceil(visitWait() / 1000);
         sendBtn.disabled = left > 0;
         sendBtn.textContent = left > 0 ? t('sendIn', num(left)) : sendText;
-        if (left > 0) setTimeout(countDown, 250);
+        if (left > 0) timer = setTimeout(countDown, 250);
       };
-      let sending = false;
+      countDowns[page.key] = countDown;
       countDown();
       form.addEventListener('input', (event) => {
         /* English digits as they are typed or filled in, on an Arabic keyboard too (owner 12-23: "force english numbers") */
-        const box = event.target;
-        if (box.type === 'tel' && plainDigits(box.value) !== box.value) {
-          const at = box.selectionStart;
-          box.value = plainDigits(box.value);
-          if (at != null) box.setSelectionRange(at, at);
+        const input = event.target;
+        if (input.type === 'tel' && plainDigits(input.value) !== input.value) {
+          const caret = input.selectionStart;
+          input.value = plainDigits(input.value);
+          if (caret != null) input.setSelectionRange(caret, caret);
         }
-        visitDraft = { name: form.elements.name.value, phone: form.elements.phone.value, whatsapp: form.elements.whatsapp.value, when: form.elements.when.value };
+        typed.forEach((key) => { state[key] = form.elements[key].value; });
+        visitDraft = { name: state.name, phone: state.phone, whatsapp: state.whatsapp, when: state.when, city: state.city, type: state.type };
+        /* the same person on both pages: what they type here is on the other page too */
+        const other = [...mine.el.querySelectorAll('form')].find((f) => f !== form);
+        if (other && ['name', 'phone', 'whatsapp'].includes(input.name)) other.elements[input.name].value = input.value;
       });
       form.addEventListener('change', () => { form.querySelector('.wx-when').removeAttribute('data-bad'); });
-      if (state.status === 'failed') setTimeout(() => { const m = el.querySelector('[data-x="msg"]'); if (m) m.focus({ preventScroll: true }); }, 80);
-      el.querySelector('[data-x="cancel"]').addEventListener('click', leave);
+      box.querySelector('[data-x="cancel"]').addEventListener('click', leave);
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (sending || visitWait() > 0) return;
-        state.name = form.elements.name.value.trim();
-        state.phone = plainDigits(form.elements.phone.value.trim());
-        state.whatsapp = plainDigits(form.elements.whatsapp.value.trim());
-        state.when = form.elements.when.value;
-        state.honey = form.elements.website.value;
+        const request = { honey: form.elements.website.value };
+        typed.forEach((key) => { request[key] = form.elements[key].value.trim(); });
+        request.phone = plainDigits(request.phone);
+        request.whatsapp = plainDigits(request.whatsapp);
         const isNumber = (text) => { const digits = text.replace(/\D/g, ''); return digits.length >= 8 && digits.length <= 15 && /^[+\d\s().-]+$/.test(text); };
-        const phoneOk = isNumber(state.phone);
-        const whatsappOk = !state.whatsapp || isNumber(state.whatsapp);
-        form.elements.name.setAttribute('aria-invalid', String(!state.name));
+        const phoneOk = isNumber(request.phone);
+        const whatsappOk = !request.whatsapp || isNumber(request.whatsapp);
+        form.elements.name.setAttribute('aria-invalid', String(!request.name));
         form.elements.phone.setAttribute('aria-invalid', String(!phoneOk));
         form.elements.whatsapp.setAttribute('aria-invalid', String(!whatsappOk));
-        form.querySelector('.wx-when').toggleAttribute('data-bad', !state.when);
-        const msg = el.querySelector('[data-x="msg"]');
+        form.querySelector('.wx-when').toggleAttribute('data-bad', !request[page.field]);
+        const msg = box.querySelector('[data-x="msg"]');
         const wrong = (text, field) => { msg.textContent = text; msg.className = 'wx-msg is-bad'; field.focus(); };
-        if (!state.name) { wrong(t('needName'), form.elements.name); return; }
+        if (!request.name) { wrong(t('needName'), form.elements.name); return; }
         if (!phoneOk) { wrong(t('needPhone'), form.elements.phone); return; }
         if (!whatsappOk) { wrong(t('needWhatsapp'), form.elements.whatsapp); return; }
-        if (!state.when) { wrong(t('needWhen'), form.elements.when[0]); return; }
+        if (!request[page.field]) { wrong(t(page.need), form.elements[page.field][0]); return; }
         sending = true;
         visitAt = Date.now();
         store.set('wareef-visit-at', visitAt);
+        Object.values(countDowns).forEach((tick) => tick());
         sendBtn.disabled = true;
         /* the button fills while the request is on its way; only a request that arrived fills it whole (2026-12-27) */
         const sendLabel = Object.assign(document.createElement('span'), { textContent: t('sending') });
@@ -2799,20 +2848,69 @@
         sendBtn.classList.add('is-sending');
         msg.textContent = '';
         let ok = false;
-        try { ok = await sendVisit(state); } catch (error) { ok = false; }
-        state.status = ok ? 'sent' : 'failed';
+        try { ok = await sendVisit(request, page.key); } catch (error) { ok = false; }
+        page.status = ok ? 'sent' : 'failed';
         if (ok) visitDraft = null;
         if (sheet === mine && sendBtn.isConnected) {
           sendBtn.classList.replace('is-sending', ok ? 'is-sent' : 'is-back');
           if (ok) sendLabel.textContent = t('sentShort');
           await new Promise((done) => setTimeout(done, reduce ? 0 : ok ? 700 : 250));
         }
-        if (sheet === mine) {
-          sheet.paint();
-          if (ok) { el.tabIndex = -1; el.style.outline = 'none'; el.focus({ preventScroll: true }); }
-        }
+        if (sheet !== mine) return;
+        paintPage(page);
+        if (PAGES[at] !== page) return; /* the visitor is typing on the other page: leave them there */
+        if (ok) { mine.el.tabIndex = -1; mine.el.style.outline = 'none'; mine.el.focus({ preventScroll: true }); } else box.querySelector('[data-x="msg"]').focus({ preventScroll: true });
       });
+    };
+    openSheet((el) => {
+      mine = sheet;
+      el.classList.add('is-pages');
+      el.innerHTML = `<div class="wx-pages-tabs" role="tablist">${PAGES.map((page) => `<button type="button" role="tab" id="wx-tab-${page.key}" aria-controls="wx-page-${page.key}">${t(page.title)}</button>`).join('')}</div>
+        <div class="wx-pages"><div class="wx-pages-track">${PAGES.map((page) => `<div class="wx-page" role="tabpanel" id="wx-page-${page.key}" aria-labelledby="wx-tab-${page.key}"></div>`).join('')}</div></div>`;
+      PAGES.forEach((page, i) => { paintPage(page); tabOf(i).addEventListener('click', () => goPage(i)); });
+      el.querySelector('.wx-pages-tabs').addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        event.stopPropagation();
+        goPage(1 - at);
+        tabOf(at).focus({ preventScroll: true });
+      });
+      goPage(at, 0);
     });
+    /* The sideways swipe: the pages follow the finger, and past the last page they give only a little. Up and down stays
+       with slideToClose, which lets go of a sideways finger at the same 4 px. */
+    let from = null;
+    const swipeEnd = (cancelled, when = 0) => {
+      const f = from;
+      from = null;
+      if (!f || !f.on) return;
+      const toNext = ar() ? f.dx : -f.dx;
+      const fast = when - f.when < 80 && Math.abs(f.speed) > 0.4 && f.speed * f.dx > 0 && Math.abs(f.dx) > 24;
+      const turn = !cancelled && (fast || Math.abs(f.dx) > mine.el.offsetWidth * 0.28);
+      goPage(turn ? clamp(at + Math.sign(toNext), 0, PAGES.length - 1) : at, 260);
+    };
+    mine.el.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { swipeEnd(true); return; }
+      from = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, speed: 0, when: e.timeStamp, on: false };
+    }, { passive: true });
+    mine.el.addEventListener('touchmove', (e) => {
+      if (!from) return;
+      const dx = e.touches[0].clientX - from.x;
+      const dy = e.touches[0].clientY - from.y;
+      if (!from.on) {
+        if (Math.hypot(dx, dy) < 4) return;
+        if (Math.abs(dx) <= Math.abs(dy)) { from = null; return; }
+        from.on = true;
+      }
+      if (e.cancelable) e.preventDefault();
+      if (e.timeStamp > from.when) from.speed = (dx - from.dx) / (e.timeStamp - from.when);
+      from.dx = dx;
+      from.when = e.timeStamp;
+      const toNext = ar() ? dx : -dx;
+      place((toNext > 0 ? at < PAGES.length - 1 : at > 0) ? dx : dx * 0.15, 0);
+    }, { passive: false });
+    mine.el.addEventListener('touchend', (e) => swipeEnd(false, e.timeStamp));
+    mine.el.addEventListener('touchcancel', () => swipeEnd(true));
     mine.leave = leave;
   };
   [$.bookLoad, $.bookRest, $.bookPlan, $.bookRoom].forEach((b) => b.addEventListener('click', () => { closeMenu(); closeDetails(false); showVisit(); }));
