@@ -43,8 +43,9 @@
        still played, in the majlis. */
     { id: 'majlis', file: '07_majlis.mp3', stop: 'majlis', from: 'outside', via: ['frontcourt', 'majlis'], steps: [
       { from: 0, to: 4.86, looks: [[0, -90, -9, 1.2]] },
-      /* "And here are the guest WC and washbasins": the WC, then the basins, as he names them. */
-      { file: '06_entrance.mp3', from: 7.04, to: null, pics: [[0.74, 4], [2.09, 5]], afterLooks: true },
+      /* The line about the guest WC and washbasins (06_entrance.mp3 from 7.04, pictures 4 and 5) is out since 2026-12-30: their
+         pictures had the old look (owner: only what is new). With new ones: add them to tour.json/tour.js and the step back:
+         { file: '06_entrance.mp3', from: 7.04, to: null, pics: [[0.74, 4], [2.09, 5]], afterLooks: true }, */
     ] },
     { id: 'dining', file: '08_dining_room.mp3', stop: 'dining', from: 'majlis', steps: [
       { from: 0, to: 4.05 },
