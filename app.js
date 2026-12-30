@@ -131,11 +131,14 @@
     const pt = (v.pad && v.pad.t) || 0;
     const pb = (v.pad && v.pad.b) || 0;
     const fh = Math.max(60, v.box.h - pt - pb);
-    const fit = quarter ? Math.min(v.box.w / bh, fh / bw) : Math.min(v.box.w / bw, fh / bh);
+    /* ... and its sides, under the side column of a phone held sideways */
+    const pl = (v.pad && v.pad.l) || 0;
+    const fw = Math.max(60, v.box.w - pl - ((v.pad && v.pad.r) || 0));
+    const fit = quarter ? Math.min(fw / bh, fh / bw) : Math.min(fw / bw, fh / bh);
     const scale = fit * (v.zoom || 1);
     const w = plans.width * scale;
     const h = plans.height * scale;
-    const cx = v.box.x + v.box.w / 2 + (v.panX || 0);
+    const cx = v.box.x + pl + fw / 2 + (v.panX || 0);
     const cy = v.box.y + pt + fh / 2 + (v.panY || 0);
     /* the floor's middle lands on (cx, cy): the picture's centre sits back from it by the turned offset */
     const dx = ((b.x0 + b.x1) / 2 - 0.5) * w;
@@ -235,7 +238,7 @@
   const boxBetween = (a, b, t) => ({ x: between(a.x, b.x, t), y: between(a.y, b.y, t), w: between(a.w, b.w, t), h: between(a.h, b.h, t), r: between(a.r || 0, b.r || 0, t) });
   const cardClip = (c) => { const box = stageBox(); return `inset(${c.y}px ${box.width - c.x - c.w}px ${box.height - c.y - c.h}px ${c.x}px round ${c.r || 0}px)`; };
   /* The part of the plan's card the floor is fitted into: the card less its strips. */
-  const cardFit = (v) => { const t = (v.pad && v.pad.t) || 0; const b = (v.pad && v.pad.b) || 0; return { x: v.box.x, y: v.box.y + t, w: v.box.w, h: Math.max(60, v.box.h - t - b), r: 0 }; };
+  const cardFit = (v) => { const p = v.pad || {}; const t = p.t || 0; const l = p.l || 0; return { x: v.box.x + l, y: v.box.y + t, w: Math.max(60, v.box.w - l - (p.r || 0)), h: Math.max(60, v.box.h - t - (p.b || 0)), r: 0 }; };
   /* The turn by hand (owner, 2026-12-05 to 12-11): one stage height of drag is one whole turn; the house follows the hand
      with a little ease and, let go or held still for HAND_STILL_MS, brakes to a stop in about half a second. Up and down
      tilts it (2026-12-30). Degrees. */
@@ -654,12 +657,16 @@
      shrinks a little (the guide's bar coming in turned it over on a phone); a screen turned over changes it. */
   const homeTurn = (box) => {
     const shape = box.w / box.h;
-    const wide = shape >= (planTurn.wide == null ? 0.85 : planTurn.wide ? 0.7 : 1.3);
+    /* a screen held upright: standing, unless the buttons leave it hardly any height (2026-12-30: it lay across the middle
+       of a phone with the screen empty above and below it) */
+    const s = stageBox();
+    const upright = s.height > s.width * 1.2;
+    const wide = shape >= (upright ? (planTurn.wide === false ? 2.2 : 1.45) : planTurn.wide == null ? 0.85 : planTurn.wide ? 0.7 : 1.3);
     return { angle: tools.planAngle(wide), elev: tools.planTilt(wide), wide };
   };
   /* The card a floor opens into, where it is not laid out yet (a floor chosen on the house): on an upright phone the screen
      less the tabs above it and the buttons below. */
-  const cardAhead = () => { const b = wholeStage(); return b.w < b.h ? { ...b, w: b.w - 24, h: Math.max(120, b.h - 282) } : b; };
+  const cardAhead = () => { const b = wholeStage(); return b.w < b.h ? { ...b, h: Math.max(120, b.h - 282) } : b; };
   const partFloors = (open, base) => {
     const card = () => (planView && planView.box ? { fit: cardFit(planView), clip: planView.box } : { fit: wholeStage(), clip: wholeStage() });
     if (open) { planTurn.wide = null; Object.assign(planTurn, homeTurn(planView && planView.box ? card().fit : cardAhead())); }
@@ -936,6 +943,9 @@
   const inModel = ([u, v], up = PLAN_UP) => [(v - PLAN_LINE[3]) / PLAN_LINE[2] + 4.98, 15.01 - (u - PLAN_LINE[1]) / PLAN_LINE[0], up];
   /* The live view a card would give (ui.js aims its zoom with it): turned as now, or at its own angle. */
   const liveViewOf = (v, home = false) => { const fit = cardFit(v); return { ...house.view, sec: 1, near: 1, still: null, k: 0, ...(home ? homeTurn(fit) : { angle: planTurn.angle, elev: planTurn.elev }), box: fit, zoom: v.zoom || 1, panX: v.panX || 0, panY: v.panY || 0 }; };
+  /* The floor's own part of its picture (0..1), the lawns beside it left out: the plan stands on the dark ground as the live
+     one does (2026-12-30, the plan fills the screen, and a picture's edges would show on it). */
+  const PLAN_EDGE = { 1: { x0: 0.0195, x1: 1, y0: 0.236, y1: 0.893 }, 2: { x0: 0, x1: 1, y0: 0.2135, y1: 0.927 } };
   const drawPlan = async () => {
     if (mode !== 'floor' || !planFloor) return;
     if (livePlan) { drawLivePlan(); return; }
@@ -955,11 +965,15 @@
       pen.beginPath();
       if (pen.roundRect) pen.roundRect(b.x, b.y, b.w, b.h, r); else pen.rect(b.x, b.y, b.w, b.h);
       pen.clip();
-      if (at.rot) {
-        pen.translate(at.x + at.w / 2, at.y + at.h / 2);
-        pen.rotate(at.rot);
-        pen.drawImage(img, -at.w / 2, -at.h / 2, at.w, at.h);
-      } else pen.drawImage(img, at.x, at.y, at.w, at.h);
+      pen.translate(at.x + at.w / 2, at.y + at.h / 2);
+      pen.rotate(at.rot || 0);
+      const e = PLAN_EDGE[planFloor.level];
+      if (e) {
+        pen.beginPath();
+        pen.rect((e.x0 - 0.5) * at.w, (e.y0 - 0.5) * at.h, (e.x1 - e.x0) * at.w, (e.y1 - e.y0) * at.h);
+        pen.clip();
+      }
+      pen.drawImage(img, -at.w / 2, -at.h / 2, at.w, at.h);
       pen.restore();
       shapes.style.clipPath = `inset(${b.y}px ${stageBox().width - b.x - b.w}px ${stageBox().height - b.y - b.h}px ${b.x}px round ${r}px)`;
     } else {
