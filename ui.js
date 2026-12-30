@@ -51,7 +51,7 @@
   /* ---------- Words (the boards' own, in Arabic; English beside them) ---------- */
   const TEXT = {
     brand: ['وريف', 'Wareef'],
-    landWord: ['ارك', 'Arc'], /* the big name behind the house on the loading page (owner 12-30) */
+    landWord: ['الفا', 'Alpha'], /* the big name behind the house on the loading page (owner 12-30) */
     loading: ['جاري تجهيز الجولة', 'Getting the tour ready'],
     /* What is coming in on the loading page, by app.js's window.SiteLoadStage (owner 12-22: "make the loading say what its loading") */
     loadFilm: ['جارٍ تحميل الفيلم الافتتاحي', 'Loading the opening film'],
@@ -69,7 +69,7 @@
     freeNote: ['اختر غرفة لتدخلها، أو ابدأ جولة الدور', 'Pick a room to go in, or start the floor tour'],
     /* Each loading page picture's name and what it shows, in the order of SHOWS (2026-12-26, owner: "a description for each") */
     landShows: [
-      ['فيلا ارك', 'فيلا في الرياض من دورين وملحق على السطح، ٤ غرف نوم وبناء نحو ٣٦٤ م².', 'Arc villa', 'A villa in Riyadh: two floors and a roof annex, 4 bedrooms and about 364 m² built.'],
+      ['فيلا الفا', 'فيلا في الرياض من دورين وملحق على السطح، ٤ غرف نوم وبناء نحو ٣٦٤ م².', 'Alpha villa', 'A villa in Riyadh: two floors and a roof annex, 4 bedrooms and about 364 m² built.'],
       ['المدخل الرئيسي', 'باب من الخشب بين إضاءتين هادئتين، وبجواره نافذة المجلس.', 'Main entrance', 'A wooden door between two soft wall lights, with the majlis window beside it.'],
       ['المجلس', 'جلسة للضيوف بجوار نافذة عالية تطل على المدخل.', 'Majlis', 'Seating for guests beside a tall window that looks onto the entrance.'],
       ['صالة العائلة', 'جلسة واسعة بجوار الدرج، بزجاج يطل على الفناء.', 'Family living', 'A wide sofa beside the stair, with glass onto the courtyard.'],
