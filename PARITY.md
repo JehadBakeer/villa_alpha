@@ -28,7 +28,7 @@ http://localhost:4190/homes/wareef-a28/, rendered http://localhost:4193/ via `St
 | Plan → orbit | flight back | the flight back, its flight and the orbit frame it lands on made ready while the plan is open, so it starts at once |
 | Plan | sized by the screen's height, sides cropped on narrower screens | the flight's last frame, sized and placed the same way (checked at 1530 x 790 and 1146 x 790: rooms land within a few pixels), the live dots only (no guard's rooms / parking court, as live) |
 | Room card | one click; double click goes in | same; double click goes into the room's stop (every room with a live stop), pictures only where live has no stop |
-| Walk through this floor | the picked stop, else upper hall (first floor) / living room | same |
+| Walk through this floor | the picked stop, else upper hall (first floor) / living room | same, the family lounge on the first floor |
 | Plan ↔ stop | camera descent / ascent | plain fade (owner: "dont do flights in and out of rooms to floor plan keep those a fade in/out") |
 | Switch floor (unit) | camera move | plain fade |
 | Stops | 19 money-shot stops, 57 ways on | the same 19 stops (360° pictures) and 57 ways, 67 filmed moves |
