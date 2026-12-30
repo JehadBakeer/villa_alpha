@@ -402,8 +402,6 @@
         if (i > fromStep) await sleep(token, BREATH_MS);
         await playStep(token, part, step, ctx);
       }
-      /* The same breath before moving on, where the part ends before its recording does. */
-      if (part.steps[part.steps.length - 1].to != null) await sleep(token, BREATH_MS);
     } finally {
       await ctx.looks.catch(() => {});
     }
@@ -440,10 +438,13 @@
     if (!(h.mode === 'show' && W().room === part.stop)) {
       if (h.mode === 'floor' && UI().beforeEnterFromPlan) await UI().beforeEnterFromPlan(part.stop);
       alive(token);
-      await h.enterTour(part.stop);
+      /* opened on its arrival view, with no turn to wait for: he speaks as soon as the visitor is in (2026-12-30, owner) */
+      const at = keepView ? null : arriveView(part);
+      await h.enterTour(part.stop, at ? { yaw: at[0], pitch: at[1] } : null);
+      await untilFree(token);
+      return;
     }
     await untilFree(token);
-    alive(token);
     if (keepView) return;
     const view = arriveView(part);
     if (view) await W().look(view[0], view[1], 0.9);
@@ -500,45 +501,46 @@
   let hurried = false;
   let again = false;
   let current = -1;
-  let single = false;
   let looking = 0;
   let resuming = null;
   let pausedView = null;
-  let ended = false;
+  /* A part said to its end: the guide stays there until Next (2026-12-30, owner: "when he finishes, don't move on until I
+     press Next"). The run is kept, so the bar and its line stay; the view is the visitor's. */
+  let holding = false;
   /* fromStep: carry on from that sentence of the first part; keepView: the visitor's own view is kept on arrival (a return
      to where they left the tour, owner's PDF boards 7 and 12). */
-  const runFrom = async (index, { continuing = false, one = false, fromStep = 0, keepView = false } = {}) => {
+  const runFrom = async (index, { continuing = false, fromStep = 0, keepView = false } = {}) => {
     run += 1;
     const token = run;
     hush();
     paused = false;
     resuming = null;
     if (W()) W().paused = false;
-    single = one;
-    ended = false;
+    holding = false;
     hurry(false);
     lock(true);
     sync();
     try {
-      for (let i = index; i < PARTS.length; i += 1) {
-        current = i;
-        emit('part', { index: i, part: PARTS[i] });
-        sync();
-        const part = PARTS[i];
-        onWay = true;
-        /* the next part's recordings asked for now: in the long list they could still be waiting behind the house when he
-           got there (2026-12-24) */
-        if (PARTS[i + 1] && !one) linesOf(PARTS[i + 1]).forEach((file) => { voiceOf(file); fetchWhole(file); });
-        try {
-          if (i === index && !continuing) await placeAt(token, part, keepView);
-          else await walkTo(token, part, PARTS[i - 1]);
-        } finally { if (token === run) { onWay = false; hurry(false); } }
-        emit('arrived', { index: i, part });
-        await playPart(token, part, i === index ? Math.max(0, Math.min(part.steps.length - 1, fromStep | 0)) : 0);
-        emit('part-done', { index: i, part });
-        if (one) { finish(token); return; }
-      }
-      finish(token, true);
+      const part = PARTS[index];
+      current = index;
+      emit('part', { index, part });
+      sync();
+      onWay = true;
+      /* the next part's recordings asked for now: in the long list they could still be waiting behind the house when he
+         got there (2026-12-24) */
+      if (PARTS[index + 1]) linesOf(PARTS[index + 1]).forEach((file) => { voiceOf(file); fetchWhole(file); });
+      try {
+        if (continuing) await walkTo(token, part, PARTS[index - 1]);
+        else await placeAt(token, part, keepView);
+      } finally { if (token === run) { onWay = false; hurry(false); } }
+      emit('arrived', { index, part });
+      await playPart(token, part, Math.max(0, Math.min(part.steps.length - 1, fromStep | 0)));
+      emit('part-done', { index, part });
+      hush();
+      holding = true;
+      paused = false;
+      if (W()) W().paused = false;
+      sync();
     } catch (error) {
       if (error !== STOP) { console.warn(error); finish(token); }
     }
@@ -568,19 +570,18 @@
     }
     if (again && token === run) { again = false; window.SiteGuide.step(1); }
   };
-  const finish = (token, natural = false) => {
+  const finish = (token) => {
     if (token !== run) return;
     run += 1;
     hush();
-    const last = current;
     current = -1;
     paused = false;
+    holding = false;
     if (W()) W().paused = false;
     lock(false);
     sync();
     const h = H();
     if (h) h.closeStill();
-    if (natural) { ended = true; emit('end', { index: last }); }
   };
 
   /* No layer over the site any more: the visitor may drag at any time (that pauses the guide, ui.js). */
@@ -637,6 +638,7 @@
     run += 1;
     const token = run;
     paused = false;
+    holding = false;
     try {
       const jobs = [say(token, file)];
       if (cues) jobs.push(runCues(token, file, cues));
@@ -652,7 +654,7 @@
      pause buttons multiple times breaks the voice": the pause was ignored and the voice went on under a paused screen). */
   let resumeCancelled = false;
   const pause = () => {
-    if (paused && !resuming) return;
+    if (holding || (paused && !resuming)) return;
     if (resuming) resumeCancelled = true;
     paused = true;
     if (speaking) speaking.pause();
@@ -720,7 +722,8 @@
     get speed() { return speed; },
     set speed(value) { speed = Math.min(1.5, Math.max(0.75, Number(value) || 1)); keepPref('wareef-speed', speed); if (speaking) { speaking.playbackRate = speed; speaking.defaultPlaybackRate = speed; } },
     get stops() { return PARTS.map((p) => p.stop).filter(Boolean); },
-    get ended() { return ended; },
+    /* he has finished this part and waits for Next */
+    get holding() { return holding; },
     get step() { return current >= 0 ? stepNow : 0; },
     levelOf: levelOfPart,
     /* The parts of one floor, in order (its plan first). */
@@ -752,7 +755,7 @@
     /* its recording asked for ahead of the film it goes with */
     readyComeWithMe: () => { voiceOf('03_ground_floor_intro.mp3'); fetchWhole('03_ground_floor_intro.mp3'); },
     comeWithMe: () => sayAlone('03_ground_floor_intro.mp3'),
-    hush: () => { run += 1; hush(); },
+    hush: () => { run += 1; holding = false; hush(); },
     preload: preloadVoices,
     /* Mute: every voice player silenced (the music is sound.js's). */
     set muted(on) { voices.forEach((a) => { if ('muted' in a) a.muted = !!on; }); if (player) player.muted = !!on; voiceMuted = !!on; },

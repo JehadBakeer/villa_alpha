@@ -1156,7 +1156,7 @@
   let homeTimer = 0;
   let stirredAt = 0;
   let homing = false;
-  const guideLeads = () => { const g = window.SiteGuide; return !!g && g.running && (!g.paused || g.resuming); };
+  const guideLeads = () => { const g = window.SiteGuide; return !!g && g.running && !g.holding && (!g.paused || g.resuming); };
   const viewFree = () => !busy && !drag && !!shown && !(window.SiteUIHooks && SiteUIHooks.viewFree && !SiteUIHooks.viewFree());
   const forgetHome = () => { clearTimeout(homeTimer); homeTimer = 0; };
   const homeAfter = (ms) => { clearTimeout(homeTimer); homeTimer = setTimeout(homeDue, ms); };
