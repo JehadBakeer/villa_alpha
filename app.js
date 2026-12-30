@@ -573,7 +573,7 @@
     houseCanvas.style.clipPath = '';
     await moveHouse(ms, (t) => {
       if (!house) return;
-      house.setFront(front, clamp(t / 0.34, 0, 1));
+      house.setFront(front, clamp(t / 0.24, 0, 1));
       house.set({ k: 1 - easeSine(clamp((t - 0.196) / 0.804, 0, 1)) });
       if (t > 0.05 && !flightBox.hidden) hideFlight();
     });
@@ -584,17 +584,16 @@
   };
   /* The visitor's choice at the street: the house. */
   async function showHouse() {
-    if (busy || mode !== 'building' || !atStreet) return false;
+    const free = () => !busy && mode === 'building' && atStreet;
+    /* not held up meanwhile: the tour may be chosen instead */
+    if (!free() || !(house || (await houseIn(60000))) || !free()) return false;
     busy = true;
-    const ok = await SiteWait.on(houseIn(60000));
-    if (ok) {
-      window.Sound && Sound.play('out', { seconds: 1.4 });
-      await leaveStreet(3420);
-      backAtHouse();
-    }
+    window.Sound && Sound.play('out', { seconds: 1.4 });
+    await leaveStreet(3420);
+    backAtHouse();
     busy = false;
     syncOrbitButton();
-    return ok;
+    return !atStreet;
   }
   /* Into the ground floor: the floors above lift off and go, the walls come down to the plan's height, and the picture draws
      in to the plan's card. open false: the same way back. from: how far along it is already (the pull to leave). */

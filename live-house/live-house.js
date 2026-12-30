@@ -174,11 +174,11 @@ void main(){
  c=pow(max(vec3(0.),c/(1.+.29*c)),vec3(.45455));
  c=mix(vec3(.018),vec3(1.02),c);c+=vec3(.014,.002,-.007);
  if(!env&&!upper&&!built&&sectionMask>0.){
-   float deep=min(p.y-5.5,min(p.x-1.55,30.1-p.y));
+   float deep=min(p.y-1.2,min(p.x-1.55,30.1-p.y));
    float fade=smoothstep(-4.,1.5,deep);
    vec3 grey=vec3(.125,.144,.157)+mix(vec3(dot(c,vec3(.3,.58,.12))),c,.24)*(.092+.115*fade);
    c=mix(c,grey,sectionMask);
-   if(sectionMask>.99&&(p.y<4.9||p.x<1.32))discard;
+   if(sectionMask>.99&&p.x<1.32)discard;
  }
  if(!env&&built&&!upper&&sectionMask>.0){
   c*=1.+.045*sectionMask;
@@ -220,7 +220,7 @@ const FLOORS = [
   [[1.9, 3.9, 3.6, 10, 30.1, 6.95]],
   [[1.9, 4.0, 6.95, 10, 28.1, 10.2]],
 ];
-const FOOT = { x0: 0.6, x1: 9.95, y0: 2.6, y1: 30.1 }; // the plan's own ground, kept in view
+const FOOT = { x0: 0.6, x1: 9.95, y0: 1, y1: 30.2 }; // the plan's own ground, kept in view
 
 /* The camera for an angle, a height above the ground (degrees), a nearness and how far the floors are parted (s, 0 to 1),
    for a picture of the shape asp. margins: how much of the picture the plan may take, across and down. */
@@ -229,13 +229,13 @@ export function orbital(a, e, near, s, asp, margins = [0.96, 0.95]) {
   const height = mix(10.8 + lifted, 1.95, smooth(0.65, 0.993, s));
   const fov = asp < 0.8 ? 44 : 35;
   const h = Math.tan(D * 0.5 * fov);
-  const t = [5 + 1.01 * smooth(0.7, 0.995, s), 15.05 + 2.43 * smooth(0.7, 0.995, s), mix(4.50 + lifted * 0.465, 0.86, smooth(0.65, 0.993, s))];
+  const t = [5 + 1.01 * smooth(0.7, 0.995, s), 15.05 + 0.55 * smooth(0.7, 0.995, s), mix(4.50 + lifted * 0.465, 0.86, smooth(0.65, 0.993, s))];
   const x = Math.sin(a * D); const y = Math.cos(a * D); const u = Math.cos(e * D); const v = Math.sin(e * D);
   const cutFit = smooth(0.73, 1, s);
   const across = mix(asp < 0.72 ? 0.885 : 0.895, margins[0], cutFit);
   const down = mix(asp < 0.72 ? 0.71 : 0.745, margins[1], cutFit);
   let dist = 0;
-  for (const i of [-5.05 + cutFit * 0.70, 5.05 - cutFit * 0.84]) for (const j of [-15.08 + 2.7 * cutFit, 15.08 - 2.35 * cutFit]) for (const k of [-t[2], height - t[2]]) {
+  for (const i of [-5.05 + cutFit * 0.70, 5.05 - cutFit * 0.84]) for (const j of [-15.08 + 0.48 * cutFit, 15.08 - 0.48 * cutFit]) for (const k of [-t[2], height - t[2]]) {
     const depth = u * (i * x - j * y) + v * k;
     dist = Math.max(dist, depth + Math.abs(y * i + x * j) / (h * asp * across), depth + Math.abs(k * u - v * (i * x - j * y)) / (h * down));
   }

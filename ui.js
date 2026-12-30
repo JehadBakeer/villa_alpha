@@ -57,6 +57,8 @@
     loadStill: ['جارٍ تحميل صورة المنزل', 'Loading the view of the house'],
     startTour: ['ابدأ الجولة', 'Start the tour'],
     guided: ['ابدأ الجولة المرشدة', 'Start the guided tour'],
+    streetTour: ['ابدأ الجولة', 'Start the tour'],
+    streetHouse: ['شاهد المنزل ٣٦٠ درجة', 'See the house in 360°'],
     restHint: ['مرّر على أي دور لتراه، واضغط لتدخله', 'Point at a floor to see it, click to go in'],
     restHintTouch: ['اضغط على دور لتراه، واضغط مرة أخرى لتدخله', 'Tap a floor to see it, tap again to go in'],
     restHintOrbit: ['اسحب لتدوير المنزل، ومرّر على أي دور لتراه، واضغط لتدخله', 'Drag to turn the house, point at a floor to see it, click to go in'],
@@ -169,7 +171,7 @@
     nextShort: ['التالي', 'Next'],
     prevShort: ['السابق', 'Back'],
     skip: ['تخطي', 'Skip'],
-    skipIntro: ['تخطي المقدمة إلى المنزل', 'Skip the intro to the house view'],
+    skipIntro: ['تخطي المقدمة', 'Skip the intro'],
     goRoom: (room) => [`الذهاب إلى ${room}`, `Go to ${room}`],
     call: ['اتصال', 'Call'],
     whatsappUs: ['راسلنا على واتساب', 'Message us on WhatsApp'],
@@ -207,6 +209,7 @@
 
   /* ---------- Icons ---------- */
   const ICON = {
+    turn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.8 9.5A8.4 8.4 0 0 0 4 10.2M4.2 14.5A8.4 8.4 0 0 0 20 13.8"/><path d="M20.4 5.2v4.4H16M3.6 18.8v-4.4H8"/></svg>',
     pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.4" y="5" width="3.7" height="14" rx="1.3" fill="currentColor"/><rect x="13.9" y="5" width="3.7" height="14" rx="1.3" fill="currentColor"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 5.3v13.4c0 .8.9 1.3 1.6.9l10.4-6.7c.6-.4.6-1.3 0-1.7L9.8 4.4c-.7-.4-1.6.1-1.6.9z" fill="currentColor"/></svg>',
     next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 5.6v12.8c0 .8.9 1.2 1.5.8l8.6-6.4c.5-.4.5-1.2 0-1.6L7.1 4.8c-.6-.4-1.5 0-1.5.8z" fill="currentColor"/><rect x="16.9" y="5" width="2.5" height="14" rx="1.2" fill="currentColor"/></svg>',
@@ -310,9 +313,15 @@
         <span class="wx-sep" aria-hidden="true"></span>
         <button class="wx-planbtn wx-imagesbtn" type="button" data-el="imagesBtn" aria-expanded="false" disabled>${ICON.images}<span data-t="images"></span></button>
       </div>
+      <div class="wx-rest wx-street" data-el="street">
+        <div class="wx-house-load" data-el="houseLoad" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span data-el="houseText"></span><span class="wx-load-track"><i class="wx-load-fill" data-el="houseFill"></i></span><button class="wx-house-again" type="button" data-el="houseAgain"></button></div>
+        <div class="wx-rest-acts">
+          <button class="wx-main wx-rest-go" type="button" data-el="streetTour" data-t="streetTour"></button>
+          <button class="wx-book" type="button" data-el="streetHouse">${ICON.turn}<span data-t="streetHouse"></span></button>
+        </div>
+      </div>
       <div class="wx-rest" data-el="rest">
         <p class="wx-rest-hint" data-el="restHint"></p>
-        <div class="wx-house-load" data-el="houseLoad" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span data-el="houseText"></span><span class="wx-load-track"><i class="wx-load-fill" data-el="houseFill"></i></span><button class="wx-house-again" type="button" data-el="houseAgain"></button></div>
         <div class="wx-rest-floors" data-el="restFloors"></div>
         <div class="wx-rest-acts">
           <button class="wx-main wx-rest-go" type="button" data-el="guidedBtn" data-t="guided"></button>
@@ -856,45 +865,53 @@
     const fresh = false;
     if (fresh || reduce) {
       await h.opening.skip();
-      toRest();
+      toStreet();
       if (fresh) welcomeBack(last);
       return;
     }
     setScreen('descent');
-    const began = performance.now();
-    /* The welcome starts 2.5 s into the landing film, so "on two floors and a roof annex" comes once the house is on
-       screen still and its floors can light (2026-12-19, owner: "fix the timing on the highlights in the landing"). */
+    /* The welcome starts 2.5 s into the landing film and goes on over the still street. */
     let welcomed = false;
     const welcome = () => { if (welcomed || introSkipped || !g) return; welcomed = true; g.welcome(); };
-    /* 2026-12-30: counted back from the film's end, so a longer film keeps the floors' words on the still house. */
-    window.addEventListener('site-opening', () => setTimeout(welcome, Math.max(2500, h.opening.length - 10700)), { once: true });
+    window.addEventListener('site-opening', () => setTimeout(() => { if (screen === 'descent' || screen === 'facade') welcome(); }, 2500), { once: true });
     const ok = await h.opening.toFacade();
     if (introSkipped) return;
+    if (!ok) await h.opening.skip();
     welcome();
-    if (!ok) { await h.opening.skip(); toRest(); return; }
-    setScreen('facade');
-    afterFacade();
-    /* A brief stop at the street, then the lift (owner 12-17: "no pause at the ground, just a brief stop then rise"). */
-    void began;
-    await wait(600);
-    if (screen !== 'facade' || introSkipped) return;
-    await h.opening.rise();
-    if (introSkipped) return;
-    toRest();
+    toStreet();
   };
+  /* The film stops at the street and the visitor chooses (2026-12-30, owner: "after the landing stops for now give the
+     option to start the tour or go to the house 360 model"): the guided tour, or the live 3D house. */
+  const toStreet = () => { setScreen('facade'); setBar(true); afterFacade(); };
+  $.streetTour.addEventListener('click', () => { unlockAll(); goGround(); });
+  $.streetHouse.addEventListener('click', () => { unlockAll(); goHouse(); });
+  const goHouse = async () => {
+    const h = H();
+    if (!h || h.busy || screen !== 'facade') return;
+    /* still coming in, or it did not come: the rest view says so (its bar, and its button to try again) */
+    root.classList.toggle('wx-house-wait', !h.houseReady);
+    paintHouse();
+    if (h.houseReady) root.classList.add('wx-going');
+    else if (window.SiteHouseProgress === null) window.dispatchEvent(new CustomEvent('site-house-again'));
+    const ok = await h.showHouse();
+    if (window.SiteHouseProgress !== null) root.classList.remove('wx-house-wait'); /* did not come: said there, with a button to try again */
+    if (ok) toRest(); else if (screen === 'facade' && !rising) root.classList.remove('wx-going');
+  };
+  window.addEventListener('site-orbit-live', () => { if (root.classList.contains('wx-house-wait')) { root.classList.remove('wx-house-wait'); root.classList.add('wx-going'); } });
+  /* The 3D house stopped (its graphics were taken away): back at the street. */
+  window.addEventListener('site-house-lost', () => { if (screen === 'rest') toStreet(); });
   $.playBtn.addEventListener('click', () => startSite());
-  /* Skip the whole intro (owner 12-19: "add a skip to the whole intro sequence"): the landing film, the street stop and the
-     rise, straight to the rest view. */
+  /* Skip the intro (owner 12-19): straight to the street and its two choices. */
   let introSkipped = false;
   $.introSkip.addEventListener('click', async () => {
-    if (introSkipped || (screen !== 'descent' && screen !== 'facade')) return;
+    if (introSkipped || screen !== 'descent') return;
     introSkipped = true;
     /* The guide's welcome stops with it (owner 12-19: "it doesn't skip the voice"). */
     const g = G();
     if (g && g.hush) g.hush();
     const h = H();
     await h.opening.skip();
-    toRest();
+    toStreet();
   });
   /* A drag before the 3D house is in: the hint says it is on its way. */
   window.addEventListener('site-orbit-wanted', () => { if (screen === 'rest') { $.restHint.textContent = t('orbitLoading'); flashHint(); } });
@@ -920,7 +937,7 @@
     $.houseText.textContent = ar() ? `${t('orbitLoading')} ${num(p)}٪` : `${t('orbitLoading')} ${p}%`;
   };
   window.addEventListener('site-house-load', paintHouse);
-  $.houseAgain.addEventListener('click', () => window.dispatchEvent(new CustomEvent('site-house-again')));
+  $.houseAgain.addEventListener('click', () => goHouse());
   /* Fewer things on the rest view (owner 12-18: "too many UI elements"): the hint shows for a few seconds, then fades;
      the floors are picked on the house itself (the floor buttons stay in the page for keyboards and screen readers). */
   let hintTimer = 0;
@@ -971,7 +988,7 @@
   $.guidedBtn.addEventListener('click', () => { unlockAll(); goGround(); });
   const afterFacade = () => {
     const h = H();
-    setTimeout(() => { try { h.keepRest(); } catch (error) { /* loading later is fine */ } }, 600);
+    setTimeout(() => { try { if (h.keepRest) h.keepRest(); } catch (error) { /* loading later is fine */ } }, 600);
   };
   /* PERFORMANCE PHASE 01 (owner 12-19 chose "Follow the new brief"): Start waits only for what the first view needs: the
      opening film and the house's pictures (window.SiteFirstView). The model for the floor lights comes right after
@@ -1017,7 +1034,7 @@
     await h.enterFloor(level);
     window.removeEventListener('site-floor-film', speak);
     userPlan = false;
-    if (h.mode !== 'floor') { rising = false; setBar(true); clearCaption('rise'); return; }
+    if (h.mode !== 'floor') { rising = false; setBar(true); clearCaption('rise'); if (h.atStreet) toStreet(); else toRest(); return; }
     speak();
     clearCaption('rise');
     setScreen('plan');
@@ -1025,7 +1042,7 @@
     await tweenView({ mix: 1 }, reduce ? 0 : 950, easeInOut);
     rising = false;
     if (line) await Promise.race([line, wait(3500)]);
-    if (screen === 'plan' && planCtx.reason === 'guide' && !planCtx.touched && g && !g.running && !sheet) g.start(level ? Math.max(0, g.firstOfFloor(level)) : 0);
+    if (screen === 'plan' && h.mode === 'floor' && !h.busy && planCtx.reason === 'guide' && !planCtx.touched && g && !g.running && !sheet) g.start(level ? Math.max(0, g.firstOfFloor(level)) : 0);
   };
 
   /* ---------- The plan card (boards 4, 7, 8) ---------- */
@@ -1151,6 +1168,8 @@
     return box;
   };
   const cardPad = () => (lastPad ? { ...lastPad } : null);
+  /* The ground floor's plan is the live 3D house's (app.js), which fits itself into the card. */
+  const isLive = (level) => { const h = H(); return !!h && h.houseReady && level === 0 && (h.mode !== 'floor' || h.livePlan); };
   /* The card's top and bottom strips for a floor (phones and tablets): 54 px each, for Outside the house at the top and
      Whole plan and the zoom at the bottom, unless the plan, drawn taller into them, still leaves room beside it in the
      card's corners for those buttons (a tall, narrow floor on an upright phone: it was drawn about a fifth smaller). */
@@ -1163,8 +1182,9 @@
     const bw = (b.x1 - b.x0) * S.w;
     const bh = (b.y1 - b.y0) * S.h;
     const q = Math.abs(Math.sin(rot || 0)) > 0.5;
-    const ew = q ? bh : bw;
-    const eh = q ? bw : bh;
+    let ew = q ? bh : bw;
+    let eh = q ? bw : bh;
+    if (isLive(level)) { const st = stageRect(); ({ ew, eh } = H().livePlanSize({ box: { x: box.x - st.left, y: box.y - st.top, w: box.w, h: box.h }, pad: full, zoom: 1, panX: 0, panY: 0 })); }
     const zoomEl = root.querySelector('.wx-zoom');
     const need = Math.max($.whole.offsetWidth || 110, (zoomEl && zoomEl.offsetWidth) || 90, $.houseBtn.offsetWidth ? 62 : 0) + 16;
     /* "you are in ..." sits in the top strip: kept there */
@@ -1194,6 +1214,7 @@
   const applyPlan = () => { const h = H(); if (h && pv) h.setPlanView({ ...pv, box: { ...pv.box }, bounds: { ...pv.bounds } }); };
   /* The engine's own placing (app.js cardPlanPlace), repeated here to aim the zoom. */
   const placeOf = (v) => {
+    if (isLive(v.level)) return H().livePlanSize(v);
     const S = planSize();
     const b = v.bounds;
     const bw = (b.x1 - b.x0) * S.w;
@@ -1216,6 +1237,7 @@
     return { x: mx - w / 2, y: my - h / 2, w, h, rot, scale, fit, ew: (quarter ? bh : bw) * scale, eh: (quarter ? bw : bh) * scale };
   };
   const uvToStage = (v, [u, p]) => {
+    if (isLive(v.level)) return H().livePlanPoint(v, [u, p]);
     const at = placeOf(v);
     const x = at.x + u * at.w;
     const y = at.y + p * at.h;
@@ -1505,7 +1527,7 @@
   const planMoving = () => {
     if (!pv || (pv.mix != null && pv.mix < 1)) { lastView = ''; movingUntil = 0; return false; }
     const now = performance.now();
-    const view = [pv.zoom, pv.panX, pv.panY].map((n) => (n || 0).toFixed(3)).join();
+    const view = [pv.zoom, pv.panX, pv.panY, ...((H() && H().planTurned) || [])].map((n) => (n || 0).toFixed(3)).join();
     if (lastView && view !== lastView) movingUntil = now + 220;
     lastView = view;
     return now < movingUntil;
@@ -1739,6 +1761,16 @@
     const dy = p[1] - gesture.start[1];
     if (!gesture.moved && Math.hypot(dx, dy) < 6) return;
     if (!gesture.moved) { gesture.moved = true; $.hit.classList.add('is-dragging'); }
+    /* The whole live plan turns and tilts under the hand; zoomed in, the drag moves it about. */
+    const h = H();
+    if (h && h.livePlan && pv.zoom <= 1.01) {
+      const from = gesture.at || gesture.start;
+      gesture.at = p;
+      touchedPlan();
+      h.turnPlan(p[0] - from[0], p[1] - from[1]);
+      return;
+    }
+    gesture.at = p;
     pv.panX = gesture.pan[0] + dx;
     pv.panY = gesture.pan[1] + dy;
     clampPan(pv);
@@ -1819,7 +1851,7 @@
     root.classList.add('wx-leaving');
     closePop();
   });
-  $.whole.addEventListener('click', () => { touchedPlan(); tweenView({ zoom: 1, panX: 0, panY: 0 }, 320, easeOut); });
+  $.whole.addEventListener('click', () => { touchedPlan(); const h = H(); if (h && h.livePlan) h.straightenPlan(320); tweenView({ zoom: 1, panX: 0, panY: 0 }, 320, easeOut); });
 
   /* What the plan offers below the card. */
   let footAction = null;
@@ -1867,6 +1899,7 @@
       else if (back) { alt = t('backTo', roomName(back.stop)); footAltAction = () => returnBack(); }
     }
     $.foot.classList.toggle('is-sheet', sheetStyle);
+    root.classList.toggle('wx-live-plan', isLive(level));
     $.footTitle.textContent = title;
     $.footNote.textContent = note;
     $.footNote.hidden = !note;
@@ -2749,7 +2782,7 @@
       renderFoot();
     }
     /* Back out to the house (wheel down, Esc, the floor menu): the rest view. */
-    if (inside && !rising && mode === 'building' && !h.busy) { closeAll(); toRest(); }
+    if (inside && !rising && mode === 'building' && !h.busy) { closeAll(); if (h.atStreet) toStreet(); else toRest(); }
     if (inside && !rising) {
       if (mode === 'show' && screen !== 'room') enterRoomScreen();
       else if (mode === 'floor' && screen !== 'plan') { setScreen('plan'); }
@@ -2804,7 +2837,7 @@
     const h = H();
     const r = (v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
     const b = pv && pv.box;
-    const sig = [h && h.mode, h && h.planLevel, pv && [r(pv.mix), r(pv.zoom), r(pv.panX), r(pv.panY), r(pv.rot)], b && [r(b.x), r(b.y), r(b.w), r(b.h)],
+    const sig = [h && h.mode, h && h.planLevel, pv && [r(pv.mix), r(pv.zoom), r(pv.panX), r(pv.panY), r(pv.rot)], h && (h.planTurned || []).map(r), b && [r(b.x), r(b.y), r(b.w), r(b.h)],
       cardBox && [r(cardBox.x), r(cardBox.y), r(cardBox.w), r(cardBox.h)], focusStop, planCtx && planCtx.reason, planCtx && planCtx.back && planCtx.back.stop,
       popItem && popItem.stop, innerWidth, innerHeight, document.documentElement.lang, $.foot.className, $.tabs && $.tabs.className].map((v) => JSON.stringify(v ?? null)).join('|');
     const now = performance.now();
@@ -2909,7 +2942,7 @@
       pullEl.hidden = true;
       pullArmed = false;
       pullEl.classList.remove('is-armed');
-      if (inRoom) { if (W()) W().pullBack(0); } else if (pv && pv.zoom < 1) { pv.zoom = 1; applyPlan(); }
+      if (inRoom) { if (W()) W().pullBack(0); } else if (H() && H().livePlan) { if (!pullLeaving) H().peekOut(0); } else if (pv && pv.zoom < 1) { pv.zoom = 1; applyPlan(); }
       return;
     }
     if (pullEl.hidden) {
@@ -2945,9 +2978,10 @@
     }
     pullEl.querySelector('span').textContent = armed ? (ar() ? 'اترك للخروج من المنزل' : 'Let go to leave the house') : (ar() ? 'واصل للخروج من المنزل' : 'Keep going to leave the house');
     /* the plan gives a little, more slowly the further it goes */
-    if (pv) { pv.zoom = 1 - 0.06 * k * (2 - k); applyPlan(); }
+    if (H() && H().livePlan) { if (!pullLeaving) H().peekOut(k * (2 - k)); } else if (pv) { pv.zoom = 1 - 0.06 * k * (2 - k); applyPlan(); }
   };
   const canPull = () => (screen === 'room' ? !acting && !imagesOpen && !detailsOpen && !menuOpen && !sheet : !!H() && !H().busy && H().mode === 'floor');
+  let pullLeaving = false;
   const pullRelease = (leave = true) => {
     clearTimeout(pullTimer);
     cancelAnimationFrame(pullAnim);
@@ -2969,7 +3003,9 @@
       pull = 0;
       pullArmed = false;
       pullEl.classList.remove('is-armed');
+      pullLeaving = true; /* the way out carries on from where the pull has brought it */
       paintPull();
+      pullLeaving = false;
       const g = G();
       if (g && g.running) g.stop();
       planCtx.back = null;
