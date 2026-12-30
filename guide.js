@@ -1,6 +1,6 @@
 /* The guided tour (2026-12-11, owner): a Saudi guide's voice (guide\ar\*.mp3, the owner's own recordings) leads the visitor
    through the intro and the ground floor: the opening drop, a choice when the orbit starts (guided tour or explore alone),
-   the flight into the ground floor, its plan, then Street, Entry, Majlis, Dining, Courtyard, Family living, Rear garden,
+   the flight into the ground floor, its plan, then Street, Entry, Majlis, Dining, Family living, Rear garden,
    Side path and Kitchen, ending at the way to the stairs (the path and the looks the owner approved). While it plays the
    visitor cannot steer the site; they can only pause, skip back or on, or end it. Exploring alone, each of those stops and
    the ground floor plan has a Play guide button for that part; at its end a Continue button plays the rest.
@@ -22,7 +22,7 @@
   /* Each part: its recording, the stop it plays at (or the plan), how it gets there from the part before, and its steps.
      A step plays the recording from `from` to `to` (seconds; null = the end); `looks` turn the view at those times into
      the step; `pics` shows the stop's pictures at their words (only for spaces with no stop of their own: the WCs, the
-     service room, the side path from the courtyard).
+     service room). The courtyard is no stop any more (2026-12-30, owner).
      The "other angles" lines at the end of the recordings, and their pictures, are left out (owner 2026-12-22): a part
      ends where its last `to` is, and the rest of the recording is not played.
      The times are the pauses between the lines in the owner's recordings. */
@@ -50,12 +50,7 @@
     { id: 'dining', file: '08_dining_room.mp3', stop: 'dining', from: 'majlis', steps: [
       { from: 0, to: 4.05 },
     ] },
-    { id: 'courtyard', file: '09_courtyard.mp3', stop: 'courtyard', from: 'dining', steps: [
-      { from: 0, to: 4.92, looks: [[2.6, -90, -17.4, 1.3]] },
-      /* "And here is the side path, both ways": its two pictures, one each way. */
-      { from: 5.26, to: null, pics: [[0.74, 0], [2.0, 1]], afterLooks: true },
-    ] },
-    { id: 'living', file: '10_family_lounge.mp3', stop: 'living', from: 'courtyard', steps: [
+    { id: 'living', file: '10_family_lounge.mp3', stop: 'living', from: 'dining', steps: [
       { from: 0, to: 7.3, looks: [[3.4, 124.9, -4.4, 1.4]] },
     ] },
     { id: 'garden', file: '11_back_garden.mp3', stop: 'garden', from: 'living', steps: [
