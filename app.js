@@ -803,6 +803,7 @@
   const planImages = new Map();
   let planFloor = null;
   let planRooms = [];
+  let namedOnly = []; // the guard's room: no name on the plan and no picking, lit only as the guide names it
   /* The ground floor's plan is a picture of its own on a phone, framed for its card. */
   const smallPlan = (f) => !!(f.imageSmall && window.SiteTouch && SiteTouch.small);
   const pictureOf = (f) => (smallPlan(f) ? f.imageSmall : f.image);
@@ -851,6 +852,7 @@
     shapes.replaceChildren();
     markersBox.replaceChildren();
     planRooms = [];
+    namedOnly = [];
   };
   /* The live plan: the house's own picture in the card, turned as the visitor left it, zoomed and moved by the card. */
   let landed = null; // the place the floor opened on, before there was a card (the card then closes in on it)
@@ -873,7 +875,8 @@
   /* A place of the plan picture (0..1, plans.json) in the live model: the picture is laid out along the plot (ui.js PLAN_MAP). */
   const PLAN_LINE = [0.03225, 0.5019, -0.0573, 0.5568];
   const PLAN_UP = 0.9; // the rooms' names and outlines, metres over the floor
-  const inModel = ([u, v]) => [(v - PLAN_LINE[3]) / PLAN_LINE[2] + 4.98, 15.01 - (u - PLAN_LINE[1]) / PLAN_LINE[0], PLAN_UP];
+  const GROUND_UP = 0.1; // the outlines of the places out of doors, which lie on the ground
+  const inModel = ([u, v], up = PLAN_UP) => [(v - PLAN_LINE[3]) / PLAN_LINE[2] + 4.98, 15.01 - (u - PLAN_LINE[1]) / PLAN_LINE[0], up];
   /* The live view a card would give (ui.js aims its zoom with it): turned as now, or at its own angle. */
   const liveViewOf = (v, home = false) => { const fit = cardFit(v); return { ...house.view, sec: 1, near: 1, still: null, k: 0, ...(home ? homeTurn(fit) : { angle: planTurn.angle, elev: planTurn.elev }), box: fit, zoom: v.zoom || 1, panX: v.panX || 0, panY: v.panY || 0 }; };
   const drawPlan = async () => {
@@ -921,9 +924,19 @@
     const sn = Math.sin(at.rot);
     return [cx + (x - cx) * c - (y - cy) * sn, cy + (x - cx) * sn + (y - cy) * c];
   };
+  /* A room's outline on the stage. seen: only where the live plan shows ground (it is cut along the side wall, live-house.js). */
+  const GROUND_FROM = 1.35;
+  const outlineOf = (room, seen = false) => {
+    if (!livePlan) return room.outline.map((p) => toStage(p));
+    const up = room.open || room.name === 'Guard Room' ? GROUND_UP : PLAN_UP;
+    return house.project(room.outline.map((p) => { const at = inModel(p, up); if (seen) at[0] = Math.max(GROUND_FROM, at[0]); return at; }));
+  };
   const placePlan = () => {
-    planRooms.forEach(({ room, shape, marker }) => {
-      shape.setAttribute('points', room.outline.map((p) => toStage(p).map((n) => n.toFixed(1)).join(',')).join(' '));
+    const place = ({ room, shape }) => shape.setAttribute('points', outlineOf(room, true).map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '));
+    namedOnly.forEach(place);
+    planRooms.forEach((entry) => {
+      const { room, marker } = entry;
+      place(entry);
       const [x, y] = toStage(room.button);
       marker.style.transform = `translate(${x - 6}px, ${y - 8}px)`;
     });
@@ -948,6 +961,7 @@
       entry.shape.classList.toggle('picked', entry === pickedRoom);
       entry.marker.classList.toggle('active', lit);
     });
+    namedOnly.forEach(({ room, shape }) => shape.classList.toggle('hot', guideLit.includes(room.name)));
   };
   /* The room under a point of the screen (the card's pointer, ui.js), lit as the old plan lit it; its stop, or null. */
   const roomAtPoint = (cx, cy) => {
@@ -955,7 +969,7 @@
     const x = cx - box.left;
     const y = cy - box.top;
     return planRooms.find((entry) => {
-      const pts = entry.room.outline.map((p) => toStage(p));
+      const pts = outlineOf(entry.room);
       let inside = false;
       for (let i = 0, j = pts.length - 1; i < pts.length; j = i, i += 1) {
         const [xi, yi] = pts[i];
@@ -1022,6 +1036,11 @@
       shapes.append(shape);
       markersBox.append(marker);
       return entry;
+    });
+    namedOnly = f.rooms.filter((room) => room.name === 'Guard Room').map((room) => {
+      const shape = document.createElementNS(SVG, 'polygon');
+      shapes.append(shape);
+      return { room, shape };
     });
     placePlan();
   };
