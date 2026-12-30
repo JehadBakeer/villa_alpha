@@ -11,7 +11,7 @@ const POST = `precision highp float;
 precision highp sampler2D;
 in vec2 coord;out vec4 pix;
 uniform sampler2D surface,depth,baseTex,baseZ,frontMap;uniform float trans,reveal;
-uniform vec2 pixel,planes;
+uniform vec2 pixel,planes;uniform float amount;
 uniform float isolation, contrast, focal,quality;uniform sampler2D neighbourMap;uniform float neighbourMix;
 float viewDepth(vec2 uv){
  float z=textureLod(depth,uv,0.).x;
@@ -47,7 +47,7 @@ void main(){
    float v1=textureLod(depth,uv,0.).r,v2=textureLod(baseZ,uv,0.).r;
    if(abs(v1-v2)>.000001){
     vec3 under=mix(bg,clearLayer.rgb,clearLayer.a);
-    vec3 over=mix(bg,c.rgb,c.a);pix=vec4(mix(over,under,trans),1.);return;
+    vec3 over=mix(bg,c.rgb,c.a);pix=vec4(mix(over,under,trans),amount);return;
    }
  }
  vec3 realColor=vec3(0.);
@@ -57,12 +57,12 @@ void main(){
    float mist=smoothstep(0.,.65,reveal-.19*wave);
    bg=mix(realColor,bg,mist);
  }
- if(c.a<.004){pix=vec4(bg,1.);return;}
+ if(c.a<.004){pix=vec4(bg,amount);return;}
  vec3 col=aa(uv);
  if(z>=planes.y-.8){
   vec3 ref=col*.54+textureLod(surface,uv+vec2(.0,-.0065),0.).rgb*.23+textureLod(surface,uv+vec2(.0,-.003),0.).rgb*.23;
   col=bg*.85+ref*.62*smoothstep(.02,.3,c.a)*smoothstep(.02,.33,uv.y);
-  pix=vec4(col,1.);return;
+  pix=vec4(col,amount);return;
  }
  float occ=0.;
  float seed=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -82,14 +82,14 @@ void main(){
  col=mix(col,(col-.41)*1.045+.41,contrast);
  col=mix(bg,col,smoothstep(0.,.8,c.a));
  if(reveal<1.)col=mix(realColor,col,smoothstep(.30,.86,reveal));
- pix=vec4(col,1.);
+ pix=vec4(col,amount);
 }
 `;
 const FINISH = `precision highp float;
 in vec3 p,local,albedo;
 out vec4 pix;
 uniform vec3 cameraPosition, sun;
-uniform float open, storey, shell, contextFade, cut, lid, split, part, glass, pass,mirror,lamp,ghost,day;
+uniform float rise, open, storey, shell, contextFade, cut, lid, split, part, glass, pass,mirror,lamp,ghost,day;
 uniform vec3 glow;
 uniform sampler2D shadowMapA;
 uniform mat4 shadowTransform;
@@ -99,7 +99,7 @@ float noise(vec2 x){
  return mix(mix(hsh(i),hsh(i+vec2(1.,0.)),f.x),mix(hsh(i+vec2(0.,1.)),hsh(i+1.),f.x),f.y);
 }
 float shade(vec3 n){
- vec3 v=(shadowTransform*vec4(p+.021*n,1.)).xyz*.5+.5;
+ vec3 v=(shadowTransform*vec4(p-vec3(0.,0.,rise)+.021*n,1.)).xyz*.5+.5;
  if(v.x<=0.||v.x>=1.||v.y<=0.||v.y>=1.)return 1.;
  float s=0.;
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
@@ -114,6 +114,7 @@ float strip(vec2 t,vec2 c,vec2 r){
 }
 void main(){
  bool env=part>2.5,upper=part>1.5&&!env;
+ float pz=p.z-rise; /* the height in the floor itself, wherever the house stands on its way */
  vec3 norm=normalize(cross(dFdx(p),dFdy(p)));
  float sectionMask=smoothstep(.28,.93,split);
  bool built=(p.y>=6.225&&p.x>=1.925&&p.y<=10.82)||
@@ -123,10 +124,10 @@ void main(){
              (p.x>=5.77&&p.y>=22.12&&p.y<=30.13);
  /* the first floor or the roof open as a plan: cut like the ground floor's walls, with only the stairs of the floors below */
  bool plan=open>.5&&!env;
- if(plan&&(p.z>cut||(storey<open-.5&&(local.x<7.2||local.x>9.81||local.y<15.3||local.y>20.3))))discard;
+ if(plan&&(pz>cut||(storey<open-.5&&(local.x<7.2||local.x>9.81||local.y<15.3||local.y>20.3))))discard;
  float top=built?min(cut,lid):cut;
- if(!plan&&!env&&!upper&&p.z>top)discard;
- if(!plan&&!env&&!upper&&!built&&sectionMask>.01&&p.z>mix(7.52,.34,sectionMask))discard;
+ if(!plan&&!env&&!upper&&pz>top)discard;
+ if(!plan&&!env&&!upper&&!built&&sectionMask>.01&&pz>mix(7.52,.34,sectionMask))discard;
  if(upper&&ghost>0.&&hsh(floor(gl_FragCoord.xy))<ghost) discard;
  if(pass>0.5){pix=vec4(1.);return;}
  vec3 n=norm,view=normalize(cameraPosition-p);
@@ -170,10 +171,10 @@ void main(){
    }
    acc*=lamp;
    if(!plan&&!built&&!upper)acc*=1.-sectionMask;
-   light*=1.-.40*internal*lamp;light+=vec3(1.17,.65,.238)*acc*(1.-smoothstep(2.6,4.5,plan?p.z:local.z)*.67);
+   light*=1.-.40*internal*lamp;light+=vec3(1.17,.65,.238)*acc*(1.-smoothstep(2.6,4.5,plan?pz:local.z)*.67);
  }
  vec3 c=lin*light+(vec3(.032,.035,.04)*edge+vec3(.029,.035,.047)*f)*(1.-leaf);
- if(part<.5&&p.z>cut-.022&&cut<2.7)c=vec3(.065,.047,.032);
+ if(part<.5&&pz>cut-.022&&cut<2.7)c=vec3(.065,.047,.032);
  if(upper&&n.z<-.82)c*=.78;
  float a=1.;
  if(glass>.5){
@@ -199,7 +200,7 @@ void main(){
  }
  if(!plan&&!env&&built&&!upper&&sectionMask>.0){
   c*=1.+.045*sectionMask;
-  if(p.z>top-.045&&part<.5)c=mix(c,vec3(.24,.163,.107),.90*sectionMask);
+  if(pz>top-.045&&part<.5)c=mix(c,vec3(.24,.163,.107),.90*sectionMask);
  }
  if(env&&contextFade<-.1){
    float radius=length((p.xy-vec2(5.,15.))*vec2(1.,.81));
@@ -307,11 +308,11 @@ export function createLiveHouse(o) {
   const shadowSize = o.small ? 1536 : 3072;
   const basePass = target(4, 4, true); const buffer = target(4, 4, true); const district = target(4, 4, true); const shadow = target(shadowSize, shadowSize);
   const lightCam = new T.OrthographicCamera(-18.7, 18.7, 18.7, -18.7, 0.5, 93);
-  const U = uni({ open: 0, contextFade: 1, cut: 45, lid: 60, split: 0, pass: 0, mirror: 0, lamp: 1, ghost: 0, day: 0, sun: new T.Vector3(-0.58, -0.68, 0.99).normalize(), shadowMapA: null, shadowTransform: new T.Matrix4(), palette: null, glow: new T.Vector3() });
-  const P = uni({ surface: buffer.texture, depth: buffer.depthTexture, baseTex: basePass.texture, baseZ: basePass.depthTexture, trans: 0, pixel: new T.Vector2(), planes: new T.Vector2(), isolation: 1, contrast: 1, focal: 1200, quality: 1, reveal: 1, frontMap: null, neighbourMap: district.texture, neighbourMix: 0 });
+  const U = uni({ rise: 0, open: 0, contextFade: 1, cut: 45, lid: 60, split: 0, pass: 0, mirror: 0, lamp: 1, ghost: 0, day: 0, sun: new T.Vector3(-0.58, -0.68, 0.99).normalize(), shadowMapA: null, shadowTransform: new T.Matrix4(), palette: null, glow: new T.Vector3() });
+  const P = uni({ surface: buffer.texture, depth: buffer.depthTexture, baseTex: basePass.texture, baseZ: basePass.depthTexture, trans: 0, pixel: new T.Vector2(), planes: new T.Vector2(), isolation: 1, contrast: 1, focal: 1200, quality: 1, reveal: 1, amount: 1, frontMap: null, neighbourMap: district.texture, neighbourMix: 0 });
   const post = new T.Scene();
   {
-    const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.RawShaderMaterial({ glslVersion: T.GLSL3, uniforms: P, vertexShader: 'in vec3 position;out vec2 coord;void main(){coord=.5+.5*position.xy;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: POST, depthTest: false, depthWrite: false }));
+    const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.RawShaderMaterial({ glslVersion: T.GLSL3, uniforms: P, vertexShader: 'in vec3 position;out vec2 coord;void main(){coord=.5+.5*position.xy;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: POST, transparent: true, depthTest: false, depthWrite: false }));
     m.frustumCulled = false;
     post.add(m);
   }
@@ -326,10 +327,10 @@ export function createLiveHouse(o) {
   const glassParts = []; const meshes = [];
   const STOREY = (id) => (/^roof/.test(id) ? 2 : /^l1/.test(id) ? 1 : 0);
   /* What an open floor shows: 0 the whole house (the ground floor's plan and the parting), 1 or 2 that floor and the stairs. */
-  const showFloor = (floor) => meshes.forEach((m) => {
+  const showFloor = (floor, alone = false) => meshes.forEach((m) => {
     if (m.parent === around) return;
     const own = STOREY(m.name);
-    m.visible = !floor || own === floor || (own < floor && /^(gf|l1)$/.test(m.name));
+    m.visible = alone ? own === floor : !floor || own === floor || (own < floor && /^(gf|l1)$/.test(m.name));
   });
   const component = (id, points, index, lo, step, part, isGlass = false) => {
     const g = new T.BufferGeometry();
@@ -350,15 +351,21 @@ export function createLiveHouse(o) {
      (CSS px), which the drawing goes on beyond, to the stage's edges; zoom and pan: that box made larger and moved.
      still: another camera { p, d, reach (how far off what it looks at is), fov, box }, and k, how much of it is in the view (1: all).
      day: the daylight street coming in round the house, 0 (the house alone, in the dark) to 1. */
-  /* floor: whose plan it is with sec 1 (0, 1, 2) */
-  const view = { floor: 0, angle: -37, elev: 23, near: 1, sec: 0, box: null, zoom: 1, panX: 0, panY: 0, still: null, k: 0, day: 0 };
+  /* floor: whose plan it is with sec 1 (0, 1, 2). go: on the way between two of them (passage), or null */
+  const view = { go: null, floor: 0, angle: -37, elev: 23, near: 1, sec: 0, box: null, zoom: 1, panX: 0, panY: 0, still: null, k: 0, day: 0 };
   let ready = false; let disposed = false; let failed = false; let suspended = true; let rate = 0;
-  let raf = 0; let last = 0; let dirty = false; let movedAt = -1e9; let shadowKey = '';
+  let raf = 0; let last = 0; let dirty = false; let movedAt = -1e9;
   const whole = () => ({ x: 0, y: 0, w: stage.w, h: stage.h });
   /* the camera and its box for a view */
   const pose = (v) => {
     const b = v.box || whole();
-    const at = orbital(v.angle, v.elev, v.near, v.sec, b.w / b.h, undefined, v.sec === 1 ? v.floor : 0);
+    const at = orbital(v.angle, v.elev, v.near, v.go ? v.go.from.sec : v.sec, b.w / b.h, undefined, v.go ? v.go.from.floor : v.sec === 1 ? v.floor : 0);
+    if (v.go) {
+      const to = orbital(v.angle, v.elev, v.near, v.go.to.sec, b.w / b.h, undefined, v.go.to.floor);
+      const reach = mix(at.reach, to.reach, v.go.k);
+      at.p = at.p.map((n, i) => mix(n + at.d[i] * at.reach, to.p[i] + to.d[i] * to.reach, v.go.k) - at.d[i] * reach);
+      at.reach = reach;
+    }
     const w = b.w * v.zoom; const h = b.h * v.zoom;
     let box = { x: b.x + b.w / 2 + v.panX - w / 2, y: b.y + b.h / 2 + v.panY - h / 2, w, h };
     if (v.still && v.k > 0) {
@@ -387,48 +394,61 @@ export function createLiveHouse(o) {
   const project = (points, v = view) => { aim(eye, pose(v)); return points.map((p) => { spot.set(...p).project(eye); return [(spot.x + 1) / 2 * stage.w, (1 - spot.y) / 2 * stage.h]; }); };
 
   /* ---------- drawing ---------- */
-  const drawShadow = () => {
-    const floor = U.open.value;
-    const key = floor ? `floor${floor}` : U.split.value > 0.52 ? 'section' : 'exterior';
-    if (shadowKey === key) return;
-    const [ctx, up, cut, high] = [around.visible, upper.visible, U.cut.value, upper.position.z];
-    around.visible = false; upper.visible = key !== 'section'; upper.position.z = floor ? high : 0; U.cut.value = key === 'exterior' ? 60 : CUT;
-    glassParts.forEach((m) => { m.visible = false; });
-    U.lid.value = 60;
-    U.pass.value = 1; U.shadowMapA.value = null;
-    R.setRenderTarget(shadow); R.clear(); R.render(world, lightCam); R.setRenderTarget(null);
-    around.visible = ctx; upper.visible = up; upper.position.z = high; U.cut.value = cut;
-    glassParts.forEach((m) => { m.visible = true; }); showFloor(floor);
-    U.pass.value = 0; U.shadowMapA.value = shadow.depthTexture; shadowKey = key;
+  /* The shadows of the house as a whole, of the ground floor's plan, or of an upper floor's, each drawn once with the house in
+     its own place. A second picture of them is kept only while the house is between two floors. */
+  const shadows = [{ map: shadow, key: '' }];
+  const drawShadow = (key, floor, between) => {
+    let at = shadows.find((item) => item.key === key);
+    if (!at) {
+      if (between && shadows.length < 2) shadows.push({ map: target(shadowSize, shadowSize), key: '' });
+      at = shadows.find((item) => item.map.depthTexture !== U.shadowMapA.value) || shadows[0];
+      const [cut, lid, rise] = [U.cut.value, U.lid.value, U.rise.value];
+      showFloor(floor);
+      around.visible = false; upper.visible = key !== 'section';
+      lower.position.z = upper.position.z = -DOWN[floor]; roof.position.z = 0;
+      glassParts.forEach((m) => { m.visible = false; });
+      U.cut.value = key === 'exterior' ? 60 : CUT; U.lid.value = 60; U.rise.value = 0;
+      U.pass.value = 1; U.shadowMapA.value = null;
+      R.setRenderTarget(at.map); R.clear(); R.render(world, lightCam); R.setRenderTarget(null);
+      glassParts.forEach((m) => { m.visible = true; });
+      U.pass.value = 0; U.cut.value = cut; U.lid.value = lid; U.rise.value = rise;
+      at.key = key;
+    }
+    U.shadowMapA.value = at.map.depthTexture;
+    if (!between && shadows.length > 1) {
+      shadows.filter((item) => item !== at).forEach((item) => { item.map.depthTexture.dispose(); item.map.dispose(); });
+      shadows.splice(0, shadows.length, at);
+    }
   };
   const size = () => {
     const k = Math.min(window.devicePixelRatio || 1, Math.sqrt(maxPixels / (stage.w * stage.h))) * drawScale;
     const w = Math.max(16, Math.round(stage.w * k)); const h = Math.max(16, Math.round(stage.h * k));
     if (canvas.width !== w || canvas.height !== h) R.setSize(w, h, false);
   };
-  const draw = () => {
-    size();
-    const w = canvas.width; const h = canvas.height; const s = view.sec;
-    const q = pose(view);
-    buffer.setSize(w, h);
-    const far = Math.hypot(...q.p);
-    cam.near = q.p[2] > 10 ? 2.2 : 0.095; cam.far = Math.max(165, far + 40);
-    aim(cam, q);
-    U.split.value = s; U.cut.value = mix(7.5, CUT, smooth(0.12, 0.79, s)); U.contextFade.value = 1; around.visible = false;
-    upper.position.z = LIFT * smooth(0, 0.825, s); upper.visible = s < 0.913; P.trans.value = smooth(0.55, 0.913, s);
-    const floor = s === 1 ? Math.round(view.floor || 0) : 0;
-    U.open.value = floor;
-    lower.position.z = floor ? -DOWN[floor] : 0;
-    if (floor) { upper.position.z = -DOWN[floor]; upper.visible = true; }
+  /* One picture of the house: sec and floor as in the view; rise: how far the whole of it stands from its place (metres); lift: how
+     far what is above its first floor is raised off it; cut: the height an open upper floor's walls are cut at; hood: how much of
+     the faint neighbourhood is there; above: a floor's plan on its way over it, { floor, rise }; amount: how much of the picture is
+     laid over the one before it. */
+  const paint = (w, h, q, { sec: s, floor: open = 0, rise = 0, lift = 0, cut = CUT, hood = 1, above = null }, amount = 1) => {
+    const between = !!view.go;
+    const floor = s === 1 ? Math.round(open) : 0;
+    U.split.value = s; U.open.value = floor; U.rise.value = rise;
+    drawShadow(floor ? `floor${floor}` : s > 0.52 ? 'section' : 'exterior', floor, between);
+    U.cut.value = floor ? cut : mix(7.5, CUT, smooth(0.12, 0.79, s)); U.contextFade.value = 1; around.visible = false;
+    P.trans.value = floor ? 0 : smooth(0.55, 0.913, s);
+    upper.visible = floor > 0 || s < 0.913;
+    lower.position.z = rise - DOWN[floor];
+    upper.position.z = lower.position.z + LIFT * (floor ? 0 : smooth(0, 0.825, s));
+    roof.position.z = lift;
+    around.position.z = rise;
     showFloor(floor);
-    drawShadow();
     /* the ground floor's ceiling goes with the floors above as they leave it, so the rooms are open to view at once
        (2026-12-30, owner: "see directly the rooms, not a white cover") */
     U.lid.value = s > 0 ? mix(3.75, UNDER_CEILING, smooth(0, 0.05, s)) : 60;
     /* the neighbourhood, faint behind the turning house */
     const day = clamp(view.day || 0);
     U.day.value = day; U.lamp.value = 1 - 0.8 * day; P.isolation.value = 1 - day;
-    const near = (1 - day) * (1 - smooth(0, 0.10, s)) * smooth(0.1, 0.69, P.reveal.value);
+    const near = (1 - day) * (1 - smooth(0, 0.10, s)) * hood * smooth(0.1, 0.69, P.reveal.value);
     P.neighbourMix.value = near;
     if (near > 0.001) {
       const part = o.small ? 0.55 : 0.68;
@@ -442,15 +462,40 @@ export function createLiveHouse(o) {
       R.setRenderTarget(out); R.clear();
       if (q.p[2] > 6 && s < 0.999 && near < 0.01 && s > 0.05 && !day) { U.mirror.value = 1; R.render(world, cam); R.clearDepth(); U.mirror.value = 0; }
       R.render(world, cam);
+      if (!above) return;
+      const was = [U.split.value, U.open.value, U.rise.value, U.cut.value, U.shadowMapA.value];
+      U.split.value = 1; U.open.value = above.floor;
+      drawShadow(`floor${above.floor}`, above.floor, between);
+      U.rise.value = above.rise; U.cut.value = CUT;
+      lower.position.z = upper.position.z = above.rise - DOWN[above.floor]; roof.position.z = 0; upper.visible = true;
+      showFloor(above.floor, true);
+      R.setRenderTarget(out); R.render(world, cam);
+      [U.split.value, U.open.value, U.rise.value, U.cut.value, U.shadowMapA.value] = was;
     };
+    P.amount.value = amount;
     if (P.trans.value > 0 && P.trans.value < 1) {
       if (basePass.width !== w || basePass.height !== h) basePass.setSize(w, h);
       upper.visible = false; pass(basePass); upper.visible = true;
     } else P.trans.value = 0;
     pass(buffer);
-    R.setRenderTarget(null); R.clear();
+    R.setRenderTarget(null); if (amount === 1) R.clear();
     P.focal.value = (q.box.h * (h / stage.h)) / (2 * Math.tan(cam.fov * 0.5 * D)); P.pixel.value.set(1 / w, 1 / h); P.planes.value.set(cam.near, cam.far);
     R.render(post, screenCam);
+  };
+  const draw = () => {
+    size();
+    const w = canvas.width; const h = canvas.height;
+    const q = pose(view);
+    buffer.setSize(w, h);
+    const far = Math.hypot(...q.p);
+    cam.near = q.p[2] > 10 ? 2.2 : 0.095; cam.far = Math.max(165, far + 40);
+    aim(cam, q);
+    const go = view.go;
+    if (!go) { paint(w, h, q, view); return; }
+    /* on the way from one floor to another there is a moment with both: the one, both, then the other */
+    const [a, b, over] = !go.both ? [go.from, go.to, go.over] : go.over < 1 ? [go.from, go.both, go.over] : [go.both, go.to, go.gone];
+    if (over < 1) paint(w, h, q, a);
+    if (over > 0) paint(w, h, q, b, over);
   };
 
   /* ---------- frames, only when something changed ---------- */
@@ -574,7 +619,7 @@ export function createLiveHouse(o) {
       disposed = true; suspended = true;
       if (raf) cancelAnimationFrame(raf);
       meshes.forEach((m) => { m.geometry.dispose(); m.material.dispose(); });
-      [basePass, buffer, district, shadow].forEach((t) => { t.depthTexture.dispose(); t.dispose(); });
+      [basePass, buffer, district, ...shadows.map((item) => item.map)].forEach((t) => { t.depthTexture.dispose(); t.dispose(); });
       if (U.palette.value) U.palette.value.dispose();
       R.dispose();
     },
@@ -587,4 +632,23 @@ export const planAngle = (wide) => (wide ? -90 : 0);
 export const planTilt = (wide) => (wide ? 62 : 68);
 /* How far the floors are parted at a moment (0 to 1) of the move: up first, then away. */
 export const parting = (t) => (t < 0.49 ? 0.535 * smooth(0, 0.49, t) : 0.535 + 0.465 * smooth(0.54, 0.98, t));
+/* The way between two of the house's states, at a moment t (0 to 1) of it: the whole house (-1) or a floor's plan (0, 1, 2)
+   (2026-12-30, owner: "make the upper floors' transition 3D too, like the ground floor"). Upwards: from the house, what is above
+   the floor lifts off and goes, as it does for the ground floor; from a lower floor, the next one comes down onto it. Meanwhile
+   the house goes down by that floor's height, so the plan lands where every plan lies. Downwards it is the same the other way. */
+export function passage(from, to, t) {
+  if (from > to) return passage(to, from, 1 - t);
+  const k = 0.5 - 0.5 * Math.cos(Math.PI * clamp(t));
+  if (from < 0) {
+    return {
+      k, over: smooth(0.4, 0.74, t),
+      from: { sec: 0, floor: 0, rise: -DOWN[to] * k, lift: 8 * smooth(0, 0.7, t), hood: 1 - smooth(0, 0.3, t) },
+      to: { sec: 1, floor: to, rise: DOWN[to] * (1 - k), cut: mix(3.05, CUT, smooth(0.5, 0.95, t)), hood: 0 },
+    };
+  }
+  const drop = DOWN[to] - DOWN[from];
+  const above = { floor: to, rise: drop * (1 - k) + 4.5 * (1 - smooth(0.05, 0.72, t)) };
+  const below = { sec: 1, floor: from, rise: -drop * k, hood: 0 };
+  return { k, over: smooth(0.04, 0.34, t), gone: smooth(0.62, 0.97, t), from: below, both: { ...below, above }, to: { sec: 1, ...above, hood: 0 } };
+}
 export { smooth };

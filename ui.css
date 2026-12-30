@@ -587,7 +587,7 @@ html.touch:not(.small) .tour-door::before { width: 9px; height: 9px; }
 .wx.wx-going .wx-bottom::before, .wx[data-screen="rise"] .wx-bottom::before { opacity: 0; }
 .wx.wx-plan-early .wx-plan { opacity: 1; visibility: visible; pointer-events: none; transition: opacity 0.45s ease; }
 .wx.wx-plan-early .wx-rise-title { opacity: 0; visibility: hidden; }
-.wx.wx-plan-early .wx-marks, .wx.wx-plan-early .wx-labels { display: none; }
+.wx.wx-plan-early .wx-marks, .wx.wx-plan-early .wx-labels, .wx.wx-gliding .wx-marks, .wx.wx-gliding .wx-labels { display: none !important; }
 .wx.wx-leaving .wx-plan, .wx.wx-leaving[data-screen="plan"] .wx-bottom, .wx.wx-leaving .wx-dotpop { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: opacity 0.22s ease, visibility 0s linear 0.22s !important; }
 /* Upright phones (owner 12-20, the plan "too small" under the floor's sheet): a shorter sheet, so the card keeps more of
    the screen. */

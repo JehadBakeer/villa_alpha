@@ -1996,6 +1996,8 @@
     h.exitFloor();
   });
   /* Out to the house (owner 12-20): the plan screen fades away as the film starts and the film opens out of the card. */
+  /* From one floor's plan to another's in the model (app.js glideFloor): the rooms' names wait for the floor to lie still. */
+  window.addEventListener('site-floor-glide', (event) => { root.classList.toggle('wx-gliding', event.detail); if (event.detail) closePop(); });
   window.addEventListener('site-floor-leave', () => {
     if (screen !== 'plan') return;
     /* the light ground stays round the film until it fills the screen (setScreen takes it away at the house) */
