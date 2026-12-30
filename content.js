@@ -155,3 +155,8 @@ const ANSWERS = [
     { q: 'How can I book a visit?', a: 'Use Book a visit at the top of this page.' },
   ] },
 ];
+
+/* The demo (2026-12-30, owner: a press on the floors still to be redone says the demo ends here): the floors that open.
+   A press on any other floor shows the "demo ends here" sheet (ui.js), and the guided tour ends after the last one listed.
+   To open a floor again, add its level: 0 ground, 1 first, 2 roof annex. */
+window.SiteDemo = { floors: [0], open(level) { return this.floors.includes(level); } };

@@ -903,3 +903,8 @@ html[dir="rtl"] .wx-land-steps button:last-child svg { transform: rotate(90deg);
   html[lang="en"] .wx-land-word { top: 17%; font-size: calc(var(--w) * 0.13); }
 }
 @media (prefers-reduced-motion: reduce) { .wx-load-shows i.is-on, .wx-land-front.is-on { animation: none; } }
+
+/* A sheet stands over everything on the plan (2026-12-30): the plan's tabs and buttons (z-index 2 to 5) used to show
+   through it, over the visit form too. The "could not load" box stays above the sheets. */
+.wx-scrim, .wx-sheet { z-index: 7; }
+.wx-trouble { z-index: 8; }

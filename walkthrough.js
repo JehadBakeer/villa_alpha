@@ -1267,6 +1267,9 @@
      needs its range.left set to match. By the stairs only the yaw is kept: their ways are pressed looking far down or up.
      The guided tour (travel) keeps the views its words were written for. */
   const go = (link) => {
+    /* A stop on a floor that is not open in the demo (content.js): the sheet that says so, no move. */
+    const floor = ['0-ground', '1-first', '2-roof'].findIndex((name) => (tour.rooms[link.to].image || '').includes(`/${name}/`));
+    if (floor > 0 && window.SiteDemo && !SiteDemo.open(floor)) { window.dispatchEvent(new CustomEvent('demo-end')); return Promise.resolve(false); }
     const stairs = Math.abs(tour.rooms[link.from].eye[1] - tour.rooms[link.to].eye[1]) > 1;
     return goPath([link], { yaw: view.yaw, pitch: stairs ? null : view.pitch });
   };
