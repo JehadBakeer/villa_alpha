@@ -1,7 +1,7 @@
 /* The guided tour (2026-12-11, owner): a Saudi guide's voice (guide\ar\*.mp3, the owner's own recordings) leads the visitor
    through the intro and the ground floor: the opening drop, a choice when the orbit starts (guided tour or explore alone),
-   the flight into the ground floor, its plan, then Street, Entry, Majlis, Dining, Family living, Rear garden,
-   Side path and Kitchen, ending at the way to the stairs (the path and the looks the owner approved). While it plays the
+   the flight into the ground floor, its plan, then Street, Main entrance, Majlis, Dining, Family living,
+   Kitchen and Rear garden, then the first floor (the order the owner gave 2026-12-30). While it plays the
    visitor cannot steer the site; they can only pause, skip back or on, or end it. Exploring alone, each of those stops and
    the ground floor plan has a Play guide button for that part; at its end a Continue button plays the rest.
    Driven through app.js (window.SiteGuideHooks) and walkthrough.js (Walkthrough.look, face, travel). */
@@ -38,10 +38,12 @@
       { from: 6.18, to: 8.28, looks: [[1.72, 115, 1, 2.2]] },
       { from: 8.56, to: 10.31 },
     ] },
-    /* No stop at the entrance (2026-12-23, owner: "remove the entrance node and connect the outside with the majlis"): the
-       walk goes from the street through the front court (2026-12-28, its own picture) into the majlis, with no words there; of the entrance's recording only the guest WC and basins are
-       still played, in the majlis. */
-    { id: 'majlis', file: '07_majlis.mp3', stop: 'majlis', from: 'outside', via: ['frontcourt', 'majlis'], steps: [
+    /* The front court is a stop of the tour again (2026-12-30, owner's order: "outside the house, the court in front of it, then
+       the majlis"): "Come in, this is the entry" from the entrance's recording; the rest of it is about the old hall. */
+    { id: 'frontcourt', file: '06_entrance.mp3', stop: 'frontcourt', from: 'outside', steps: [
+      { from: 0, to: 1.95 },
+    ] },
+    { id: 'majlis', file: '07_majlis.mp3', stop: 'majlis', from: 'frontcourt', steps: [
       { from: 0, to: 4.86, looks: [[0, -90, -9, 1.2]] },
       /* The line about the guest WC and washbasins (06_entrance.mp3 from 7.04, pictures 4 and 5) is out since 2026-12-30: their
          pictures had the old look (owner: only what is new). With new ones: add them to tour.json/tour.js and the step back:
@@ -53,21 +55,18 @@
     { id: 'living', file: '10_family_lounge.mp3', stop: 'living', from: 'dining', steps: [
       { from: 0, to: 7.3, looks: [[3.4, 124.9, -4.4, 1.4]] },
     ] },
-    { id: 'garden', file: '11_back_garden.mp3', stop: 'garden', from: 'living', steps: [
+    { id: 'kitchen', file: '14_kitchen.mp3', stop: 'kitchen', from: 'living', walkLine: '13_kitchen_transition.mp3', steps: [
+      { from: 0, to: 4.4, looks: [[0.7, 164.9, -16, 1.1], [2.3, 118.4, -5.2, 1.2]] },
+      /* "And here are the family WC and the service room": each as he names it. The line after it ("from here, the stairs up",
+         from 8.15) is out: the garden comes next (2026-12-30, owner's order). */
+      { from: 4.69, to: 7.9, pics: [[0.71, 2], [2.24, 3]], afterLooks: true },
+    ] },
+    /* The side path is not in the tour (2026-12-30, owner's order); it is still a stop, from the garden and the plan. */
+    { id: 'garden', file: '11_back_garden.mp3', stop: 'garden', from: 'kitchen', steps: [
       { from: 0, to: 4.59, looks: [[2.8, -180, -13, 1.3]] },
     ] },
-    { id: 'sidepath', file: '12_side_passage.mp3', stop: 'sidepath', from: 'garden', steps: [
-      { from: 0, to: 3.82, looks: [[1.0, 0, -3, 1.6]] },
-    ] },
-    /* Side path is a dead end: back through the garden and the living room to the kitchen, with "On to the kitchen". */
-    { id: 'kitchen', file: '14_kitchen.mp3', stop: 'kitchen', from: 'sidepath', via: ['garden', 'living', 'kitchen'], walkLine: '13_kitchen_transition.mp3', steps: [
-      { from: 0, to: 4.4, looks: [[0.7, 164.9, -16, 1.1], [2.3, 118.4, -5.2, 1.2]] },
-      /* "And here are the family WC and the service room": each as he names it. */
-      { from: 4.69, to: 7.9, pics: [[0.71, 2], [2.24, 3]], afterLooks: true },
-      { from: 8.15, to: null, looks: [[0, -27.48, -5, 1.4]] },
-    ] },
     /* ---- First floor and roof (owner 12-11: "continue the walkthrough along the whole home ... dont show me do everything
-       now"). Path: kitchen -> first floor plan -> bedrooms 02, 03, 04, family lounge (the upper hall's stop taken out 2026-12-30, owner),
+       now"). Path: rear garden -> first floor plan -> bedrooms 02, 03, 04, family lounge (the upper hall's stop taken out 2026-12-30, owner),
        primary suite -> roof plan -> roof majlis, service, side and front terraces. Times cut from the owner's recordings
        15_ ... 26_ (12-11 evening); a missing file runs silent on ESTIMATED timing (FakeVoice). ---- */
     { id: 'plan1', file: '15_first_floor_plan.mp3', plan: 1, steps: [
@@ -124,7 +123,7 @@
   /* The demo (2026-12-30): the tour stops before the first floor that is not open (SiteDemo, content.js). */
   const demoStop = ALL_PARTS.findIndex((p) => p.plan !== undefined && window.SiteDemo && !SiteDemo.open(p.plan));
   const PARTS = demoStop < 0 ? ALL_PARTS : ALL_PARTS.slice(0, demoStop);
-  const partAt = (stop) => PARTS.findIndex((p) => p.stop === (stop === 'frontcourt' ? 'outside' : stop));
+  const partAt = (stop) => PARTS.findIndex((p) => p.stop === (stop === 'sidepath' ? 'garden' : stop));
 
   /* ---------- The voice ---------- */
   const voices = new Map();
