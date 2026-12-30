@@ -31,10 +31,10 @@
       [6.96, ['Courtyard']], [7.61, ['Family Living']], [8.4, ['Family Living', 'Kitchen']], [9.05, ['Family Living', 'Kitchen', 'Rear Garden']], [10.35, []],
       [10.6, ['Service Room']], [11.7, ['Service Room', 'Guard Room']], [13.05, []],
     ] }] },
-    { id: 'street', file: '05_street.mp3', stop: 'outside', arrive: [176, 5], steps: [
-      { from: 0, to: 5.86, looks: [[0, 176, 12, 1.6], [5.2, -115, 1, 1.6]] },
-      { from: 6.18, to: 8.28, looks: [[1.72, 115, 1, 2.2]] },
-      { from: 8.56, to: 10.31 },
+    { id: 'street', file: '05_street-v2.mp3', stop: 'outside', arrive: [176, 5], steps: [
+      { from: 0, to: 4.86, looks: [[0, 176, 12, 1.6], [4.2, -115, 1, 1.6]] },
+      { from: 5.18, to: 7.28, looks: [[1.72, 115, 1, 2.2]] },
+      { from: 7.56, to: 9.31 },
     ] },
     /* The front court is a stop of the tour again (2026-12-30, owner's order: "outside the house, the court in front of it, then
        the majlis"): "Come in, this is the entry" from the entrance's recording; the rest of it is about the old hall. */
@@ -180,7 +180,7 @@
   const preloadVoices = () => {
     if (preloading) return;
     preloading = true;
-    const order = ['01_opening.mp3', '02_orbit.mp3', '03_ground_floor_intro.mp3', ...PARTS.flatMap((p) => [p.file, ...p.steps.map((s) => s.file).filter(Boolean)]), '13_kitchen_transition.mp3'];
+    const order = ['01_opening-v2.mp3', '02_orbit.mp3', '03_ground_floor_intro.mp3', ...PARTS.flatMap((p) => [p.file, ...p.steps.map((s) => s.file).filter(Boolean)]), '13_kitchen_transition.mp3'];
     /* The first two lines at once; the rest once the site is up (owner 12-18: "the voice started but the animation froze"). */
     /* (PERFORMANCE PHASE 01: and only once Start is pressed, so the other lines never compete with what the start
        screen waits for) */
@@ -273,8 +273,11 @@
   /* The recording's own clock: on a phone, the one player while it holds this file. */
   const clockOf = (file) => (player && player.dataset.file === file ? player : voiceOf(file));
   let speaking = null;
+  /* Describing the turning house (the welcome), and whether he has said it to its end there: the house's bar shows both. */
+  let describing = false;
+  let described = false;
   const duck = (on) => { if (window.Sound && Sound.duck) Sound.duck(on); };
-  const hush = () => { if (speaking) { speaking.pause(); speaking = null; } duck(false); const h = H(); if (h && h.lightRooms) h.lightRooms([]); if (h && h.lightFloors) h.lightFloors([]); if (typeof clearFacts === 'function') clearFacts(); };
+  const hush = () => { describing = false; described = false; if (speaking) { speaking.pause(); speaking = null; } duck(false); const h = H(); if (h && h.lightRooms) h.lightRooms([]); if (h && h.lightFloors) h.lightFloors([]); if (typeof clearFacts === 'function') clearFacts(); };
 
   /* ---------- One run of the guide at a time; skipping or ending starts a new run, and the old one stops at its next wait. ---------- */
   let run = 0;
@@ -623,34 +626,39 @@
     }
   };
   /* The welcome, said over the live 3D house as it turns, from the street's button (2026-12-30, owner): each figure appears as he says it, and the floors light one after another on
-     "two floors and a roof annex". Times are where the words start in 01_opening.mp3 (the owner's second recording). */
+     "two floors and a roof annex". Times are where the words start in 01_opening-v2.mp3 (the owner's second recording). */
+  /* -v2 recordings (2026-12-30, owner: the old villa and district name nowhere): the name is cut out of 01 and 05, every time after it is earlier. */
   /* Times measured again 2026-12-19 from the recording's pauses (each cue where its phrase starts). */
   const OPENING_CUES = [
-    { t: 2.85, fact: { en: '300 m²|Plot', ar: '٣٠٠ م²|مساحة الأرض' } },
-    { t: 4.9, fact: { en: '~364 m²|Built area', ar: 'نحو ٣٦٤ م²|مساحة البناء' } },
-    { t: 8.5, fact: { en: '4|Bedrooms', ar: '٤|غرف نوم' } },
-    { t: 10.05, fact: { en: '8|Bathrooms', ar: '٨|دورات مياه' } },
+    { t: 1.27, fact: { en: '300 m²|Plot', ar: '٣٠٠ م²|مساحة الأرض' } },
+    { t: 3.32, fact: { en: '~364 m²|Built area', ar: 'نحو ٣٦٤ م²|مساحة البناء' } },
+    { t: 6.92, fact: { en: '4|Bedrooms', ar: '٤|غرف نوم' } },
+    { t: 8.47, fact: { en: '8|Bathrooms', ar: '٨|دورات مياه' } },
     /* One floor at a time, each passing to the next (owner 12-18: "make each floor light up sequentially"):
        "on two floors" (ground, then first) and "a roof annex". */
-    { t: 11.85, clearFacts: true, floors: [0] },
-    { t: 12.25, floors: [1] },
-    { t: 12.85, floors: [2] },
-    { t: 14.15, fact: { en: '|Inner courtyard', ar: '|فناء داخلي' }, floors: [] },
-    { t: 15.6, clearFacts: true },
+    { t: 10.27, clearFacts: true, floors: [0] },
+    { t: 10.67, floors: [1] },
+    { t: 11.27, floors: [2] },
+    { t: 12.57, fact: { en: '|Inner courtyard', ar: '|فناء داخلي' }, floors: [] },
+    { t: 14.02, clearFacts: true },
   ];
   /* A line said on its own (the welcome, "come with me"), pausing with the guide. */
-  const sayAlone = async (file, cues = null) => {
+  const sayAlone = async (file, cues = null, ofHouse = false) => {
     run += 1;
     const token = run;
     paused = false;
+    if (W()) W().paused = false;
     holding = false;
+    describing = ofHouse;
+    described = false;
+    sync();
     try {
       try { clockOf(file).currentTime = 0; } catch (error) { /* not loaded yet: it is at its start */ } /* the cues read it */
       const jobs = [say(token, file)];
       if (cues) jobs.push(runCues(token, file, cues));
       await Promise.all(jobs);
     } catch (error) { if (error !== STOP) console.warn(error); }
-    finally { if (token === run) { clearFacts(); lightFloors([]); } }
+    finally { if (token === run) { clearFacts(); lightFloors([]); described = describing; describing = false; sync(); } }
   };
 
   /* ---------- Pause and resume (owner's PDF, board 6): the camera, the voice and the progress stop together; the
@@ -762,11 +770,13 @@
       const at = list.indexOf(current);
       return { count: list.length, at, part: at < 0 ? 0 : partProgress() };
     },
-    welcome: () => sayAlone('01_opening.mp3', OPENING_CUES),
+    welcome: () => sayAlone('01_opening-v2.mp3', OPENING_CUES, true),
+    get describing() { return describing; },
+    get described() { return described; },
     /* its recording asked for ahead of the film it goes with */
     readyComeWithMe: () => { voiceOf('03_ground_floor_intro.mp3'); fetchWhole('03_ground_floor_intro.mp3'); },
     comeWithMe: () => sayAlone('03_ground_floor_intro.mp3'),
-    hush: () => { run += 1; holding = false; hush(); },
+    hush: () => { run += 1; holding = false; paused = false; if (W()) W().paused = false; hush(); sync(); },
     preload: preloadVoices,
     /* Mute: every voice player silenced (the music is sound.js's). */
     set muted(on) { voices.forEach((a) => { if ('muted' in a) a.muted = !!on; }); if (player) player.muted = !!on; voiceMuted = !!on; },
