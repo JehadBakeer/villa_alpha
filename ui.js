@@ -547,11 +547,11 @@
 
   /* ---------- Screens ---------- */
   let screen = 'loading';
-  /* The plan screens' light ground, the phone browser's own bars with it (they take the page's colour). */
+  /* The plan screens' dark ground, the live plan's own (2026-12-30, owner: no white frame), the phone browser's own bars with it (they take the page's colour). */
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const planGround = (on) => {
     html.classList.toggle('wx-plan-on', on);
-    if (themeColor) themeColor.content = on ? '#d2d5d5' : '#1d1915';
+    if (themeColor) themeColor.content = on ? '#14181b' : '#1d1915';
   };
   const setScreen = (name) => {
     if (screen === name) return;
@@ -1065,10 +1065,16 @@
   };
   const stageRect = () => { const s = document.getElementById('stage'); return s ? s.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }; };
   /* The card's box on the screen, the tabs above it and the buttons below (beside it on a short wide screen). */
+  /* 2026-12-30, owner: "remove the white frame, let the model take the whole screen": the card IS the whole screen on every
+     device; areaBox is the part of it the tabs, buttons and side column leave free, where the whole plan is fitted. */
   let cardBox = null;
+  let areaBox = null;
   let lastPad = null;
   /* the middle of the part of the card the plan is fitted into (the card less the floating tabs and buttons) */
-  const fitMid = (v) => { const pt = (v.pad && v.pad.t) || 0; const pb = (v.pad && v.pad.b) || 0; return [v.box.x + v.box.w / 2, v.box.y + pt + (v.box.h - pt - pb) / 2, Math.max(60, v.box.h - pt - pb)]; };
+  const fitBox = (v) => { const p = v.pad || {}; const l = p.l || 0; const t = p.t || 0; return { x: v.box.x + l, y: v.box.y + t, w: Math.max(60, v.box.w - l - (p.r || 0)), h: Math.max(60, v.box.h - t - (p.b || 0)) }; };
+  const fitMid = (v) => { const f = fitBox(v); return [f.x + f.w / 2, f.y + f.h / 2, f.h]; };
+  /* strips measured from the free part (areaBox), made strips of the whole screen */
+  const padOut = (area, p, sides = false) => ({ t: area.y + p.t, b: innerHeight - area.y - area.h + p.b, l: sides ? area.x : 0, r: sides ? innerWidth - area.x - area.w : 0 });
   let sideLayout = false;
   let planRot = 0;
   const relayout = (force = false) => {
@@ -1119,7 +1125,6 @@
          (tablet test: the first floor lay sideways on an upright tablet because its foot was taller). */
       refH = Math.max(120, vh - 150 - gap - top);
     }
-    box.r = 28;
     /* Phones and tablets (owner 12-19: "the ui overlaps and i cant see the whole floor"): the card keeps a top strip for
        Outside the house and where you are, and a bottom strip for Whole plan and the zoom, so nothing sits on the plan. */
     const hb = $.houseBtn;
@@ -1134,22 +1139,28 @@
       root.style.setProperty('--col-l', `${ar() ? vw - safeR - 12 - colW : safeL + 12}px`);
       root.style.setProperty('--col-w', `${colW}px`);
     }
+    const area = box;
+    areaBox = area;
+    box = { x: 0, y: 0, w: vw, h: vh, r: 0 };
     cardBox = box;
+    pad = padOut(area, pad, sideLayout);
     lastPad = pad;
-    [$.card, $.hit, $.cardUi].forEach((node) => Object.assign(node.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` }));
+    const lay = (node, b) => Object.assign(node.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
+    [$.card, $.hit].forEach((node) => lay(node, box));
+    lay($.cardUi, area);
     /* The plan turned upright when that shows it larger (a screen held upright). */
     const b = boundsOf(0);
     const S = planSize();
     const bw = (b.x1 - b.x0) * S.w;
     const bh = (b.y1 - b.y0) * S.h;
-    const boxH = refH || box.h;
-    const flat = Math.min(box.w / bw, boxH / bh);
-    const turned = Math.min(box.w / bh, boxH / bw);
+    const boxH = refH || area.h;
+    const flat = Math.min(area.w / bw, boxH / bh);
+    const turned = Math.min(area.w / bh, boxH / bw);
     planRot = turned > flat * 1.08 ? Math.PI / 2 : 0;
     /* Upright phones (owner 12-20: "sometimes the ui make the floor plan too small"): the strips above and below the plan
        are only kept where the plan would run under the card's buttons. */
     if (!fill && !sideLayout) {
-      pad = cardPadFor(box, pv ? pv.level : planCtx.level, planRot);
+      pad = cardPadFor(pv ? pv.level : planCtx.level, planRot);
       lastPad = pad;
     }
     if (pv) {
@@ -1170,9 +1181,12 @@
      Whole plan and the zoom at the bottom, unless the plan, drawn taller into them, still leaves room beside it in the
      card's corners for those buttons (a tall, narrow floor on an upright phone: it was drawn about a fifth smaller). */
   const PAD_FULL = 54;
-  const cardPadFor = (box, level, rot) => {
-    const full = { t: PAD_FULL, b: PAD_FULL };
-    if (!box || level == null || (H() && !H().plans)) return full;
+  const cardPadFor = (level, rot) => {
+    if (!areaBox) return { t: PAD_FULL, b: PAD_FULL };
+    /* as wide as the screen, as tall as the free part */
+    const box = { x: 0, y: areaBox.y, w: innerWidth, h: areaBox.h };
+    const full = padOut(areaBox, { t: PAD_FULL, b: PAD_FULL });
+    if (level == null || (H() && !H().plans)) return full;
     const b = boundsOf(level);
     const S = planSize();
     const bw = (b.x1 - b.x0) * S.w;
@@ -1180,7 +1194,7 @@
     const q = Math.abs(Math.sin(rot || 0)) > 0.5;
     let ew = q ? bh : bw;
     let eh = q ? bw : bh;
-    if (isLive(level)) { const st = stageRect(); ({ ew, eh } = H().livePlanSize({ box: { x: box.x - st.left, y: box.y - st.top, w: box.w, h: box.h }, pad: full, zoom: 1, panX: 0, panY: 0 })); }
+    if (isLive(level)) { const st = stageRect(); ({ ew, eh } = H().livePlanSize({ box: { x: box.x - st.left, y: box.y - st.top, w: box.w, h: box.h }, pad: { t: PAD_FULL, b: PAD_FULL }, zoom: 1, panX: 0, panY: 0 })); }
     const zoomEl = root.querySelector('.wx-zoom');
     const need = Math.max($.whole.offsetWidth || 110, (zoomEl && zoomEl.offsetWidth) || 90, $.houseBtn.offsetWidth ? 62 : 0) + 16;
     /* "you are in ..." sits in the top strip: kept there */
@@ -1189,12 +1203,12 @@
     const wide = Math.min(box.w / ew, (box.h - 2 * PAD_FULL) / eh);
     if (!(tight > wide * 1.02)) return full;
     const spare = Math.max(0, box.h - top - 8 - eh * tight);
-    return { t: top + spare / 2, b: 8 + spare / 2 };
+    return padOut(areaBox, { t: top + spare / 2, b: 8 + spare / 2 });
   };
   const makeView = (level, box = cardBox || relayout(true)) => {
     const st = stageRect();
-    const v = { level, box: { x: box.x - st.left, y: box.y - st.top, w: box.w, h: box.h, r: box.r || 28 }, bounds: { ...boundsOf(level) }, zoom: 1, panX: 0, panY: 0, mix: 1, rot: planRot, pad: cardPad() };
-    if (cardBox && root.classList.contains('wx-cardpad') && !sideLayout) v.pad = cardPadFor(box, level, planRot);
+    const v = { level, box: { x: box.x - st.left, y: box.y - st.top, w: box.w, h: box.h, r: box.r || 0 }, bounds: { ...boundsOf(level) }, zoom: 1, panX: 0, panY: 0, mix: 1, rot: planRot, pad: cardPad() };
+    if (cardBox && root.classList.contains('wx-cardpad') && !sideLayout) v.pad = cardPadFor(level, planRot);
     v.zoom = baseZoom(v);
     return v;
   };
@@ -1218,7 +1232,8 @@
     const rot = v.rot || 0;
     const quarter = Math.abs(Math.sin(rot)) > 0.5;
     const [mx0, my0, fh] = fitMid(v);
-    const fit = quarter ? Math.min(v.box.w / bh, fh / bw) : Math.min(v.box.w / bw, fh / bh);
+    const fw = fitBox(v).w;
+    const fit = quarter ? Math.min(fw / bh, fh / bw) : Math.min(fw / bw, fh / bh);
     const scale = fit * (v.zoom || 1);
     const w = S.w * scale;
     const h = S.h * scale;
@@ -1299,7 +1314,7 @@
       pv.panY = from.panY + (to.panY - from.panY) * e;
       pv.mix = from.mix + (to.mix - from.mix) * e;
       ['x0', 'y0', 'x1', 'y1'].forEach((key) => { pv.bounds[key] = from.bounds[key] + (to.bounds[key] - from.bounds[key]) * e; });
-      if (padTo) pv.pad = { t: padFrom.t + (padTo.t - padFrom.t) * e, b: padFrom.b + (padTo.b - padFrom.b) * e };
+      if (padTo) pv.pad = Object.fromEntries(['t', 'b', 'l', 'r'].map((key) => [key, (padFrom[key] || 0) + ((padTo[key] || 0) - (padFrom[key] || 0)) * e]));
       applyPlan();
       if (k < 1) requestAnimationFrame(step); else done();
     };
@@ -1515,7 +1530,7 @@
     hb.classList.toggle('is-gutter', !!spot && !sideLayout);
     hb.classList.toggle('is-col', !!spot && sideLayout);
     if (!spot) {
-      Object.assign(hb.style, { top: `${cardBox.y + 8}px`, bottom: 'auto', left: ar() ? 'auto' : `${cardBox.x + 10}px`, right: ar() ? `${innerWidth - cardBox.x - cardBox.w + 10}px` : 'auto', maxWidth: '' });
+      Object.assign(hb.style, { top: `${areaBox.y + 8}px`, bottom: 'auto', left: ar() ? 'auto' : `${areaBox.x + 10}px`, right: ar() ? `${innerWidth - areaBox.x - areaBox.w + 10}px` : 'auto', maxWidth: '' });
       return;
     }
     Object.assign(hb.style, { left: `${spot.x}px`, right: 'auto', top: `${spot.y}px`, bottom: 'auto', maxWidth: `${Math.max(56, spot.w)}px` });
@@ -1542,7 +1557,7 @@
     /* Names never sit on each other: rooms the tour stops in are placed first, and a name that would cover one
        already placed moves a little up or down, or is left out if there is no room for it. */
     /* The dot, the start ring with its label and the "you are here" pill keep their place too. */
-    const placed = [$.markLabel, $.here, $.ring, $.dot, $.foot.classList.contains('is-sheet') ? $.foot : $.footMain, $.tabs].filter((el) => el && !el.hidden && el.getClientRects().length).map((el) => {
+    const placed = [$.markLabel, $.here, $.ring, $.dot, $.foot.classList.contains('is-sheet') ? $.foot : $.footMain, $.tabs, $.whole, $.zoomIn.parentNode, $.houseBtn, $.barRoom].filter((el) => el && !el.hidden && el.getClientRects().length).map((el) => {
       const r = el.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
     }).filter((r) => r.w > 0);
@@ -1709,7 +1724,7 @@
     $.tabs.classList.remove('is-sliding');
     if (pv && pv.level !== h.planLevel) {
       pv.level = h.planLevel;
-      const pad = root.classList.contains('wx-cardpad') && !sideLayout ? cardPadFor(cardBox, h.planLevel, pv.rot) : null;
+      const pad = root.classList.contains('wx-cardpad') && !sideLayout ? cardPadFor(h.planLevel, pv.rot) : null;
       await tweenView({ bounds: boundsOf(h.planLevel), zoom: homeZoom(), panX: 0, panY: 0, pad }, reduce ? 0 : 420);
       if (pad) lastPad = pad;
     }
@@ -1945,7 +1960,7 @@
     if (!pv) return;
     touchedPlan();
     const probe = { ...pv, box: { ...pv.box }, bounds: { ...pv.bounds } };
-    zoomAt(probe, factor, pv.box.x + pv.box.w / 2, pv.box.y + pv.box.h / 2);
+    zoomAt(probe, factor, ...fitMid(pv).slice(0, 2));
     if (probe.zoom <= 1.01) { probe.panX = 0; probe.panY = 0; }
     tweenView({ zoom: probe.zoom, panX: probe.panX, panY: probe.panY }, 260, easeOut);
   };
@@ -2924,7 +2939,7 @@
     const r = (v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
     const b = pv && pv.box;
     const sig = [h && h.mode, h && h.planLevel, pv && [r(pv.mix), r(pv.zoom), r(pv.panX), r(pv.panY), r(pv.rot)], h && (h.planTurned || []).map(r), b && [r(b.x), r(b.y), r(b.w), r(b.h)],
-      cardBox && [r(cardBox.x), r(cardBox.y), r(cardBox.w), r(cardBox.h)], focusStop, planCtx && planCtx.reason, planCtx && planCtx.back && planCtx.back.stop,
+      cardBox && [r(cardBox.w), r(cardBox.h), r(areaBox.x), r(areaBox.y), r(areaBox.w), r(areaBox.h)], focusStop, planCtx && planCtx.reason, planCtx && planCtx.back && planCtx.back.stop,
       popItem && popItem.stop, innerWidth, innerHeight, document.documentElement.lang, $.foot.className, $.tabs && $.tabs.className].map((v) => JSON.stringify(v ?? null)).join('|');
     const now = performance.now();
     if (sig === marksSig && now - marksAt < 500) return;
@@ -3042,7 +3057,7 @@
     }
     if (!inRoom && cardBox) {
       const pb = (pv && pv.pad && pv.pad.b) || 0;
-      pullEl.style.left = `${cardBox.x + cardBox.w / 2}px`;
+      pullEl.style.left = `${pv ? fitMid(pv)[0] : cardBox.w / 2}px`;
       pullEl.style.top = `${cardBox.y + cardBox.h - pb - 16}px`;
     }
     pullEl.style.setProperty('--k', k.toFixed(3));

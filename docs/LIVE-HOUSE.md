@@ -31,6 +31,11 @@ move). "Whole plan" sets it straight.
 goes as soon as the floors above leave it (`lid`, `UNDER_CEILING`), so the rooms show at once. The plan lies across a wide card
 and stands in a tall one (`homeTurn`), chosen as it opens and kept while the guide's bar changes the card's height.
 
+**The plan fills the screen** (2026-12-30, owner): there is no card round it any more, on any device or floor. ui.js `cardBox` is
+the whole screen, `areaBox` the part the tabs, buttons and side column leave free; the whole plan is fitted into that and drawn
+on past it. On a screen held upright the plan stands (`homeTurn`). The first floor and roof pictures are cut at the plot's
+walls (`PLAN_EDGE`, app.js) and stand on the same dark ground.
+
 **If it cannot be drawn** (no WebGL 2, no `DecompressionStream`: Safari before 16.4; or the graphics are taken away), Start the tour
 goes on to the ground floor, which opens as its old picture (`plans/`).
 
