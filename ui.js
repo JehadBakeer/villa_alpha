@@ -795,6 +795,8 @@
     $.midRoom.classList.toggle('is-call', capTarget === $.midRoom || (pausedR && capKind === 'paused'));
     $.pausedPill.hidden = !(screen === 'room' && pausedR && capKind !== 'paused' && G() && G().running && !G().holding);
     $.pausedPill.textContent = t('pausedPill');
+    /* the guide has finished here and waits for Next: the button lights up (2026-12-30, owner) */
+    $.nextBtn.classList.toggle('is-lit', !!(G() && G().running && G().holding));
   };
   /* On a floor's plan, once its tour is running, the start button gives way to the tour's own bar (back | play/pause |
      next), as in the rooms; back on the plan with no tour running, the start button is there again (owner 12-18). */
