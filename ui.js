@@ -3356,12 +3356,12 @@
      doesn't work"). A trackpad pinch comes as ctrl + wheel: pinch open = in, pinch closed = out, everywhere (the plan's own zoom is its + and - buttons). Was: on the plan it zoomed until the plan was at its
      smallest, then a further pinch closed steps out; anywhere else, pinch open = in, pinch closed = out. The browser's own
      page zoom is kept off. */
-  /* In a room: up (or pinched open) zooms into the picture at the pointer, down zooms back out; once it is at its own size, a
-     new scroll down pulls the way out to the plan (2026-12-23). A scroll that began zoomed in never pulls. */
+  /* In a room: up (or pinched open) zooms into the picture at the pointer, down zooms back out, past the stop's own view to a
+     wider lens (2026-12-31); once it is at its widest, a new scroll down pulls the way out to the plan (2026-12-23). A scroll that began zoomed in never pulls. */
   const roomWheel = (event, dy, rate, pullDy) => {
     if (pull > 0) { pullBy(pullDy); return; }
     if (!W() || !canPull()) return;
-    if (dy < 0 || gestureZoom > 1.01 || W().zoom > 1.01) {
+    if (dy < 0 || gestureZoom > 1.01 || W().outBy > 1.01) {
       if (dy < 0) gestureZoom = 2;
       W().zoomBy(Math.exp(-dy * rate), event.clientX, event.clientY);
       return;
@@ -3377,7 +3377,7 @@
     const gap = now - lastWheel;
     lastWheel = now;
     const dy = event.deltaY * (event.deltaMode === 1 ? 33 : 1);
-    if (gap > 250) gestureZoom = pv && screen === 'plan' ? pv.zoom : (screen === 'room' && W() && W().zoom) || 1;
+    if (gap > 250) gestureZoom = pv && screen === 'plan' ? pv.zoom : (screen === 'room' && W() && W().outBy) || 1;
     if (acting || now < wheelUntil) { if (gap > 250) wheelUntil = 0; else { wheelSum = 0; pinchSum = 0; return; } }
     if (event.ctrlKey) {
       /* a trackpad pinch is small in wheel terms (a gentle pinch is under 10), so a little is enough (owner 12-17: "pinch
@@ -3388,7 +3388,7 @@
         pullBy(dy);
         return;
       }
-      /* in a room the pinch zooms the picture; pinched closed at its own size, it pulls the way out to the plan */
+      /* in a room the pinch zooms the picture; pinched closed at its widest, it pulls the way out to the plan */
       if (screen === 'room') { roomWheel(event, clamp(dy, -40, 40), 0.015, dy); return; }
       pinchSum += dy;
       if (Math.abs(pinchSum) < 4) return;
@@ -3413,7 +3413,7 @@
     wheelStep(into);
   }, { passive: false });
   /* Two fingers in a room: spread, they zoom into the picture, and together they zoom back out (2026-12-23, owner: "restore the
-     zoom on all platforms in the panoramas"). With the picture at its own size, fingers drawn together pull the way out to
+     zoom on all platforms in the panoramas"). With the picture at its widest, fingers drawn together pull the way out to
      the floor's plan, as on the plan itself: let go once the ring is full to leave, before that it springs back; a pinch
      that has zoomed never pulls. Fingers that began close together need less travel. */
   let pinch = null;
@@ -3422,7 +3422,7 @@
     if (screen !== 'room' || !canPull() || !W()) return;
     const start = W().zoomStart(x, y);
     if (!start) return;
-    pinch = { gap: Math.max(10, gap), start, zoomed: start.zoom > 1.01 };
+    pinch = { gap: Math.max(10, gap), start, out: W().outBy, zoomed: W().outBy > 1.01 };
     W().pullBack(0);
   };
   const pinchMove = (gap, x, y) => {
@@ -3430,11 +3430,11 @@
     const scale = gap / pinch.gap;
     if (pinch.zoomed || scale >= 1) {
       if (pull > 0) pullSet(0);
-      if (pinch.start.zoom * scale > 1.08) pinch.zoomed = true;
+      if (pinch.out * scale > 1.08) pinch.zoomed = true;
       W().zoomMove(pinch.start, scale, x, y);
       return;
     }
-    if (W().zoom > 1) W().zoomMove(pinch.start, 1, x, y);
+    if (W().outBy > 1.001) W().zoomMove(pinch.start, 1, x, y);
     pullSet((pinch.gap - gap) * Math.max(0.9, PULL / (0.6 * pinch.gap)));
   };
   const pinchDone = (leave) => {
