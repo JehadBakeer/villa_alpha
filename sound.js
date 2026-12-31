@@ -26,7 +26,11 @@
    glass-knock.mp3 = "Glass Knock 1" by floraphonic (...-189096). Earlier sets are in the Recycle Bin.
    Music, 2026-12-11: owner picked K4 from the samples page (chosen with Saudi clients and the Arabic voice-over in
    mind): bed-light.mp3 = "Luxury" by AtlasAudio (pixabay.com/music/religious-theme-luxury-luxury-music-576645/, Pixabay
-   Content License). It dips to a third while the guide speaks (Sound.duck). */
+   Content License). It dips to a third while the guide speaks (Sound.duck).
+   2026-12-31, owner: "Remove the music add some bg noise ambient or something not intrusive just not noise": the music is
+   gone and the bed is garden-birds.mp3, a real recording of a quiet morning, distant birds and doves: "Morning birds in
+   Fife, Scotland" by borralbi (freesound.org/people/borralbi/sounds/339041/, CC0: commercial use, no credit). Its hiss
+   is taken down, its rumble rolled off and its louder calls evened out. */
 (() => {
   const FILES = ['in', 'out', 'glide', 'move', 'enter', 'leave', 'card', 'card-close', 'tick', 'pull', 'hover', 'open'];
   /* Which file each sound comes from (the rest are sounds/<name>.ogg). */
@@ -38,8 +42,9 @@
      of A1, tick 0.36-0.48 s and pull 29.68-29.86 s of A2): 37 KB instead of the whole 1 MB. */
   const SLICE = { hover: [0, 0.08], tick: [0, 0.12], pull: [0, 0.18], in: [0.12, null], out: [0.12, null], glide: [0.12, null], move: [0.12, null], enter: [0.12, null], leave: [0.12, null] };
   /* How loud each is (the ambient and the air are loops; the rest one-shots). Kept low: under the picture, not over it. */
-  /* 12-11 owner: "the sound effects clear and crisp while the music faint": effects up ~1.8x, music down. */
-  const LEVEL = { ambient: 0.07, in: 0.42, out: 0.36, glide: 0.36, move: 0.32, enter: 0.4, leave: 0.32, card: 0.36, 'card-close': 0.24, tick: 2.4, pull: 2.2, hover: 0.62, open: 0.6 };
+  /* 12-11 owner: "the sound effects clear and crisp while the music faint": effects up ~1.8x, music down.
+     12-31: the birds' file is ~20 dB quieter than the music's was; at 0.35 they sit a little further back than it did. */
+  const LEVEL = { ambient: 0.35, in: 0.42, out: 0.36, glide: 0.36, move: 0.32, enter: 0.4, leave: 0.32, card: 0.36, 'card-close': 0.24, tick: 2.4, pull: 2.2, hover: 0.62, open: 0.6 };
   /* The length each one-shot was made for (s): played for another length, it is sped up or slowed to fit (a little). */
   const MADE_FOR = {}; /* tonal sounds keep their pitch: never sped up or slowed */
   const MASTER = 0.8;
@@ -50,8 +55,8 @@
   let bed = null;
   let bedBus = null;
   let ducked = false;
-  /* 64 kbit/s (2026-12-23: 0.9 MB, was 3.5): it plays faint and with everything over 2600 Hz rolled off. */
-  const BED_FILE = 'sounds/bed-light.mp3';
+  /* 64 kbit/s, 1:52, 0.9 MB. */
+  const BED_FILE = 'sounds/garden-birds.mp3';
   const CROSS = 8;
   let air = null;
   let started = false;
@@ -98,18 +103,12 @@
     source.start();
     return { source, gain };
   };
-  /* The bed: two players of the same track; near the end of one the other starts and they cross over CROSS seconds. */
+  /* The bed: two players of the same recording; near the end of one the other starts and they cross over CROSS seconds. */
   const startBed = () => {
     if (bed) return;
     bedBus = ctx.createGain();
     bedBus.gain.value = ducked ? 0.33 : 1;
-    /* Owner, 2026-12-11: "make it lowkey so that it's very far back": quiet, and its highs rolled off so it sounds
-       distant, like music in another room. */
-    const far = ctx.createBiquadFilter();
-    far.type = 'lowpass';
-    far.frequency.value = 2600; /* 12-11 owner "make it louder": twice the level, a little less muffled */
-    far.Q.value = 0.5;
-    bedBus.connect(far).connect(master);
+    bedBus.connect(master);
     const players = [0, 1].map((i) => {
       const el = new Audio(BED_FILE);
       el.preload = i ? 'none' : 'auto';
@@ -135,7 +134,7 @@
     first.el.play().catch(() => {});
     first.gain.gain.setTargetAtTime(LEVEL.ambient, ctx.currentTime + 0.3, 1.3);
   };
-  /* The music dips to a third while the guide speaks (2026-12-11, owner: choose the music with the voice-over in mind):
+  /* The bed dips to a third while the guide speaks (2026-12-11, owner: made with the voice-over in mind):
      the guided tour calls Sound.duck(true) as a line starts and Sound.duck(false) when it ends. */
   const duck = (yes) => {
     ducked = !!yes;
@@ -158,7 +157,7 @@
     if (on && !document.hidden) ctx.resume().catch(() => {});
     startBed(); /* within the visitor's press, not after the files: a phone lets it play only then */
     await load();
-    /* One soft whoosh opens the site's sound as the music rises (2026-12-10, owner: the opening "has no noise"). If the
+    /* One soft whoosh opens the site's sound as the bed rises (2026-12-10, owner: the opening "has no noise"). If the
        browser is still holding the sound back, it plays on the first click instead (unlock). */
     if (ctx.state === 'running') { opened = true; play('open'); }
     if (buffers.air) air = loop('air');
@@ -235,7 +234,7 @@
 
   /* The site starts with sound (2026-12-10 late, owner: "the site starts silent it should start with sound"): it begins as
      soon as the page has loaded. Most browsers hold a new site's sound back until the visitor's first click or key; then
-     that first click or key lets it out (music, and the opening whoosh). Every button gives its tap. */
+     that first click or key lets it out (the bed, and the opening whoosh). Every button gives its tap. */
   const unlock = () => {
     if (!on || !ctx) return;
     ctx.resume().then(() => {
@@ -286,7 +285,7 @@
   });
   /* The files fetched once the page is quiet, so the first sounds are ready. */
   const early = () => { if (on) begin().then(() => setTimeout(showGate, 250)); else (window.requestIdleCallback ? requestIdleCallback(load, { timeout: 4000 }) : setTimeout(load, 2000)); };
-  /* With a start button of the site's own (SiteStartGate): the short sounds once that button is up, the music with the first
+  /* With a start button of the site's own (SiteStartGate): the short sounds once that button is up, the bed with the first
      press (2026-12-23), so neither is in the way of what the button waits for. */
   if (window.SiteStartGate) { if (window.SiteViewUp) load(); else window.addEventListener('site-view', load, { once: true }); }
   else if (document.readyState === 'complete') early(); else window.addEventListener('load', early, { once: true });
