@@ -27,8 +27,8 @@ zooms, a tap picks a room. With the mouse a drag turns it and the right button m
 as they set off (ui.js `twoKind`); at its normal size, fingers drawn together pull the way out. "Whole plan" sets it straight.
 
 **The hand** (2026-12-31): once the guide has gone quiet, a hand shows what can be done, each once per page load. At the house it
-presses a floor (twice on a touch screen, where the first tap lights it; once with a mouse); in the first room he goes quiet in it
-swipes. ui.js `TEACH`, ui.css `.wx-teach`. What the visitor has already done is not shown (`orbit-floor`, `walk-drag`).
+swipes, then presses a floor (twice on a touch screen, where the first tap lights it; once with a mouse); in the first room he goes quiet in it
+swipes. ui.js `TEACH`, ui.css `.wx-teach`.
 
 **Room names** are placed with `PLAN_LINES` (app.js), the plan picture's own scale, so plans.json stays the one list of rooms.
 

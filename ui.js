@@ -65,6 +65,7 @@
     orbitFailed: ['تعذّر تحميل المنزل ثلاثي الأبعاد', 'The 3D house could not load'],
     orbitAgain: ['إعادة المحاولة', 'Try again'],
     restHintOrbitTouch: ['اسحب لتدوير المنزل، واضغط على دور لتراه، ثم اضغط مرة أخرى لتدخله', 'Drag to turn the house, tap a floor to see it, tap again to go in'],
+    teachTurn: ['اسحب لتدوير المنزل', touch ? 'Swipe to turn the house' : 'Drag to turn the house'],
     teachEnter: [touch ? 'اضغط مرتين على أي دور لتدخله' : 'اضغط على أي دور لتدخله', touch ? 'Double-tap any floor to go in' : 'Click any floor to go in'],
     teachLook: ['اسحب لتشوف المكان بنفسك', touch ? 'Swipe to look around' : 'Drag to look around'],
     freeNote: ['اختر غرفة لتدخلها، أو ابدأ جولة الدور', 'Pick a room to go in, or start the floor tour'],
@@ -962,16 +963,18 @@
     });
   };
   /* What a visitor can do, shown by a hand once the guide has gone quiet (2026-12-31, owner: "an animation that has the visitor
-     swipe the screen, once the guide stops talking, and that they can press the floors twice to go in"; then "it isn't there in
-     the rooms", "at the house only the pressing twice, not the swipe"): at the house it presses a floor, which lights; in the
-     first room he goes quiet in it swipes, at a height where it covers no doorway button. Each once per page load, and not if
-     the visitor has already done it; a press anywhere puts the hand away. */
+     swipe the screen, once the guide stops talking, and that they can press the floors twice to go in"): at the house it swipes,
+     then presses a floor, which lights; in the first room he goes quiet in it swipes, at a height where it covers no doorway
+     button. Each once per page load, also when the visitor already turned the view while he spoke (left out then at first, and
+     the owner missed it at the house). A press puts the hand away; one put away almost at once comes again. */
   const TEACH = {
+    turn: { on: 'rest', ms: 5200, text: 'teachTurn' },
     enter: { on: 'rest', ms: 5800, text: 'teachEnter' },
     look: { on: 'room', ms: 5200, text: 'teachLook' },
   };
   const TEACH_FLOOR = 1; // the first floor: the middle of the house, clear of the buttons
-  let teachLeft = ['enter', 'look'];
+  let teachLeft = ['turn', 'enter', 'look'];
+  let teachFrom = 0; // when the one on screen came
   let teachOn = null;
   let teachTimer = 0;
   let teachHeld = false;
@@ -1018,10 +1021,11 @@
   };
   const teachShow = () => {
     const kind = teachNext();
-    const at = kind === 'enter' ? floorMiddle(TEACH_FLOOR) : { x: innerWidth / 2, y: roomHeight() };
+    const at = kind === 'enter' ? floorMiddle(TEACH_FLOOR) : { x: innerWidth / 2, y: kind === 'look' ? roomHeight() : innerHeight * 0.46 };
     if (!at) { teachSoon(1500); return; }
     teachLeft = teachLeft.filter((one) => one !== kind);
     teachOn = kind;
+    teachFrom = performance.now();
     $.teach.style.left = `${Math.round(at.x)}px`;
     $.teach.style.top = `${Math.round(at.y)}px`;
     $.teachText.dataset.t = TEACH[kind].text; // written again with the rest when the language changes
@@ -1043,11 +1047,10 @@
     setTimeout(() => { if (!teachOn) $.teach.hidden = true; }, 400);
   };
   const teachRelease = () => { if (!teachHeld) return; teachHeld = false; teachSoon(1500); };
-  window.addEventListener('pointerdown', () => { if (screen !== 'rest' && screen !== 'room') return; teachHeld = true; teachHide(); clearTimeout(teachTimer); }, true);
+  window.addEventListener('pointerdown', () => { if (screen !== 'rest' && screen !== 'room') return; teachHeld = true; if (teachOn && performance.now() - teachFrom < 2000) teachLeft.unshift(teachOn); teachHide(); clearTimeout(teachTimer); }, true);
   window.addEventListener('pointerup', teachRelease, true);
   window.addEventListener('pointercancel', teachRelease, true);
   window.addEventListener('resize', () => { if (teachOn === 'enter') teachHide(); });
-  window.addEventListener('walk-drag', () => { teachLeft = teachLeft.filter((kind) => kind !== 'look'); });
   window.addEventListener('orbit-floor', () => { teachLeft = teachLeft.filter((kind) => kind !== 'enter'); });
   window.addEventListener('guide', (event) => { if ((event.detail || {}).type !== 'state') return; const g = G(); if (screen === 'room' ? !roomQuiet() : g && g.describing) teachHide(); if (!teachOn) teachSoon(700); });
   const toRest = () => {
