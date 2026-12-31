@@ -379,7 +379,7 @@
     if (drag && event.pointerId === drag.id) {
       if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 6) {
         drag.moved = true;
-        if (house) { app.classList.add('dragging'); setHover(null); }
+        if (house) { app.classList.add('dragging'); setHover(null); window.dispatchEvent(new CustomEvent('site-house-drag')); }
         else window.dispatchEvent(new CustomEvent('site-orbit-wanted'));
       }
       if (drag.moved && house && !busy) {
@@ -1811,6 +1811,8 @@
     get atStreet() { return atStreet; },
     get houseReady() { return !!house; },
     get hoverLevel() { return hoverLevel; },
+    /* The turning house's floor under a point of the screen (0, 1, 2), or null. */
+    houseFloorAt: (x, y) => (mode === 'building' && !busy ? floorAt(x, y) : null),
     /* Turning the live plan by hand: across turns it, up and down tilts it, a twist of two fingers (degrees, clockwise) turns it with them. */
     get livePlan() { return mode === 'floor' && livePlan; },
     turnPlan(dx, dy, twist = 0) {
