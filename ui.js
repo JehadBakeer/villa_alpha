@@ -65,8 +65,8 @@
     orbitFailed: ['تعذّر تحميل المنزل ثلاثي الأبعاد', 'The 3D house could not load'],
     orbitAgain: ['إعادة المحاولة', 'Try again'],
     restHintOrbitTouch: ['اسحب لتدوير المنزل، واضغط على دور لتراه، ثم اضغط مرة أخرى لتدخله', 'Drag to turn the house, tap a floor to see it, tap again to go in'],
-    teachTurn: ['اسحب لتدوير المنزل', touch ? 'Swipe to turn the house' : 'Drag to turn the house'],
     teachEnter: [touch ? 'اضغط مرتين على أي دور لتدخله' : 'اضغط على أي دور لتدخله', touch ? 'Double-tap any floor to go in' : 'Click any floor to go in'],
+    teachLook: ['اسحب لتشوف المكان بنفسك', touch ? 'Swipe to look around' : 'Drag to look around'],
     freeNote: ['اختر غرفة لتدخلها، أو ابدأ جولة الدور', 'Pick a room to go in, or start the floor tour'],
     /* Each loading page picture's name and what it shows, in the order of SHOWS (2026-12-26, owner: "a description for each") */
     landShows: [
@@ -559,7 +559,9 @@
     if (screen === name) return;
     if (screen === 'plan' && hintsSeen.planAuto) planAutoNow = false;
     screen = name;
-    if (name !== 'rest') teachHide();
+    teachHide();
+    teachHeld = false;
+    teachSoon(1500);
     root.dataset.screen = name;
     root.classList.remove('wx-going', 'wx-leaving');
     if (name !== 'rest' && name !== 'rise') root.classList.remove('wx-plan-early');
@@ -959,13 +961,17 @@
       $.restFloors.append(b);
     });
   };
-  /* How the house is used, shown once per page load when the guide has gone quiet there (2026-12-31, owner: "an animation that
-     has the visitor swipe the screen, once the guide stops talking, and that they can press the floors twice to go in"): a hand
-     swipes over the house, then presses a floor, which lights. What the visitor has already done by themselves is left out; a
-     press anywhere puts the hand away, and the one not shown yet comes once they are still again. */
-  const TEACH = { turn: { ms: 5200, text: 'teachTurn' }, enter: { ms: 5800, text: 'teachEnter' } };
+  /* What a visitor can do, shown by a hand once the guide has gone quiet (2026-12-31, owner: "an animation that has the visitor
+     swipe the screen, once the guide stops talking, and that they can press the floors twice to go in"; then "it isn't there in
+     the rooms", "at the house only the pressing twice, not the swipe"): at the house it presses a floor, which lights; in the
+     first room he goes quiet in it swipes, at a height where it covers no doorway button. Each once per page load, and not if
+     the visitor has already done it; a press anywhere puts the hand away. */
+  const TEACH = {
+    enter: { on: 'rest', ms: 5800, text: 'teachEnter' },
+    look: { on: 'room', ms: 5200, text: 'teachLook' },
+  };
   const TEACH_FLOOR = 1; // the first floor: the middle of the house, clear of the buttons
-  let teachLeft = ['turn', 'enter'];
+  let teachLeft = ['enter', 'look'];
   let teachOn = null;
   let teachTimer = 0;
   let teachHeld = false;
@@ -984,22 +990,37 @@
     });
     return best;
   };
+  const teachNext = () => teachLeft.find((kind) => TEACH[kind].on === screen);
+  /* The height in a room where the hand and its words cover the least of the doorway buttons. */
+  const roomHeight = () => {
+    const doors = [...document.querySelectorAll('.tour-door')].map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0);
+    const half = Math.min(innerWidth * 0.27, 130) + 50;
+    const covered = (y) => doors.reduce((sum, b) => sum + Math.max(0, Math.min(b.right, innerWidth / 2 + half) - Math.max(b.left, innerWidth / 2 - half)) * Math.max(0, Math.min(b.bottom, y + 145) - Math.max(b.top, y - 15)), 0);
+    return [0.46, 0.4, 0.34, 0.52, 0.28].map((k) => innerHeight * k).reduce((best, y) => (covered(y) < covered(best) ? y : best));
+  };
+  const roomQuiet = () => {
+    const g = G();
+    const w = W();
+    return !!g && !!w && !!w.room && !w.busy && !g.onWay && (!g.running || g.holding);
+  };
   const teachClear = () => {
+    if (teachHeld || sheet || menuOpen || detailsOpen || !$.settings.hidden || document.hidden) return false;
+    if (screen === 'room') return roomQuiet() && $.trouble.hidden;
     const h = H();
     const g = G();
-    return !!h && screen === 'rest' && h.houseReady && h.mode === 'building' && !h.busy && !h.atStreet && !toHouse && !teachHeld && !sheet
-      && $.settings.hidden && !document.hidden && !(g && g.describing) && !root.classList.contains('wx-going');
+    return !!h && screen === 'rest' && h.houseReady && h.mode === 'building' && !h.busy && !h.atStreet && !toHouse
+      && !(g && g.describing) && !root.classList.contains('wx-going');
   };
   const teachSoon = (ms) => {
     clearTimeout(teachTimer);
-    if (teachOn || !teachLeft.length || screen !== 'rest') return;
+    if (teachOn || !teachNext()) return;
     teachTimer = setTimeout(() => { if (teachClear()) teachShow(); else teachSoon(800); }, ms);
   };
   const teachShow = () => {
-    const kind = teachLeft[0];
-    const at = kind === 'enter' ? floorMiddle(TEACH_FLOOR) : { x: innerWidth / 2, y: innerHeight * 0.46 };
+    const kind = teachNext();
+    const at = kind === 'enter' ? floorMiddle(TEACH_FLOOR) : { x: innerWidth / 2, y: roomHeight() };
     if (!at) { teachSoon(1500); return; }
-    teachLeft.shift();
+    teachLeft = teachLeft.filter((one) => one !== kind);
     teachOn = kind;
     $.teach.style.left = `${Math.round(at.x)}px`;
     $.teach.style.top = `${Math.round(at.y)}px`;
@@ -1022,20 +1043,18 @@
     setTimeout(() => { if (!teachOn) $.teach.hidden = true; }, 400);
   };
   const teachRelease = () => { if (!teachHeld) return; teachHeld = false; teachSoon(1500); };
-  window.addEventListener('pointerdown', () => { if (screen !== 'rest') return; teachHeld = true; teachHide(); clearTimeout(teachTimer); }, true);
+  window.addEventListener('pointerdown', () => { if (screen !== 'rest' && screen !== 'room') return; teachHeld = true; teachHide(); clearTimeout(teachTimer); }, true);
   window.addEventListener('pointerup', teachRelease, true);
   window.addEventListener('pointercancel', teachRelease, true);
   window.addEventListener('resize', () => { if (teachOn === 'enter') teachHide(); });
-  window.addEventListener('site-house-drag', () => { teachLeft = teachLeft.filter((kind) => kind !== 'turn'); });
+  window.addEventListener('walk-drag', () => { teachLeft = teachLeft.filter((kind) => kind !== 'look'); });
   window.addEventListener('orbit-floor', () => { teachLeft = teachLeft.filter((kind) => kind !== 'enter'); });
-  window.addEventListener('guide', (event) => { if ((event.detail || {}).type !== 'state' || screen !== 'rest') return; const g = G(); if (g && g.describing) teachHide(); if (!teachOn) teachSoon(700); });
+  window.addEventListener('guide', (event) => { if ((event.detail || {}).type !== 'state') return; const g = G(); if (screen === 'room' ? !roomQuiet() : g && g.describing) teachHide(); if (!teachOn) teachSoon(700); });
   const toRest = () => {
     if (screen === 'rest') return;
     paintRest();
     setScreen('rest');
     window.dispatchEvent(new CustomEvent('site-rest'));
-    teachHeld = false;
-    teachSoon(1500);
     setBar(true);
     afterFacade();
   };

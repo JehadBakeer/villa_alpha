@@ -922,8 +922,8 @@ html[dir="rtl"] .wx-pages-tabs[data-at="1"]::before { transform: translateX(-100
 .wx-mid.is-no { animation: wx-no 0.42s ease-in-out; }
 @keyframes wx-no { 0%, 100% { transform: none; } 15%, 55% { transform: translateX(-7px); } 35%, 75% { transform: translateX(7px); } 90% { transform: translateX(-3px); } }
 
-/* The hand over the turning house once the guide is quiet (ui.js TEACH, 2026-12-31, owner): it swipes, then presses a floor
-   twice (once with a mouse). The point it works at is the box's own place; only transforms and opacity move. */
+/* The hand once the guide is quiet (ui.js TEACH, 2026-12-31, owner): in a room it swipes, at the house it presses a floor twice
+   (once with a mouse). The point it works at is the box's own place; only transforms and opacity move. */
 .wx-teach { position: absolute; z-index: 1; width: 0; height: 0; pointer-events: none; direction: ltr; opacity: 0; transition: opacity 0.35s ease; }
 .wx-teach.is-on { opacity: 1; }
 .wx.wx-going .wx-teach { opacity: 0; }
@@ -932,10 +932,10 @@ html[dir="rtl"] .wx-pages-tabs[data-at="1"]::before { transform: translateX(-100
 .wx-teach-trail { position: absolute; left: calc(var(--reach) * -1); top: -5px; width: calc(var(--reach) * 2); height: 10px; border-radius: 10px; opacity: 0; background: linear-gradient(90deg, rgba(251, 244, 235, 0.9), rgba(94, 143, 166, 0.85)); }
 .wx-teach-ring { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%; border: 3px solid #fff; background: rgba(94, 143, 166, 0.55); opacity: 0; }
 .wx-teach-text { position: absolute; left: 0; top: 92px; transform: translateX(-50%); margin: 0; padding: 10px 22px; border-radius: 999px; background: var(--pill); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 17px; font-weight: 700; white-space: nowrap; }
-.wx-teach[data-kind="turn"] .wx-teach-ring { display: none; }
+.wx-teach[data-kind="look"] .wx-teach-ring { display: none; }
 .wx-teach[data-kind="enter"] .wx-teach-trail, .wx-teach.is-click .wx-teach-ring.is-second { display: none; }
-.wx-teach.is-on[data-kind="turn"] .wx-teach-hand { animation: wx-teach-swipe 2.6s ease-in-out infinite; }
-.wx-teach.is-on[data-kind="turn"] .wx-teach-trail { animation: wx-teach-trail 2.6s ease-in-out infinite; }
+.wx-teach.is-on[data-kind="look"] .wx-teach-hand { animation: wx-teach-swipe 2.6s ease-in-out infinite; }
+.wx-teach.is-on[data-kind="look"] .wx-teach-trail { animation: wx-teach-trail 2.6s ease-in-out infinite; }
 .wx-teach.is-on[data-kind="enter"] .wx-teach-hand { animation: wx-teach-twice 1.9s ease-in-out infinite; }
 .wx-teach.is-on[data-kind="enter"] .wx-teach-ring { animation: wx-teach-ring 1.9s ease-out infinite; }
 .wx-teach.is-on[data-kind="enter"] .wx-teach-ring.is-second { animation-name: wx-teach-ring2; }
