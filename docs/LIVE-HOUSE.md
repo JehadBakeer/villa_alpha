@@ -26,6 +26,10 @@ finger moves it, two fingers turn and tilt it (across, up and down, or a twist; 
 zooms, a tap picks a room. With the mouse a drag turns it and the right button moves it. Two fingers either turn or pinch, settled
 as they set off (ui.js `twoKind`); at its normal size, fingers drawn together pull the way out. "Whole plan" sets it straight.
 
+**The hand over the house** (2026-12-31): once per page load, when the guide has gone quiet at the house, a hand swipes and then
+presses a floor (twice on a touch screen, where the first tap lights it; once with a mouse). ui.js `TEACH`, ui.css `.wx-teach`. What
+the visitor has already done is not shown (`site-house-drag`, `orbit-floor`).
+
 **Room names** are placed with `PLAN_LINES` (app.js), the plan picture's own scale, so plans.json stays the one list of rooms.
 
 **Into the plan** (`partFloors`): one turn from the house's angle to the plan's, the short way round. The ground floor's ceiling
