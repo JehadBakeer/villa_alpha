@@ -12,7 +12,7 @@ floor's plan picture and the films between them. Both views come from the owner'
 | `ui.js` | the button at the street (`toStreet`, `goHouse`), and the plan card's gestures |
 
 **The visit.** The opening film, with the guide's welcome over it (guide.js `LANDING`), stops at the street with one button, Start the tour: the camera goes to the
-house, which turns while the guide describes it (`guide/ar/alpha-01-*.mp3`, guide.js HOUSE; the camera draws nearer and rises over the courtyard meanwhile, app.js `houseView`), then he is quiet; Next parts the floors into the
+house, which turns while the guide describes it (`guide/ar/alpha-01-*-v2.mp3`, guide.js HOUSE; the camera draws nearer and rises over the courtyard meanwhile, app.js `houseView`), then he is quiet; Next parts the floors into the
 ground floor's plan. The house has the rooms' own bar: play/pause is his description (the turn waits with him), Next the plan,
 Back the street (`showStreet`). If the house cannot be drawn, the button goes straight to the plan. The street's still (`ui/street.jpg`, `ui/street-tall.jpg`) is the film's last picture; `STREET` in app.js is
 its camera, so the model comes up in the same place. A new opening film needs new stills, `facade` / `tallFacade` (its last
