@@ -26,7 +26,7 @@
      The times are the pauses between the lines in the owner's recordings. */
   const ALL_PARTS = [
     /* The rooms light as he names them (owner 12-11): the times are where each name starts in the recording. */
-    { id: 'plan', file: '04_ground_floor_plan.mp3', plan: 0, steps: [{ from: 0, to: null, facts: [[0.2, { en: '~150 m²|Ground floor', ar: 'حوالي ١٥٠ م²|الدور الأرضي' }], [13.05, null]], lights: [
+    { id: 'plan', file: '04_ground_floor_plan.mp3', plan: 0, steps: [{ from: 0, to: null, facts: [[0.2, 'ground'], [13.05, null]], lights: [
       [3.77, ['Majlis']], [4.51, ['Majlis', 'Dining']], [6.19, []],
       [6.96, ['Courtyard']], [7.61, ['Family Living']], [8.4, ['Family Living', 'Kitchen']], [9.05, ['Family Living', 'Kitchen', 'Rear Garden']], [10.35, []],
       [10.6, ['Service Room']], [11.7, ['Service Room', 'Guard Room']], [13.05, []],
@@ -64,7 +64,7 @@
        primary suite -> roof plan -> roof majlis, service, side and front terraces. Times cut from the owner's recordings
        15_ ... 26_ (12-11 evening); a missing file runs silent on ESTIMATED timing (FakeVoice). ---- */
     { id: 'plan1', file: '15_first_floor_plan.mp3', plan: 1, steps: [
-      { from: 0, to: 2.78, facts: [[0.2, { en: '~155 m²|First floor', ar: 'حوالي ١٥٥ م²|الدور الأول' }]] },
+      { from: 0, to: 2.78, facts: [[0.2, 'first']] },
       { from: 3.13, to: 4.14, lights: [[0, ['Primary Suite', 'Bedroom 02', 'Bedroom 03', 'Bedroom 04']]] },
       { from: 4.43, to: 6.27, lights: [[0, ['Primary Suite']]] },
       { from: 6.68, to: 8.12, lights: [[0, ['Family Lounge']]] },
@@ -91,7 +91,7 @@
       { from: 4.56, to: 7.32 },
     ] },
     { id: 'plan2', file: '22_roof_plan.mp3', plan: 2, steps: [
-      { from: 0, to: 2.75, facts: [[0.4, { en: '~59 m²|Roof', ar: 'حوالي ٥٩ م²|السطح' }]] },
+      { from: 0, to: 2.75, facts: [[0.4, 'roof']] },
       { from: 3.18, to: 4.06, lights: [[0, ['Roof Majlis']]] },
       { from: 4.29, to: 5.7, lights: [[0, ['Roof Majlis', 'Front Terrace', 'Side Terrace', 'Service Terrace']]] },
       { from: 6.04, to: 6.9, lights: [[0, ['Laundry']]] },
@@ -602,9 +602,12 @@
   const sync = () => emit('state', { index: current, paused, running: current >= 0 });
 
   /* ---------- Figures he names: handed to the interface's caption ---------- */
-  const showFact = (fact) => {
-    const [value, label] = (ar() ? fact.ar : fact.en).split('|');
-    emit('fact', { value: value || '', label: label || '', text: [label, value].filter(Boolean).join(' ') });
+  /* A fact is the name of a figure in content.js (SiteFigures), so what he names on screen is the same everywhere. */
+  const showFact = (name) => {
+    const figure = window.SiteFigures && SiteFigures[name];
+    if (!figure) return;
+    const [value, label] = [figure.value, figure.label].map((pair) => pair[ar() ? 0 : 1]);
+    emit('fact', { value, label, text: [label, value].filter(Boolean).join(' ') });
   };
   const clearFacts = () => emit('fact', { value: '', label: '', text: '' });
   const lightFloors = (levels) => { const h = H(); if (h && h.lightFloors) h.lightFloors(levels); };
@@ -631,16 +634,16 @@
   /* -v2 recordings (2026-12-30, owner: the old villa and district name nowhere): the name is cut out of 01 and 05, every time after it is earlier. */
   /* Times measured again 2026-12-19 from the recording's pauses (each cue where its phrase starts). */
   const OPENING_CUES = [
-    { t: 1.27, fact: { en: '300 m²|Plot', ar: '٣٠٠ م²|مساحة الأرض' } },
-    { t: 3.32, fact: { en: '~364 m²|Built area', ar: 'نحو ٣٦٤ م²|مساحة البناء' } },
-    { t: 6.92, fact: { en: '4|Bedrooms', ar: '٤|غرف نوم' } },
-    { t: 8.47, fact: { en: '8|Bathrooms', ar: '٨|دورات مياه' } },
+    { t: 1.27, fact: 'plot' },
+    { t: 3.32, fact: 'built' },
+    { t: 6.92, fact: 'beds' },
+    { t: 8.47, fact: 'baths' },
     /* One floor at a time, each passing to the next (owner 12-18: "make each floor light up sequentially"):
        "on two floors" (ground, then first) and "a roof annex". */
     { t: 10.27, clearFacts: true, floors: [0] },
     { t: 10.67, floors: [1] },
     { t: 11.27, floors: [2] },
-    { t: 12.57, fact: { en: '|Inner courtyard', ar: '|فناء داخلي' }, floors: [] },
+    { t: 12.57, fact: 'courtyard', floors: [] },
     { t: 14.02, clearFacts: true },
   ];
   /* A line said on its own (the welcome, "come with me"), pausing with the guide. */
