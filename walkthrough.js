@@ -136,10 +136,21 @@
     return PHONE && stop && stop.phoneFov && stage.clientHeight > stage.clientWidth ? Math.max(view.fov, stop.phoneFov) : view.fov;
   };
   /* The visitor's zoom into the picture (2026-12-23, owner: "restore the zoom on all platforms in the panoramas"):
-     1 = the stop's own view, up to ZOOM_MAX times larger. */
+     1 = the stop's own view, up to ZOOM_MAX times larger, and out to zoomMin. */
   const ZOOM_MAX = 2.5;
   let zoom = 1;
   let zoomRun = 0;
+  /* Zoomed all the way out the lens is wider than the stop's own (2026-12-31, owner: "give me a wider lens at max and push the
+     threshold after it"): WIDE_UP degrees up and down on an upright screen, less on a wide one, where the sides would stretch
+     (WIDE_ACROSS). The pull to leave the room begins only from there (ui.js, outBy). */
+  const WIDE_UP = 100;
+  const WIDE_ACROSS = 116;
+  const zoomMin = () => {
+    const across = Math.min(16 / 9, stage.clientWidth / Math.max(1, stage.clientHeight));
+    const widest = Math.min(Math.tan(rad(WIDE_UP) / 2), Math.tan(rad(WIDE_ACROSS) / 2) / across);
+    return Math.min(1, Math.tan(rad(baseFov()) / 2) / widest);
+  };
+  const clampZoom = (value) => Math.max(zoomMin(), Math.min(ZOOM_MAX, value));
   const lensFov = () => (2 * Math.atan(Math.tan(rad(baseFov() * give) / 2) / zoom) * 180) / Math.PI;
 
   /* ---------- What may come next, loaded while the visitor looks (owner, 2026-12-05: "make the process of loading
@@ -973,7 +984,7 @@
   /* Zooms to `value` with the direction `hold` kept under a point of the page. Zooming out brings a view that looked far up
      or down back until its edges are on the picture again. */
   const zoomTo = (value, clientX, clientY, hold) => {
-    zoom = Math.max(1, Math.min(ZOOM_MAX, value));
+    zoom = clampZoom(value);
     if (!limits().fixed) {
       for (let i = 0; i < 3; i += 1) {
         const at = directionAt(clientX, clientY);
@@ -1043,7 +1054,7 @@
   stage.addEventListener('pointercancel', endDrag);
   stage.addEventListener('pointerleave', () => { if (!drag) { setHot(null); stage.style.cursor = ''; } });
   /* The arrow keys step through the stop's pictures, as on the live site (app.js), and no longer turn the view. */
-  window.addEventListener('resize', () => { if (!busy) sizeCanvas(); redraw(); });
+  window.addEventListener('resize', () => { if (!busy) sizeCanvas(); if (room && !busy) zoom = clampZoom(zoom); redraw(); });
 
   /* ---------- Videos: the moves out of the current stop are loaded ahead, so one starts the moment it is picked. ---------- */
   const videos = new Map();
@@ -1125,8 +1136,8 @@
     /* The quick first turn (2026-12-05, owner: the turn before a move "is still too slow"): the same as the turn before a floor's
        flight (app.js glideMs): 0.45 s for a few degrees up to 0.7 s for a half turn, smootherstep eased, then straight into the video.
        It used to be held under PEAK, which made a half turn about 4.9 s. */
-    /* zoomed in, the turn also draws back to the stop's own view, where the film starts */
-    const turn = Math.max(Math.abs(delta), Math.abs(tilt), (fromZoom - 1) * 20, Math.abs(lensBy) * 2);
+    /* zoomed in or out, the turn also comes back to the stop's own view, where the film starts */
+    const turn = Math.max(Math.abs(delta), Math.abs(tilt), Math.abs(fromZoom - 1) * 20, Math.abs(lensBy) * 2);
     if (turn < 0.05 && seconds == null) { view.yaw = wrap(yaw); view.pitch = toPitch; setLens(1); redraw(); return; }
     /* Under 15° it is shorter still, so a nudge of a few degrees is not a pause (no less than 0.15 s). */
     const time = seconds ?? Math.max(0.15, (0.45 + 0.25 * Math.min(1, turn / 180)) * Math.sqrt(Math.min(1, turn / 15)));
@@ -1180,7 +1191,7 @@
     const from = { yaw: view.yaw, pitch: view.pitch, zoom };
     const turn = wrap(stop.yaw - from.yaw);
     const tilt = stop.pitch - from.pitch;
-    const most = Math.max(Math.abs(turn), Math.abs(tilt), (from.zoom - 1) * 40);
+    const most = Math.max(Math.abs(turn), Math.abs(tilt), Math.abs(from.zoom - 1) * 40);
     if (most < 0.5) return;
     const time = Math.max(1200, (most * 1.875 * 1000) / HOME_PEAK);
     /* everything else that takes the view raises zoomRun, which ends the glide */
@@ -1703,9 +1714,11 @@
     /* The visitor's zoom (ui.js: wheel, trackpad, two fingers). zoomBy eases in by a factor about a point of the page;
        zoomStart / zoomMove follow two fingers, the spot first between them staying between them. */
     get zoom() { return zoom; },
+    /* How far in from its widest the view is: 1 = zoomed all the way out. */
+    get outBy() { return zoom / zoomMin(); },
     zoomBy(factor, clientX, clientY) {
       if (!canZoom()) return;
-      const goal = Math.max(1, Math.min(ZOOM_MAX, (zoomRun === Walkthrough.zoomRun ? Walkthrough.zoomGoal : zoom) * factor));
+      const goal = clampZoom((zoomRun === Walkthrough.zoomRun ? Walkthrough.zoomGoal : zoom) * factor);
       if (Math.abs(goal - zoom) < 0.001) return;
       if (drag) endDrag();
       window.dispatchEvent(new CustomEvent('walk-drag'));
