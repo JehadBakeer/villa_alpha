@@ -31,65 +31,65 @@
      recording's length, for the progress line until it is loaded. The words, and why each view: project files guide-script-2026-12-31. */
   const line = (id, len, more = {}) => ({ file: `alpha-${id}.mp3`, from: 0, to: null, len, ...more });
   /* The landing: over the film from the air down to the street. */
-  const LANDING = [line('00-1', 1.9, { lead: 0.9, rest: 0.5 }), line('00-2', 4.4)];
+  const LANDING = [line('00-1', 2.1, { lead: 0.9, rest: 0.5 }), line('00-2', 4.4)];
   /* The turning house: `house` { near, elev, seconds } is where the camera goes meanwhile (app.js houseView). */
   const HOUSE = [
-    line('01-1', 3, { house: { near: 1, elev: 23, seconds: 2 }, rest: 1 }),
-    line('01-2', 9.4, { house: { near: 1.12, elev: 26, seconds: 8 }, rest: 1, cues: [
-      { t: 0.1, fact: 'plot' },
-      { t: 4, fact: 'built' },
+    line('01-1', 3.1, { house: { near: 1, elev: 23, seconds: 2 }, rest: 1 }),
+    line('01-2', 7.9, { house: { near: 1.12, elev: 26, seconds: 8 }, rest: 1, cues: [
+      { t: 0.4, fact: 'plot' },
+      { t: 4.2, fact: 'built' },
     ] }),
-    line('01-3', 4.8, { rest: 1, cues: [
-      { t: 0.3, fact: 'beds' },
+    line('01-3', 4.6, { rest: 1, cues: [
+      { t: 0.5, fact: 'beds' },
       { t: 2.6, fact: 'baths' },
     ] }),
-    line('01-4', 4.8, { rest: 1.5, house: { near: 1.12, elev: 56, seconds: 5, at: 2.2 }, cues: [
+    line('01-4', 5.6, { rest: 1.5, house: { near: 1.12, elev: 56, seconds: 5, at: 2.4 }, cues: [
       { t: 0, clearFacts: true, floors: [0] },
-      { t: 0.6, floors: [1] },
-      { t: 1.2, floors: [2] },
-      { t: 2.8, fact: 'courtyard', floors: [] },
+      { t: 0.7, floors: [1] },
+      { t: 1.4, floors: [2] },
+      { t: 3.9, fact: 'courtyard', floors: [] },
     ] }),
   ];
   const ALL_PARTS = [
     { id: 'plan', plan: 0, steps: [
-      line('02-1', 4.1, { lead: 0.3, rest: 1, facts: [[0.1, 'ground']] }),
-      line('02-2', 4.2, { rest: 1, lights: [[0.6, ['Majlis']], [1.5, ['Majlis', 'Dining']]] }),
-      line('02-3', 7.9, { rest: 1, lights: [[0.3, ['Courtyard']], [2.4, ['Family Living']], [4.2, ['Family Living', 'Kitchen']], [5.4, ['Family Living', 'Kitchen', 'Rear Garden']]] }),
-      line('02-4', 3.9, { lights: [[0, ['Service Room']], [2, ['Service Room', 'Guard Room']], [99, []]], facts: [[99, null]] }),
+      line('02-1', 3.7, { lead: 0.3, rest: 1, facts: [[0.1, 'ground']] }),
+      line('02-2', 3.8, { rest: 1, lights: [[1.1, ['Majlis']], [1.8, ['Majlis', 'Dining']]] }),
+      line('02-3', 6.3, { rest: 1, lights: [[0.4, ['Courtyard']], [2, ['Family Living']], [3.5, ['Family Living', 'Kitchen']], [4.7, ['Family Living', 'Kitchen', 'Rear Garden']]] }),
+      line('02-4', 3.7, { lights: [[0.2, ['Service Room']], [1.9, ['Service Room', 'Guard Room']], [99, []]], facts: [[99, null]] }),
     ] },
     { id: 'street', stop: 'outside', arrive: [176, 5], steps: [
-      line('03-1', 2.3, { turn: [176, 10, 2.4], lead: 0.6, rest: 1 }),
+      line('03-1', 2.5, { turn: [176, 10, 2.4], lead: 0.6, rest: 1 }),
       line('03-2', 2.8, { turn: [112, 2, 2.8], lead: 0.9, rest: 1 }),
-      line('03-3', 2.8, { turn: [166.8, -6, 2.6], lead: 0.7 }),
+      line('03-3', 2.9, { turn: [166.8, -6, 2.6], lead: 0.7 }),
     ] },
     { id: 'frontcourt', stop: 'frontcourt', from: 'outside', steps: [
-      line('04-1', 4.1, { turn: [-75, -4, 4.5], lead: 2.2, rest: 0.5 }),
-      line('04-2', 2.4, { turn: [173, 0, 4.6], lead: 2.8 }),
+      line('04-1', 3.9, { turn: [-75, -4, 4.5], lead: 2.2, rest: 0.5 }),
+      line('04-2', 2.1, { turn: [173, 0, 4.6], lead: 2.8 }),
     ] },
     { id: 'majlis', stop: 'majlis', from: 'frontcourt', steps: [
-      line('05-1', 3.2, { lead: 0.4, rest: 1 }),
-      line('05-2', 4.2, { turn: [-58, -4, 1.8], lead: 0.6, rest: 0.5 }),
-      line('05-3', 4.5, { turn: [152, -6, 6.2], lead: 3.4 }),
+      line('05-1', 4.2, { lead: 0.4, rest: 1 }),
+      line('05-2', 3.6, { turn: [-58, -4, 1.8], lead: 0.6, rest: 0.5 }),
+      line('05-3', 4.2, { turn: [152, -6, 6.2], lead: 3.4 }),
     ] },
     { id: 'dining', stop: 'dining', from: 'majlis', steps: [
-      line('06-1', 6, { lead: 0.4, rest: 1 }),
-      line('06-2', 5.1, { turn: [-155, -2, 2.6], lead: 0.8 }),
+      line('06-1', 5.0, { lead: 0.4, rest: 1 }),
+      line('06-2', 4.8, { turn: [-155, -2, 2.6], lead: 0.8 }),
     ] },
     { id: 'living', stop: 'living', from: 'dining', steps: [
-      line('07-1', 1.6, { lead: 0.4, rest: 0.5 }),
+      line('07-1', 1.5, { lead: 0.4, rest: 0.5 }),
       /* one unbroken turn past the TV and the bookcase to the courtyard; the voice sets off with it */
-      line('07-2', 6, { turn: [-20, -2, 6.4], lead: 0.4, rest: 0.8 }),
-      line('07-3', 3.1, { turn: [125, -3, 6], lead: 3.8 }),
+      line('07-2', 5.8, { turn: [-20, -2, 6.4], lead: 0.4, rest: 0.8 }),
+      line('07-3', 2.5, { turn: [125, -3, 6], lead: 3.8 }),
     ] },
     { id: 'kitchen', stop: 'kitchen', from: 'living', steps: [
-      line('08-1', 4.8, { lead: 0.4, rest: 1 }),
-      line('08-2', 2.8, { turn: [118, -6, 1.8], lead: 0.6, rest: 1 }),
-      line('08-3', 5, { turn: [-166, -3, 3.3], lead: 1.4 }),
+      line('08-1', 4.2, { lead: 0.4, rest: 1 }),
+      line('08-2', 3.2, { turn: [118, -6, 1.8], lead: 0.6, rest: 1 }),
+      line('08-3', 3.9, { turn: [-166, -3, 3.3], lead: 1.4 }),
     ] },
     /* The side path is not in the tour (2026-12-30, owner's order); it is still a stop, from the garden and the plan. */
     { id: 'garden', stop: 'garden', from: 'kitchen', steps: [
-      line('09-1', 6.7, { lead: 0.4, rest: 0.5 }),
-      line('09-2', 4.4, { turn: [25, 6, 6.5], lead: 4 }),
+      line('09-1', 5.3, { lead: 0.4, rest: 0.5 }),
+      line('09-2', 4.1, { turn: [25, 6, 6.5], lead: 4 }),
     ] },
     /* ---- First floor and roof (owner 12-11: "continue the walkthrough along the whole home ... dont show me do everything
        now"). Path: rear garden -> first floor plan -> bedrooms 02, 03, 04, family lounge (the upper hall's stop taken out 2026-12-30, owner),
