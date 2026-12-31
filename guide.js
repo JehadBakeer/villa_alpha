@@ -24,46 +24,79 @@
      The "other angles" lines at the end of the recordings, and their pictures, are left out (owner 2026-12-22): a part
      ends where its last `to` is, and the rest of the recording is not played.
      The times are the pauses between the lines in the owner's recordings. */
+  /* The new script (2026-12-31, owner: "a new script from the start of the site until the first floor, with new camera movement
+     and pauses", then "also add a part for the landing"), in the voice they picked: one recording to a line, guide/ar/alpha-<part>-<line>.mp3.
+     A line's step: `turn` [yaw, pitch, seconds] sets off at once, and the voice comes `lead` seconds after it, so the view lands on
+     a thing as it is named; `rest` = the quiet after it (from the end of the voice or of the turn, whichever is later); `len` = the
+     recording's length, for the progress line until it is loaded. The words, and why each view: project files guide-script-2026-12-31. */
+  const line = (id, len, more = {}) => ({ file: `alpha-${id}.mp3`, from: 0, to: null, len, ...more });
+  /* The landing: over the film from the air down to the street. */
+  const LANDING = [line('00-1', 2.1, { lead: 0.9, rest: 0.5 }), line('00-2', 4.4)];
+  /* The turning house: `house` { near, elev, seconds } is where the camera goes meanwhile (app.js houseView). */
+  const HOUSE = [
+    line('01-1', 3.1, { house: { near: 1, elev: 23, seconds: 2 }, rest: 1 }),
+    line('01-2', 7.9, { house: { near: 1.12, elev: 26, seconds: 8 }, rest: 1, cues: [
+      { t: 0.4, fact: 'plot' },
+      { t: 4.2, fact: 'built' },
+    ] }),
+    line('01-3', 4.6, { rest: 1, cues: [
+      { t: 0.5, fact: 'beds' },
+      { t: 2.6, fact: 'baths' },
+    ] }),
+    line('01-4', 5.6, { rest: 1.5, house: { near: 1.12, elev: 56, seconds: 5, at: 2.4 }, cues: [
+      { t: 0, clearFacts: true, floors: [0] },
+      { t: 0.7, floors: [1] },
+      { t: 1.4, floors: [2] },
+      { t: 3.9, fact: 'courtyard', floors: [] },
+    ] }),
+  ];
   const ALL_PARTS = [
-    /* The rooms light as he names them (owner 12-11): the times are where each name starts in the recording. */
-    { id: 'plan', file: '04_ground_floor_plan.mp3', plan: 0, steps: [{ from: 0, to: null, facts: [[0.2, 'ground'], [13.05, null]], lights: [
-      [3.77, ['Majlis']], [4.51, ['Majlis', 'Dining']], [6.19, []],
-      [6.96, ['Courtyard']], [7.61, ['Family Living']], [8.4, ['Family Living', 'Kitchen']], [9.05, ['Family Living', 'Kitchen', 'Rear Garden']], [10.35, []],
-      [10.6, ['Service Room']], [11.7, ['Service Room', 'Guard Room']], [13.05, []],
-    ] }] },
-    { id: 'street', file: '05_street-v2.mp3', stop: 'outside', arrive: [176, 5], steps: [
-      { from: 0, to: 4.86, looks: [[0, 176, 12, 1.6], [4.2, -115, 1, 1.6]] },
-      { from: 5.18, to: 7.28, looks: [[1.72, 115, 1, 2.2]] },
-      { from: 7.56, to: 9.31 },
+    { id: 'plan', plan: 0, steps: [
+      line('02-1', 3.7, { lead: 0.3, rest: 1, facts: [[0.1, 'ground']] }),
+      line('02-2', 3.8, { rest: 1, lights: [[1.1, ['Majlis']], [1.8, ['Majlis', 'Dining']]] }),
+      line('02-3', 6.3, { rest: 1, lights: [[0.4, ['Courtyard']], [2, ['Family Living']], [3.5, ['Family Living', 'Kitchen']], [4.7, ['Family Living', 'Kitchen', 'Rear Garden']]] }),
+      line('02-4', 3.7, { lights: [[0.2, ['Service Room']], [1.9, ['Service Room', 'Guard Room']], [99, []]], facts: [[99, null]] }),
     ] },
-    /* The front court is a stop of the tour again (2026-12-30, owner's order: "outside the house, the court in front of it, then
-       the majlis"): "Come in, this is the entry" from the entrance's recording; the rest of it is about the old hall. */
-    { id: 'frontcourt', file: '06_entrance.mp3', stop: 'frontcourt', from: 'outside', steps: [
-      { from: 0, to: 1.95 },
+    { id: 'street', stop: 'outside', arrive: [176, 5], steps: [
+      line('03-1', 2.5, { turn: [176, 10, 2.4], lead: 0.6, rest: 1 }),
+      line('03-2', 2.8, { turn: [112, 2, 2.8], lead: 0.9, rest: 1 }),
+      line('03-3', 2.9, { turn: [166.8, -6, 2.6], lead: 0.7 }),
     ] },
-    { id: 'majlis', file: '07_majlis.mp3', stop: 'majlis', from: 'frontcourt', steps: [
-      { from: 0, to: 4.86, looks: [[0, -90, -9, 1.2]] },
+    { id: 'frontcourt', stop: 'frontcourt', from: 'outside', steps: [
+      line('04-1', 3.9, { turn: [-75, -4, 4.5], lead: 2.2, rest: 0.5 }),
+      line('04-2', 2.1, { turn: [173, 0, 4.6], lead: 2.8 }),
     ] },
-    { id: 'dining', file: '08_dining_room.mp3', stop: 'dining', from: 'majlis', steps: [
-      { from: 0, to: 4.05 },
+    { id: 'majlis', stop: 'majlis', from: 'frontcourt', steps: [
+      line('05-1', 4.2, { lead: 0.4, rest: 1 }),
+      line('05-2', 3.6, { turn: [-58, -4, 1.8], lead: 0.6, rest: 0.5 }),
+      line('05-3', 4.2, { turn: [152, -6, 6.2], lead: 3.4 }),
     ] },
-    { id: 'living', file: '10_family_lounge.mp3', stop: 'living', from: 'dining', steps: [
-      { from: 0, to: 7.3, looks: [[3.4, 124.9, -4.4, 1.4]] },
+    { id: 'dining', stop: 'dining', from: 'majlis', steps: [
+      line('06-1', 5.0, { lead: 0.4, rest: 1 }),
+      line('06-2', 4.8, { turn: [-155, -2, 2.6], lead: 0.8 }),
     ] },
-    { id: 'kitchen', file: '14_kitchen.mp3', stop: 'kitchen', from: 'living', walkLine: '13_kitchen_transition.mp3', steps: [
-      { from: 0, to: 4.4, looks: [[0.7, 164.9, -16, 1.1], [2.3, 118.4, -5.2, 1.2]] },
-      /* The rest is out (2026-12-30, owner): "and here are the family WC and the service room" (4.69 to 7.9) spoke over their
-         pictures, and "from here, the stairs up" (from 8.15) no longer fits, as the garden comes next. */
+    { id: 'living', stop: 'living', from: 'dining', steps: [
+      line('07-1', 1.5, { lead: 0.4, rest: 0.5 }),
+      /* one unbroken turn past the TV and the bookcase to the courtyard; the voice sets off with it */
+      line('07-2', 5.8, { turn: [-20, -2, 6.4], lead: 0.4, rest: 0.8 }),
+      line('07-3', 2.5, { turn: [125, -3, 6], lead: 3.8 }),
+    ] },
+    { id: 'kitchen', stop: 'kitchen', from: 'living', steps: [
+      line('08-1', 4.2, { lead: 0.4, rest: 1 }),
+      line('08-2', 3.2, { turn: [118, -6, 1.8], lead: 0.6, rest: 1 }),
+      line('08-3', 3.9, { turn: [-166, -3, 3.3], lead: 1.4 }),
     ] },
     /* The side path is not in the tour (2026-12-30, owner's order); it is still a stop, from the garden and the plan. */
-    { id: 'garden', file: '11_back_garden.mp3', stop: 'garden', from: 'kitchen', steps: [
-      { from: 0, to: 4.59, looks: [[2.8, -180, -13, 1.3]] },
+    { id: 'garden', stop: 'garden', from: 'kitchen', steps: [
+      line('09-1', 5.3, { lead: 0.4, rest: 0.5 }),
+      line('09-2', 4.1, { turn: [25, 6, 6.5], lead: 4 }),
     ] },
     /* ---- First floor and roof (owner 12-11: "continue the walkthrough along the whole home ... dont show me do everything
        now"). Path: rear garden -> first floor plan -> bedrooms 02, 03, 04, family lounge (the upper hall's stop taken out 2026-12-30, owner),
        primary suite -> roof plan -> roof majlis, service, side and front terraces. Times cut from the owner's recordings
        15_ ... 26_ (12-11 evening); a missing file runs silent on ESTIMATED timing (FakeVoice). ---- */
-    { id: 'plan1', file: '15_first_floor_plan.mp3', plan: 1, steps: [
+    /* walkLine: "now we go up to the first floor", said as the view leaves the garden */
+    { id: 'plan1', file: '15_first_floor_plan.mp3', plan: 1, from: 'garden', walkLine: 'alpha-10-1.mp3', steps: [
       { from: 0, to: 2.78, facts: [[0.2, 'first']] },
       { from: 3.13, to: 4.14, lights: [[0, ['Primary Suite', 'Bedroom 02', 'Bedroom 03', 'Bedroom 04']]] },
       { from: 4.43, to: 6.27, lights: [[0, ['Primary Suite']]] },
@@ -180,7 +213,7 @@
   const preloadVoices = () => {
     if (preloading) return;
     preloading = true;
-    const order = ['01_opening-v2.mp3', '02_orbit.mp3', '03_ground_floor_intro.mp3', ...PARTS.flatMap((p) => [p.file, ...p.steps.map((s) => s.file).filter(Boolean)]), '13_kitchen_transition.mp3'];
+    const order = [...LANDING.map((s) => s.file), ...HOUSE.map((s) => s.file), ...PARTS.flatMap(linesOf)];
     /* The first two lines at once; the rest once the site is up (owner 12-18: "the voice started but the animation froze"). */
     /* (PERFORMANCE PHASE 01: and only once Start is pressed, so the other lines never compete with what the start
        screen waits for) */
@@ -194,7 +227,7 @@
       for (const file of [...new Set(order)]) {
         n += 1;
         if (n > 2) await until(() => window.SiteReady && window.SiteStarted);
-        if (n > 4) { latest = latest || performance.now() + 60000; await until(() => houseIn() || performance.now() > latest); }
+        if (n > LANDING.length + HOUSE.length + 1) { latest = latest || performance.now() + 60000; await until(() => houseIn() || performance.now() > latest); }
         voiceOf(file);
         await fetchWhole(file);
       }
@@ -333,7 +366,8 @@
     duck(true);
     /* Soft entrance (owner 12-12: "starts too sudden, it startles me", then "starts late, make it start at the very
        beginning"): he starts at once, fading up over 0.5 s at the start of a recording (0.3 s for later lines). */
-    const fade = from === 0 ? 0.5 : 0.3;
+    /* the new recordings begin on the word itself: a long fade would swallow it */
+    const fade = file.startsWith('alpha-') ? 0.12 : from === 0 ? 0.5 : 0.3;
     if ('volume' in a) a.volume = 0;
     try {
       let heard = 0;
@@ -373,7 +407,18 @@
   const playStep = async (token, part, step, ctx) => {
     if (locked && window.dragHint && window.dragHint.hold) window.dragHint.hold(true);
     const line = { done: false };
-    const jobs = [say(token, lineFile(part, step), step.from, step.to).finally(() => { line.done = true; })];
+    const file = lineFile(part, step);
+    /* the times below are read off the recording's clock: one heard before would still stand at its end */
+    try { clockOf(file).currentTime = step.from; } catch (error) { /* not loaded yet: it is at its start */ }
+    const jobs = [(async () => { if (step.lead) await sleep(token, step.lead * 1000); await say(token, file, step.from, step.to); })().finally(() => { line.done = true; })];
+    if (step.turn) {
+      ctx.looks = ctx.looks.then(async () => {
+        if (viewTaken || token !== run) return;
+        looking += 1;
+        try { await W().look(...step.turn); } finally { looking -= 1; }
+      });
+      jobs.push(ctx.looks);
+    }
     (step.looks || []).forEach(([at, yaw, pitch, seconds]) => {
       ctx.looks = ctx.looks.then(async () => {
         await untilAudio(token, lineFile(part, step), step.from + at, line);
@@ -403,7 +448,7 @@
         /* A breath between sentences, on the plans and in every room (owner 12-12: "the voice seems too rushed on the
            floor plans", then "do it for the rooms also"): each step jumps straight to its line's start, which cut the
            pauses in the recording. */
-        if (i > fromStep) await sleep(token, BREATH_MS);
+        if (i > fromStep) { const before = part.steps[i - 1]; await sleep(token, before.rest != null ? before.rest * 1000 : BREATH_MS); }
         await playStep(token, part, step, ctx);
       }
     } finally {
@@ -471,6 +516,14 @@
   const walkTo = async (token, part, prev) => {
     const h = H();
     await untilFree(token);
+    /* Up to the next floor (2026-12-31): the words for it are said over the way there. */
+    if (part.plan !== undefined && part.walkLine) {
+      const up = say(token, part.walkLine, 0, null, () => hurried);
+      up.catch(() => {});
+      await placeAt(token, part);
+      await up;
+      return;
+    }
     if (prev && prev.plan !== undefined && part.stop) {
       /* From the plan to the door (owner's PDF, board 4): the interface draws the camera in on the plan first. */
       if (UI().beforeEnterFromPlan) await UI().beforeEnterFromPlan(part.stop);
@@ -629,27 +682,13 @@
       if (cue.floors) lightFloors(cue.floors);
     }
   };
-  /* The welcome, said over the live 3D house as it turns, from the street's button (2026-12-30, owner): each figure appears as he says it, and the floors light one after another on
-     "two floors and a roof annex". Times are where the words start in 01_opening-v2.mp3 (the owner's second recording). */
-  /* -v2 recordings (2026-12-30, owner: the old villa and district name nowhere): the name is cut out of 01 and 05, every time after it is earlier. */
-  /* Times measured again 2026-12-19 from the recording's pauses (each cue where its phrase starts). */
-  const OPENING_CUES = [
-    { t: 1.27, fact: 'plot' },
-    { t: 3.32, fact: 'built' },
-    { t: 6.92, fact: 'beds' },
-    { t: 8.47, fact: 'baths' },
-    /* One floor at a time, each passing to the next (owner 12-18: "make each floor light up sequentially"):
-       "on two floors" (ground, then first) and "a roof annex". */
-    { t: 10.27, clearFacts: true, floors: [0] },
-    { t: 10.67, floors: [1] },
-    { t: 11.27, floors: [2] },
-    { t: 12.57, fact: 'courtyard', floors: [] },
-    { t: 14.02, clearFacts: true },
-  ];
-  /* A line said on its own (the welcome, "come with me"), pausing with the guide. */
-  const sayAlone = async (file, cues = null, ofHouse = false) => {
+  /* Lines said on their own, one after another, pausing with the guide: the landing's over the opening film, and the house's over the
+     live 3D house as it turns, from the street's button (2026-12-30, owner), where each figure appears as it is said and the floors
+     light one after another. */
+  const sayAlone = async (lines, ofHouse = false) => {
     run += 1;
     const token = run;
+    hush();
     paused = false;
     if (W()) W().paused = false;
     holding = false;
@@ -657,13 +696,22 @@
     described = false;
     sync();
     try {
-      try { clockOf(file).currentTime = 0; } catch (error) { /* not loaded yet: it is at its start */ } /* the cues read it */
-      const jobs = [say(token, file)];
-      if (cues) jobs.push(runCues(token, file, cues));
-      await Promise.all(jobs);
+      for (const step of lines) {
+        const { file, cues, house } = step;
+        try { clockOf(file).currentTime = 0; } catch (error) { /* not loaded yet: it is at its start */ } /* the cues read it */
+        if (step.lead) await sleep(token, step.lead * 1000);
+        const line = { done: false };
+        const jobs = [say(token, file).finally(() => { line.done = true; })];
+        if (cues) jobs.push(runCues(token, file, cues));
+        if (house && H() && H().houseView) jobs.push((async () => { if (house.at) await untilAudio(token, file, house.at, line); H().houseView(house, house.seconds); })());
+        try { await Promise.all(jobs); } catch (error) { await Promise.allSettled(jobs); throw error; }
+        if (step.rest) await sleep(token, step.rest * 1000);
+      }
     } catch (error) { if (error !== STOP) console.warn(error); }
     finally { if (token === run) { clearFacts(); lightFloors([]); described = describing; describing = false; sync(); } }
   };
+  /* The landing's words set off with the film's first picture. */
+  window.addEventListener('site-opening', () => { if (current < 0) sayAlone(LANDING); });
 
   /* ---------- Pause and resume (owner's PDF, board 6): the camera, the voice and the progress stop together; the
      visitor may look round; on resume the view goes back to the guide's way smoothly and carries on from the same
@@ -719,7 +767,7 @@
     /* The lines before this one, and how far into this one the voice is. */
     const spanOf = (step) => {
       const a = clockOf(lineFile(part, step));
-      const end = step.to != null ? step.to : (a && Number.isFinite(a.duration) ? a.duration : (a && a.length) || step.from + 1);
+      const end = step.to != null ? step.to : (a && Number.isFinite(a.duration) ? a.duration : (a && a.length) || step.len || step.from + 1);
       return Math.max(0.1, end - step.from);
     };
     const spans = part.steps.map(spanOf);
@@ -774,12 +822,9 @@
       const at = list.indexOf(current);
       return { count: list.length, at, part: at < 0 ? 0 : partProgress() };
     },
-    welcome: () => sayAlone('01_opening-v2.mp3', OPENING_CUES, true),
+    welcome: () => sayAlone(HOUSE, true),
     get describing() { return describing; },
     get described() { return described; },
-    /* its recording asked for ahead of the film it goes with */
-    readyComeWithMe: () => { voiceOf('03_ground_floor_intro.mp3'); fetchWhole('03_ground_floor_intro.mp3'); },
-    comeWithMe: () => sayAlone('03_ground_floor_intro.mp3'),
     hush: () => { run += 1; holding = false; paused = false; if (W()) W().paused = false; hush(); sync(); },
     preload: preloadVoices,
     /* Mute: every voice player silenced (the music is sound.js's). */

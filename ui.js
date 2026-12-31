@@ -917,6 +917,7 @@
   $.introSkip.addEventListener('click', async () => {
     if (introSkipped || screen !== 'descent') return;
     introSkipped = true;
+    if (G()) G().hush(); /* the landing's words go with it */
     const h = H();
     await h.opening.skip();
     toStreet();
@@ -1146,24 +1147,16 @@
     pv = makeView(level, box);
     pv.mix = 0;
     applyPlan();
-    /* "Come with me" starts with the film's first picture (2026-12-24, owner: "the guide starts talking before the
-       transition load pause the voice to start with the video"); with no film, once the plan is up. */
-    let line = null;
-    const speak = () => { if (g && !line) line = g.comeWithMe(); };
-    if (g) g.readyComeWithMe();
+    /* quiet on the way (2026-12-31, the new script): the guide speaks again once the plan has settled */
     for (let i = 0; i < 40 && (h.busy || h.mode !== 'building'); i += 1) await wait(100);
-    window.addEventListener('site-floor-film', speak, { once: true });
     await h.enterFloor(level);
-    window.removeEventListener('site-floor-film', speak);
     userPlan = false;
     if (h.mode !== 'floor') { rising = false; setBar(true); clearCaption('rise'); if (h.atStreet) toStreet(); else toRest(); return; }
-    speak();
     clearCaption('rise');
     setScreen('plan');
     setBar(true);
     await tweenView({ mix: 1 }, reduce ? 0 : 950, easeInOut);
     rising = false;
-    if (line) await Promise.race([line, wait(3500)]);
     if (screen === 'plan' && h.mode === 'floor' && !h.busy && planCtx.reason === 'guide' && !planCtx.touched && g && !g.running && !sheet) g.start(level ? Math.max(0, g.firstOfFloor(level)) : 0);
   };
 

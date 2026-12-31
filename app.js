@@ -302,11 +302,13 @@
     if (!document.hidden || !house) return;
     if (mode === 'building' && !busy) { house.play(0); speed = 0; resumeAt = performance.now() + RESUME_MS; }
   });
+  let glide = null; // the guide's move under way
   const stepHouse = (now, dt) => {
     if (houseMove) { stepMove(dt); return; }
     if (mode !== 'building' || busy || !house || atStreet) return;
     const held = !!(drag && drag.moved);
     if (turn.on) {
+      glide = null;
       const maxStep = MAX_STEP_DEG * Math.max(1, dt * 60);
       const braking = !held || now - turn.movedAt > HAND_STILL_MS;
       if (braking && !turn.braking) {
@@ -324,6 +326,16 @@
       house.set({ angle: turn.cur, elev: turn.tilt });
       speed = 0;
       return;
+    }
+    /* The guide's own move round the house (houseView, 2026-12-31): nearer, or higher; the turn goes on under it. */
+    if (glide && !guideWaits()) {
+      if (held || pinch) glide = null;
+      else {
+        glide.at = Math.min(1, glide.at + dt / glide.seconds);
+        const k = glide.at * glide.at * glide.at * (glide.at * (glide.at * 6 - 15) + 10);
+        house.set({ near: glide.near[0] + (glide.near[1] - glide.near[0]) * k, elev: glide.elev[0] + (glide.elev[1] - glide.elev[0]) * k });
+        if (glide.at >= 1) glide = null;
+      }
     }
     /* not while a hand is on it, nor while the window is not the one in front */
     speed = held || pinch || guideWaits() || now < resumeAt || !document.hasFocus() ? 0 : Math.min(1, speed + dt / EASE_SECONDS);
@@ -363,7 +375,7 @@
   const fingers = new Map();
   let pinch = null;
   const fingerGap = () => { const [a, b] = [...fingers.values()]; return b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; };
-  const nearBy = (factor) => { house.set({ near: clamp(house.view.near * factor, NEAR[0], NEAR[1]) }); resumeAt = performance.now() + RESUME_MS; };
+  const nearBy = (factor) => { glide = null; house.set({ near: clamp(house.view.near * factor, NEAR[0], NEAR[1]) }); resumeAt = performance.now() + RESUME_MS; };
   view.addEventListener('pointerdown', (event) => {
     if (mode !== 'building' || busy || atStreet) return;
     view.setPointerCapture(event.pointerId);
@@ -1895,6 +1907,12 @@
     get pictureCount() { return stripList.length; },
     lightRooms(names) { guideLit = names || []; paintRooms(); },
     /* The floors the guide names over the orbit ("two floors and a roof annex"), lit as a pointed-at floor, no tip or click. */
+    /* Where the camera goes to round the turning house as the guide describes it; a drag, a pinch or a move of the site ends it. */
+    houseView({ near, elev }, seconds = 3) {
+      if (!house || busy || mode !== 'building' || atStreet) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      glide = { at: 0, seconds, near: [house.view.near, clamp(near, NEAR[0], NEAR[1])], elev: [house.view.elev, clamp(elev, ELEV[0], ELEV[1])] };
+    },
     lightFloors(levels) { if (hoverLevel !== null) return; glowTargets.fill(0); (levels || []).forEach((level) => { glowTargets[level] = 1; }); },
     /* Where a floor's front corner is on screen (the hover tip's dot), for the guide's floor names; null off the orbit. */
     floorSpot(level) {
