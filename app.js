@@ -518,7 +518,7 @@
       }
       return new Blob(pieces).arrayBuffer();
     };
-    houseJob = Promise.all([import('./live-house/live-house.js?v=20261231zp'), twice(model), window.Live3DReady]);
+    houseJob = Promise.all([import('./live-house/live-house.js?v=20261231zr'), twice(model), window.Live3DReady]);
     houseJob.catch(() => tellHouse(null)); /* why: startHouse */
     return houseJob;
   };
@@ -1167,9 +1167,9 @@
     planAhead(f);
     window.dispatchEvent(new CustomEvent('site-plan', { detail: f.level }));
   }
-  /* Another floor's plan from the floor buttons, or the guide's way up: what stands over it comes down onto it and the
-     ceiling lifts off its rooms, or the same back, in the model (2026-12-30, owner; it was a plain fade, which is what the old pictures still do). */
-  const SWITCH_MS = 4200;
+  /* Another floor's plan from the floor buttons, or the guide's way up: the plans melt into each other in place, as in the films
+     before the live model (2026-12-31, owner: "make the transition between the two floors the one from before the 3D"). */
+  const SWITCH_MS = 750;
   const glideFloor = async (f) => {
     const from = planFloor.level;
     const base = { ...planTurn };
@@ -1183,11 +1183,8 @@
       if (!house) return;
       const u = easeSine(t);
       const v = planView || {};
-      /* Seen from above the floors part unseen: on the way the camera comes down to the side of the house and round to its
-         rest angle, as it stands when the ground floor opens (2026-12-30, owner: the floors must come apart here too). */
-      const side = tools.smooth(0, 0.36, t) * (1 - tools.smooth(0.6, 1, t));
       Object.assign(planTurn, { angle: between(base.angle, to, u), elev: between(base.elev, home.elev, u) });
-      house.set({ go: tools.passage(from, f.level, t), sec: 1, near: 1, still: null, k: 0, angle: between(planTurn.angle, tools.closeTo(HOUSE_REST.angle, planTurn.angle), side), elev: between(planTurn.elev, 27, side), box: v.box ? cardFit(v) : wholeStage(), zoom: v.zoom || 1, panX: v.panX || 0, panY: v.panY || 0 });
+      house.set({ go: tools.passage(from, f.level, t), sec: 1, near: 1, still: null, k: 0, angle: planTurn.angle, elev: planTurn.elev, box: v.box ? cardFit(v) : wholeStage(), zoom: v.zoom || 1, panX: v.panX || 0, panY: v.panY || 0 });
     });
     Object.assign(planTurn, home);
     landed = null;
