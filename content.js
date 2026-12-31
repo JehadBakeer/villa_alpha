@@ -1,6 +1,9 @@
 /* Everything a client would change lives here: names, floors, rooms, materials and the tour order.
    Room rect = [west, north, east, south] in metres, with the plot centred (10 by 30 m). "North" here is the rear of the plot and "south" the street. The true compass is handled by sun.bearing.
    Rects and floor areas are measured from the model (models\Wareef-A28-Neighbourhood.skp, 2026-11-17). eye and look = [x, z], where you land when you step into a room.
+   size, area and features on the ground floor (2026-12-31, owner: the infographics "more accurate and consistent"): measured
+   wall to wall in the site's own 3D model (live-house/model.bin); a room without them is measured from its rect. upTo marks a
+   place that is not a plain rectangle: its size is the longest each way, its area the true one.
    Status, price and the buyer answers are not in the model, so they stay unconfirmed until the owner gives them.
    ANSWERS at the end of this file fills the Questions panel. Put each answer in its a: '' and it replaces "Not confirmed yet". */
 const OAK = 'Oak boards';
@@ -21,7 +24,7 @@ const SITE = {
   frontHall: [2.0, 7.4],
   /* The old guided walk is switched off (every walkthrough is the money-shot tour); this order is kept for the room guide. */
   tour: ['Entry', 'Majlis', 'Dining', 'Courtyard', 'Family Living', 'Kitchen', 'Rear Garden', 'Stair Hall'],
-  summary: 'Four bedrooms over two floors and a roof annex with its own majlis, around a central courtyard, on a 10 by 30 metre plot.',
+  summary: 'Four bedrooms over two floors and a roof annex with its own majlis, around a inner courtyard, on a 10 by 30 metre plot.',
   floors: [
     {
       number: '01',
@@ -31,13 +34,13 @@ const SITE = {
       beds: '0',
       baths: '4',
       area: '150',
-      text: 'Guests come in from the street to the majlis and the dining room. The family living room, kitchen and the rear garden sit behind the central courtyard, around the stair.',
+      text: 'Guests come in from the street to the majlis and the dining room. The family living room, kitchen and the rear garden sit behind the inner courtyard, around the stair.',
       rooms: [
-        { name: 'Majlis', rect: [-3.0, 4.5, 1.0, 8.68], eye: [1.6, 5.1], look: [-2.8, 7.9], floor: PORCELAIN, walls: PLASTER, note: 'The guests\' majlis on the street front, with a window onto the central courtyard.' },
+        { name: 'Majlis', rect: [-3.0, 4.5, 1.0, 8.68], eye: [1.6, 5.1], look: [-2.8, 7.9], size: [3.7, 4.1], area: 15, features: [{ label: ['الجلسة', 'Seating'], value: ['كنبتان وكرسيان', 'Two sofas, two armchairs'] }, { label: ['النوافذ', 'Windows'], value: ['على الفناء الأمامي والداخلي', 'Front court and inner courtyard'] }], floor: PORCELAIN, walls: PLASTER, note: 'The guests\' majlis, beside the main entrance and open to the dining room.' },
         { name: 'Entry', rect: [1.0, 4.5, 2.8, 8.68], eye: [2.0, 8.0], look: [1.6, 1.5], floor: PORCELAIN, walls: PLASTER, note: 'The guest entrance from the front court, opening onto the majlis and the dining room.' },
-        { name: 'Dining', rect: [0.95, -0.4, 4.83, 4.5], eye: [1.35, 4.2], look: [4.3, 0.4], floor: PORCELAIN, walls: PLASTER, note: 'A table for eight beside tall glass onto the central courtyard.' },
-        { name: 'Family Living', rect: [-3.0, -5.3, 2.2, -0.4], eye: [0.9, -0.9], look: [-2.8, -5.0], floor: PORCELAIN, walls: PLASTER, note: 'The family room, with glass onto the courtyard on one side and a window onto the rear garden on the other.' },
-        { name: 'Kitchen', rect: [0.95, -12.85, 4.83, -7.15], eye: [1.45, -7.55], look: [4.5, -11.6], floor: PORCELAIN, walls: PLASTER, note: 'A kitchen with an island, at the back of the house beside the rear garden.' },
+        { name: 'Dining', rect: [0.95, -0.4, 4.83, 4.5], eye: [1.35, 4.2], look: [4.3, 0.4], size: [3.9, 4.8], area: 19, features: [{ label: ['الطاولة', 'Table'], value: ['٨ مقاعد', '8 seats'] }, { label: ['النوافذ', 'Windows'], value: ['على الفناء الداخلي', 'Inner courtyard'] }], floor: PORCELAIN, walls: PLASTER, note: 'An oak table for eight beside floor-to-ceiling glass, between the majlis and the family living room.' },
+        { name: 'Family Living', rect: [-3.0, -5.3, 2.2, -0.4], eye: [0.9, -0.9], look: [-2.8, -5.0], size: [4.7, 5.1], area: 24, features: [{ label: ['النوافذ', 'Windows'], value: ['على الفناء الداخلي والحديقة', 'Inner courtyard and rear garden'] }, { label: ['بجوارها', 'Beside it'], value: ['الدرج إلى الدور الأول', 'Stairs to the first floor'] }], floor: PORCELAIN, walls: PLASTER, note: 'The family room, with a TV wall and a bookcase, between the dining room and the kitchen.' },
+        { name: 'Kitchen', rect: [0.95, -12.85, 4.83, -7.15], eye: [1.45, -7.55], look: [4.5, -11.6], size: [3.8, 5.6], area: 21, features: [{ label: ['الجزيرة', 'Island'], value: ['سطح حجري وكرسيان', 'Stone top, two stools'] }, { label: ['النوافذ', 'Windows'], value: ['على الحديقة الخلفية', 'Rear garden'] }], floor: PORCELAIN, walls: PLASTER, note: 'A kitchen at the back of the house, with the fridge, sink, hob and oven along one wall.' },
       ],
       spaces: [
         { name: 'Courtyard', rect: [-3.0, -0.4, 0.85, 4.45], eye: [3.9, 3.0], look: [-2.5, 1.6], floor: PAVING, walls: LIMESTONE, open: true, note: 'An open court in the middle of the house, seen through glass from the dining and family rooms.' },
@@ -46,13 +49,13 @@ const SITE = {
         { name: 'Guest Washbasins', rect: [2.8, 5.6, 4.83, 7.2], eye: [2.6, 6.4], look: [4.5, 6.4], floor: PORCELAIN, walls: PLASTER, note: 'Washbasins for the majlis, off the entry.' },
         { name: 'Guest WC', rect: [2.8, 7.3, 4.83, 8.6], eye: [3.0, 7.6], look: [4.5, 8.3], floor: MATT_PORCELAIN, walls: PLASTER, note: 'A washroom for guests, near the entrance.' },
         { name: 'Family WC', rect: [3.5, -6.9, 4.83, -5.3], eye: [3.6, -6.1], look: [4.6, -6.1], floor: MATT_PORCELAIN, walls: PLASTER, note: 'A washroom by the family hall.' },
-        { name: 'Service Room', rect: [0.95, -14.85, 3.6, -12.95], eye: [1.4, -13.2], look: [3.3, -14.5], floor: PORCELAIN, walls: PLASTER, note: 'A bedroom for household help, off the kitchen, with its own bathroom.' },
+        { name: 'Service Room', rect: [0.95, -14.85, 3.6, -12.95], eye: [1.4, -13.2], look: [3.3, -14.5], size: [1.8, 2.6], area: 5, floor: PORCELAIN, walls: PLASTER, note: 'A bedroom for household help, off the kitchen, with its own bathroom.' },
         { name: 'Service Bath', rect: [3.6, -14.85, 4.83, -12.95], eye: [3.8, -13.9], look: [4.7, -14.5], floor: MATT_PORCELAIN, walls: PLASTER, note: 'The service room\'s bathroom.' },
         { name: 'Guard Room', rect: [2.9, 12.0, 4.75, 14.8], eye: [3.1, 13.9], look: [4.5, 12.4], floor: PORCELAIN, walls: PLASTER, note: 'A guard room at the street gate, with its own door and bathroom.' },
         { name: 'Guard Bath', rect: [3.0, 10.67, 4.75, 11.8], eye: [3.2, 11.6], look: [4.5, 11], floor: MATT_PORCELAIN, walls: PLASTER, note: 'The guard room\'s bathroom.' },
-        { name: 'Rear Garden', rect: [-4.8, -14.85, 0.85, -5.3], eye: [-0.2, -7.8], look: [-4.0, -14.0], floor: PAVING, walls: LIMESTONE, open: true, note: 'A walled garden behind the house, with seating under a pergola and planted beds along the walls.' },
-        { name: 'Side Path', rect: [-4.85, -5.3, -3.05, 8.7], eye: [-3.9, 0], look: [-3.9, -5], noSize: true, floor: PAVING, walls: LIMESTONE, open: true, note: 'The path along the side of the house, from the front court to the rear garden.' },
-        { name: 'Parking Court', rect: [-4.85, 8.7, 2.8, 15.0], eye: [-1, 12], look: [-4, 9.5], floor: PAVING, walls: LIMESTONE, open: true, note: 'The front court behind the street gates, with parking and the path to the guest entrance.' },
+        { name: 'Rear Garden', rect: [-4.8, -14.85, 0.85, -5.3], eye: [-0.2, -7.8], look: [-4.0, -14.0], size: [5.6, 9.5], area: 50, upTo: true, features: [{ label: ['الجلسة', 'Seating'], value: ['٤ كراسٍ تحت برجولة', '4 armchairs under a pergola'] }, { label: ['يفتح على', 'Opens onto'], value: ['مدخل العائلة والممر الجانبي', 'Family entrance and side path'] }], floor: PAVING, walls: LIMESTONE, open: true, note: 'A walled garden behind the house, with a wooden pergola and planted beds along the wall.' },
+        { name: 'Side Path', rect: [-4.85, -5.3, -3.05, 8.7], eye: [-3.9, 0], look: [-3.9, -5], size: [1.8, 14.1], area: 25, features: [{ label: ['يبدأ من', 'Starts at'], value: ['الفناء الأمامي', 'Front court'] }, { label: ['ينتهي عند', 'Ends at'], value: ['الحديقة الخلفية', 'Rear garden'] }], floor: PAVING, walls: LIMESTONE, open: true, note: 'The path along the side of the house, past the inner courtyard.' },
+        { name: 'Parking Court', rect: [-4.85, 8.7, 2.8, 15.0], eye: [-1, 12], look: [-4, 9.5], size: [6.1, 7.6], area: 43, upTo: true, features: [{ label: ['المواقف', 'Parking'], value: ['خلف بوابة السيارات', 'Behind the car gate'] }, { label: ['يفتح على', 'Opens onto'], value: ['باب الفيلا والممر الجانبي', 'Front door and side path'] }], floor: PAVING, walls: LIMESTONE, open: true, note: 'The court between the street gates and the front door, with the majlis window beside it.' },
       ],
       people: [],
     },
@@ -67,7 +70,7 @@ const SITE = {
       text: 'The primary suite on the street front, three more bedrooms at the back, and an upper family lounge around the stair.',
       rooms: [
         { name: 'Primary Suite', rect: [-2.8, 4.7, 1.1, 10.8], eye: [0.48, 6.62], look: [-2.6, 9.1], floor: OAK, walls: PLASTER, note: 'On the street front, with a dressing room, its own bathroom and a corner balcony.' },
-        { name: 'Bedroom 02', rect: [-2.76, -5.1, 0.9, -0.4], eye: [0.4, -3.95], look: [-2.6, -0.8], floor: OAK, walls: PLASTER, note: 'Two single beds, with a window onto the central courtyard.' },
+        { name: 'Bedroom 02', rect: [-2.76, -5.1, 0.9, -0.4], eye: [0.4, -3.95], look: [-2.6, -0.8], floor: OAK, walls: PLASTER, note: 'Two single beds, with a window onto the inner courtyard.' },
         { name: 'Bedroom 03', rect: [-2.76, -9.1, 0.8, -5.3], eye: [0.35, -6.45], look: [-2.5, -9.0], floor: OAK, walls: PLASTER, note: 'A bedroom with a desk, looking over the rear garden.' },
         { name: 'Bedroom 04', rect: [1.0, -12.8, 4.8, -7.2], eye: [1.65, -7.6], look: [4.4, -11.5], floor: OAK, walls: PLASTER, note: 'At the back of the house, with a desk and its own bathroom.' },
       ],
@@ -104,6 +107,31 @@ const SITE = {
   ],
 };
 
+/* The figures of the house, in one place (2026-12-31): the guide's captions, the cards, the first page and the end sheet all
+   read these, so they cannot disagree with each other. What the guide says aloud must match them too.
+   Each figure is [Arabic, English] as { value, label }. about: true puts "about" before it. */
+const AR_DIGITS = (text) => String(text).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+const HOUSE = { plot: 300, plotSize: [10, 30], floors: SITE.floors.map((f) => Number(f.area)), beds: 4, baths: 8 };
+HOUSE.built = HOUSE.floors.reduce((sum, area) => sum + area, 0);
+const areaFigure = (n, label, about = true) => ({ value: [`${about ? 'نحو ' : ''}${AR_DIGITS(n)} م²`, `${about ? 'About ' : ''}${n} m²`], label });
+window.SiteFigures = {
+  house: HOUSE,
+  plot: areaFigure(HOUSE.plot, ['مساحة الأرض', 'Plot'], false),
+  built: areaFigure(HOUSE.built, ['مساحة البناء', 'Built area']),
+  beds: { value: [AR_DIGITS(HOUSE.beds), String(HOUSE.beds)], label: ['غرف نوم', 'Bedrooms'] },
+  baths: { value: [AR_DIGITS(HOUSE.baths), String(HOUSE.baths)], label: ['دورات مياه', 'Bathrooms'] },
+  courtyard: { value: ['', ''], label: ['فناء داخلي', 'Inner courtyard'] },
+  ground: areaFigure(HOUSE.floors[0], ['الدور الأرضي', 'Ground floor']),
+  first: areaFigure(HOUSE.floors[1], ['الدور الأول', 'First floor']),
+  roof: areaFigure(HOUSE.floors[2], ['الملحق العلوي', 'Roof annex']),
+};
+/* The stop in front of the house has no room on the plan: its card is about the whole house. */
+SITE.outside = {
+  name: 'Outside', plot: true, size: HOUSE.plotSize, area: HOUSE.plot,
+  features: [SiteFigures.built, { label: ['الأدوار', 'Floors'], value: ['دوران وملحق علوي', 'Two and a roof annex'] }, SiteFigures.beds, SiteFigures.baths],
+  note: 'Light walls and dark wood slats, with a front court behind the street gates.',
+};
+
 const ANSWERS = [
   { topic: 'Layout and family life', items: [
     { q: 'How many floors are there?', a: 'Two full floors and a roof annex with a majlis, a bathroom and the laundry.' },
@@ -119,7 +147,7 @@ const ANSWERS = [
   ] },
   { topic: 'Outside', items: [
     { q: 'How big is the plot?', a: '10 by 30 metres, or 300 m².' },
-    { q: 'Is there a garden?', a: 'A walled rear garden, a central courtyard open to the sky, and terraces on the roof.' },
+    { q: 'Is there a garden?', a: 'A walled rear garden, a inner courtyard open to the sky, and terraces on the roof.' },
     { q: 'Is there a pool?', a: 'No pool is shown in the model.' },
     { q: 'How many cars fit? Is parking covered?', a: 'The front court behind the vehicle gate takes the car. Ask the office how many cars it takes.' },
     { q: 'How is the garden watered? Who looks after it?', a: '' },
