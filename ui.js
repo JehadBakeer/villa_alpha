@@ -184,10 +184,12 @@
     call: ['اتصال', 'Call'],
     whatsappUs: ['راسلنا على واتساب', 'Message us on WhatsApp'],
     whatsappSoon: ['واتساب متاح قريبا', 'WhatsApp is coming soon'],
+    visitChat: ['السلام عليكم، أرغب في زيارة فيلا الفا.', 'Hello, I would like to visit Alpha villa.'],
+    makeChat: ['السلام عليكم، أرغب في إنشاء جولة ثلاثية الأبعاد لمنزلي.', 'Hello, I would like a 3D tour made for my home.'],
   };
   /* [short Arabic, Arabic title, English] for each floor */
   /* Direct contact for visit requests (owner to fill in): shown when a request cannot be sent, and on the end sheet. */
-  const CONTACT = { whatsapp: '', phone: '' };
+  const CONTACT = { whatsapp: '966540639213', phone: '' };
   const FLOORS = [['الأرضي', 'الدور الأرضي', 'Ground floor'], ['الأول', 'الدور الأول', 'First floor'], ['الملحق', 'الملحق العلوي', 'Roof annex']];
   const t = (key, ...args) => { const v = TEXT[key]; const pair = typeof v === 'function' ? v(...args) : v; return ar() ? pair[0] : pair[1]; };
   const floorShort = (level) => (ar() ? FLOORS[level][0] : FLOORS[level][2].split(' ')[0]);
@@ -2784,10 +2786,10 @@
   };
   const hasContact = () => !!(CONTACT.whatsapp || CONTACT.phone);
   const callLink = () => (CONTACT.phone ? `<a class="wx-main" style="text-decoration:none;background:#dce6e9;color:#1c2a31 !important" href="tel:${CONTACT.phone}">${t('call')}</a>` : '');
-  /* PLACEHOLDER (owner 12-23: "make the whats app a place holder for now"): with no number in CONTACT.whatsapp the button
-     only says it is coming; fill the number in (digits with the country code, no +) and it opens the chat. */
-  const whatsappButton = (title = 'visitTitle') => (CONTACT.whatsapp
-    ? `<a class="wx-second wx-wa" data-x="wa" href="https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(`${t(title)} – ${t('brand')} A28`)}" target="_blank" rel="noopener">${ICON.whatsapp}<span>${t('whatsappUs')}</span></a>`
+  /* Opens the owner's chat with the message already written (owner 12-31); WhatsApp leaves pressing send to the visitor.
+     The number is digits with the country code, no +; with none in CONTACT.whatsapp the button only says it is coming. */
+  const whatsappButton = (chat) => (CONTACT.whatsapp
+    ? `<a class="wx-second wx-wa" data-x="wa" href="https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(t(chat))}" target="_blank" rel="noopener">${ICON.whatsapp}<span>${t('whatsappUs')}</span></a>`
     : `<button class="wx-second wx-wa" type="button" data-x="wa">${ICON.whatsapp}<span aria-live="polite">${t('whatsappUs')}</span></button>`);
   const whatsappSoon = (button) => {
     if (CONTACT.whatsapp) return;
@@ -2819,8 +2821,8 @@
     };
     const state = { name: '', phone: '', whatsapp: '', when: '', city: '', type: '', ...visitDraft, honey: '' };
     const PAGES = [
-      { key: 'visit', title: 'visitTitle', sub: 'visitSub', sent: 'sent', field: 'when', ask: 'visitWhen', need: 'needWhen', list: VISIT_WHEN, status: '' },
-      { key: 'make', title: 'makeTitle', sub: 'makeSub', sent: 'makeSent', field: 'type', ask: 'makeType', need: 'needType', list: MAKE_TYPE, status: '' },
+      { key: 'visit', title: 'visitTitle', chat: 'visitChat', sub: 'visitSub', sent: 'sent', field: 'when', ask: 'visitWhen', need: 'needWhen', list: VISIT_WHEN, status: '' },
+      { key: 'make', title: 'makeTitle', chat: 'makeChat', sub: 'makeSub', sent: 'makeSent', field: 'type', ask: 'makeType', need: 'needType', list: MAKE_TYPE, status: '' },
     ];
     let at = 0;
     let mine = null;
@@ -2869,7 +2871,7 @@
           <p id="wx-msg-${page.key}" class="wx-msg${failed ? ' is-bad' : ''}" data-x="msg" role="status" aria-live="polite" tabindex="-1">${failed ? t(hasContact() ? 'failedContact' : 'failed') : ''}</p>
           ${failed ? callLink() : ''}
           <button class="wx-main wx-send" type="submit" data-x="send">${t(failed ? 'retry' : 'send')}</button>
-          ${whatsappButton(page.title)}
+          ${whatsappButton(page.chat)}
           <button class="wx-text" type="button" data-x="cancel">${t('cancel')}</button>
         </form>`;
       whatsappSoon(box.querySelector('[data-x="wa"]'));
