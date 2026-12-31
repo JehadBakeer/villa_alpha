@@ -33,7 +33,7 @@
   const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const DIGITS = '٠١٢٣٤٥٦٧٨٩';
   /* Numbers in Arabic-Indic digits in Arabic (board 10: "٤ × ٤٫٢ م", "نحو ١٧ م²"). */
-  const num = (value) => (ar() ? String(value).replace(/\d/g, (d) => DIGITS[d]).replace(/\./g, '٫') : String(value));
+  const num = (value) => (ar() ? String(value).replace(/(\d)\.(?=\d)/g, '$1٫').replace(/\d/g, (d) => DIGITS[d]) : String(value));
   const store = {
     get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (error) { return null; } },
     set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) { /* private window */ } },
@@ -71,11 +71,11 @@
     freeNote: ['اختر غرفة لتدخلها، أو ابدأ جولة الدور', 'Pick a room to go in, or start the floor tour'],
     /* Each loading page picture's name and what it shows, in the order of SHOWS (2026-12-26, owner: "a description for each") */
     landShows: [
-      ['فيلا الفا', 'فيلا في الرياض من دورين وملحق على السطح، ٤ غرف نوم وبناء نحو ٣٦٤ م².', 'Alpha villa', 'A villa in Riyadh: two floors and a roof annex, 4 bedrooms and about 364 m² built.'],
+      ['فيلا الفا', 'فيلا في الرياض من دورين وملحق علوي، ٤ غرف نوم ومساحة بناء ' + SiteFigures.built.value[0] + '.', 'Alpha villa', 'A villa in Riyadh: two floors and a roof annex, 4 bedrooms and ' + SiteFigures.built.value[1].toLowerCase() + ' built.'],
       ['المدخل الرئيسي', 'باب من الخشب بين إضاءتين هادئتين، وبجواره نافذة المجلس.', 'Main entrance', 'A wooden door between two soft wall lights, with the majlis window beside it.'],
-      ['المجلس', 'جلسة للضيوف بجوار نافذة عالية تطل على المدخل.', 'Majlis', 'Seating for guests beside a tall window that looks onto the entrance.'],
-      ['صالة العائلة', 'جلسة واسعة بجوار الدرج، بزجاج يطل على الفناء.', 'Family living', 'A wide sofa beside the stair, with glass onto the courtyard.'],
-      ['غرفة الطعام', 'طاولة لثمانية أشخاص بجوار زجاج عالٍ يطل على الفناء.', 'Dining room', 'A table for eight beside tall glass onto the courtyard.'],
+      ['المجلس', 'جلسة للضيوف بجوار نافذة عالية تطل على الفناء الأمامي.', 'Majlis', 'Seating for guests beside a tall window onto the front court.'],
+      ['صالة العائلة', 'جلسة واسعة بجوار الدرج، بزجاج يطل على الفناء الداخلي.', 'Family living', 'A wide sofa beside the stairs, with glass onto the inner courtyard.'],
+      ['غرفة الطعام', 'طاولة لثمانية أشخاص بجوار زجاج عالٍ يطل على الفناء الداخلي.', 'Dining room', 'A table for eight beside tall glass onto the inner courtyard.'],
       ['المطبخ', 'جزيرة واسعة وخزائن فاتحة بلمسات من الخشب، بجوار الحديقة الخلفية.', 'Kitchen', 'A wide island and light cabinets with touches of wood, beside the rear garden.'],
       ['الحديقة الخلفية', 'حديقة مسوّرة خلف المنزل، بجلسة تحت برجولة.', 'Rear garden', 'A walled garden behind the house, with seating under a pergola.'],
     ],
@@ -101,7 +101,8 @@
     whole: ['كامل المخطط', 'Whole plan'],
     floorMat: ['الأرضية', 'Floor'],
     wallMat: ['الجدران', 'Walls'],
-    aboutRoom: ['عن الغرفة', 'About the room'],
+    aboutRoom: ['عن المكان', 'About this place'],
+    aboutHouse: ['عن الفيلا', 'About the villa'],
     houseView: ['خارج المنزل', 'House view'],
     planOf: (level) => [`مخطط ${FLOORS[level][1]}`, `${FLOORS[level][2]} plan`],
     startDoor: ['نبدأ من باب الفيلا', 'We start at the front door'],
@@ -126,12 +127,14 @@
     dims: ['الأبعاد', 'Size'],
     area: ['المساحة', 'Area'],
     about: (n) => [`نحو ${n} م²`, `About ${n} m²`],
+    upTo: (size) => [`حتى ${size}`, `Up to ${size}`],
     metres: (a, b) => [`${a} × ${b} م`, `${a} × ${b} m`],
-    finishes: ['التشطيبات', 'Finishes'],
     locate: (room) => [`موقع ${room} في المخطط`, `Show ${room} on the plan`],
+    locateHere: ['الموقع في المخطط', 'Show this spot on the plan'],
     close: ['إغلاق', 'Close'],
     endTitle: ['انتهت جولة الفا', 'That was the Alpha tour'],
-    endFacts: ['٤ غرف نوم، بناء نحو ٣٦٤ م²', '4 bedrooms · about 364 m² built'],
+    /* the figures come from content.js (SiteFigures), like the guide's captions and the cards */
+    endFacts: () => [`${SiteFigures.beds.value[0]} ${SiteFigures.beds.label[0]}، ${SiteFigures.built.label[0]} ${SiteFigures.built.value[0]}`, `${SiteFigures.beds.value[1]} bedrooms · ${SiteFigures.built.value[1].toLowerCase()} built`],
     demoTitle: ['هنا تنتهي النسخة التجريبية', 'The demo ends here'],
     demoText: ['الدور الأرضي والدور الأول متاحان الآن بالكامل. الملحق العلوي قيد التجهيز.', 'The ground and first floors are open now. The roof annex is still being prepared.'],
     demoGround: ['ادخل الدور الأرضي', 'See the ground floor'],
@@ -623,6 +626,7 @@
     capKind = kind;
     capTarget = target;
     $.caption.setAttribute('aria-live', kind === 'fact' ? 'off' : 'polite');
+    $.caption.classList.toggle('is-fact', kind === 'fact');
     $.caption.innerHTML = htmlText;
     $.caption.hidden = false;
     if (target) { target.classList.add('is-call'); requestAnimationFrame(placeLine); } else $.hintLine.classList.remove('is-on');
@@ -823,7 +827,7 @@
     const d = event.detail || {};
     if (d.type === 'state') { paintMid(); paintPlanBar(); }
     if (d.type === 'fact') {
-      if (d.text) caption(d.value ? `<b>${d.value}</b> ${d.label}` : d.label, { kind: 'fact' });
+      if (d.text) caption(d.value ? `<span>${d.label}</span><b>${d.value}</b>` : `<b>${d.label}</b>`, { kind: 'fact' });
       else clearCaption('fact');
     }
     if (d.type === 'part') onPart(d.index, d.part);
@@ -1574,7 +1578,7 @@
     popItem = item;
     labelItems.forEach((i) => i.el.classList.toggle('is-picked', i === item));
     const size = sizeOf(item.stop);
-    const sizeLine = size ? `${t('metres', fmt(size.small), fmt(size.big))}${ar() ? '، ' : ' · '}${t('about', num(size.area))}` : '';
+    const sizeLine = size ? `${sizeText(size)}${ar() ? '، ' : ' · '}${t('about', num(size.area))}` : '';
     pop.innerHTML = `<b>${roomName(item.stop)}</b>${sizeLine ? `<small>${sizeLine}</small>` : ''}<span class="wx-dotpop-go">${item.stop === 'outside' ? (ar() ? 'اذهب إلى هناك' : 'Go there') : ar() ? 'ادخل الغرفة' : 'Go in'}</span>`;
     if (popAnim) { popAnim.cancel(); popAnim = null; }
     pop.style.visibility = 'hidden';
@@ -2301,11 +2305,15 @@
   const sizeOf = (key) => {
     if (!key || !H()) return null;
     const { space } = roomFacts(key);
-    if (!space || !space.rect || space.noSize) return null;
-    const a = Math.abs(space.rect[2] - space.rect[0]);
-    const b = Math.abs(space.rect[3] - space.rect[1]);
-    return { small: Math.min(a, b), big: Math.max(a, b), area: Math.round(a * b * 2) / 2 };
+    return space && !space.plot ? measure(space) : null;
   };
+  /* A place's size and area, as shown everywhere: the ones measured in the model (content.js size, area), or else its rect. */
+  const measure = (space) => {
+    if (!space || space.noSize || !(space.size || space.rect)) return null;
+    const [a, b] = space.size || [Math.abs(space.rect[2] - space.rect[0]), Math.abs(space.rect[3] - space.rect[1])];
+    return { small: Math.min(a, b), big: Math.max(a, b), area: Math.round(space.area || a * b), upTo: !!space.upTo };
+  };
+  const sizeText = (size) => { const text = t('metres', fmt(size.small), fmt(size.big)); return size.upTo ? t('upTo', text) : text; };
   const paintRoom = () => {
     const room = shownRoom();
     $.roomName.textContent = room ? roomName(room) : '';
@@ -2314,7 +2322,7 @@
     nameFloorBtn();
     const size = screen === 'room' ? sizeOf(room) : null;
     $.sizeChip.hidden = true; /* one info button only, the "i" (owner 12-18: "there are two infographic buttons, make only one, the icon") */
-    if (size) $.sizeChip.textContent = `${t('metres', fmt(size.small), fmt(size.big))}${ar() ? '، ' : ' · '}${t('about', num(size.area))}`;
+    if (size) $.sizeChip.textContent = `${sizeText(size)}${ar() ? '، ' : ' · '}${t('about', num(size.area))}`;
     $.sizeChip.setAttribute('aria-label', `${t('details')}: ${$.sizeChip.textContent}`);
   };
   /* Outside the guided walkthrough the guide waits: the play button glows for a few moments to offer him, and keeps
@@ -2587,6 +2595,7 @@
     });
   };
   const roomFacts = (key) => {
+    if (key === 'outside') return { level: 0, space: SITE.outside };
     const h = H();
     const level = h.levelOfStop(key);
     const f = h.plans.floors.find((item) => item.level === level);
@@ -2605,53 +2614,30 @@
     const key = w && w.room;
     const { level, space } = roomFacts(key);
     const tr = (text) => (ar() && window.siteLanguage ? window.siteLanguage.tr(text) : text);
-    let dims = '';
-    if (space && space.rect && !space.noSize) {
-      const a = Math.abs(space.rect[2] - space.rect[0]);
-      const b = Math.abs(space.rect[3] - space.rect[1]);
-      const big = Math.max(a, b);
-      const small = Math.min(a, b);
-      dims = `<div class="wx-dims"><div><span>${t('dims')}</span><b>${t('metres', fmt(small), fmt(big))}</b></div><div><span>${t('area')}</span><b>${t('about', num(Math.round(a * b * 2) / 2))}</b></div></div><div class="wx-rule"></div>`;
+    /* One card on every device (2026-12-31, owner: "more accurate and consistent"): the same tiles in the same order, size and
+       area first, then what the place has, then its floor and walls, and one line about it. A computer docks it at the side. */
+    /* "60 x 120" stays on one line */
+    const tile = (label, value) => `<div class="wx-tile"><span>${label}</span><b>${String(value).replace(/ ([x×]) /g, '\u00a0$1\u00a0')}</b></div>`;
+    const said = (pair) => pair[ar() ? 0 : 1];
+    const size = measure(space);
+    const tiles = [];
+    if (size) {
+      tiles.push(tile(space.plot ? said(SiteFigures.plot.label) : t('area'), space.plot ? said(SiteFigures.plot.value) : t('about', num(size.area))));
+      tiles.push(tile(t('dims'), sizeText(size)));
     }
-    /* A computer (2026-12-17, owner: "the infographic on the desktop ... suits a phone"): a panel docked at the side, the
-       room's facts as tiles (size, area, floor, walls), its note, and the actions side by side. */
-    if (desk()) {
-      let tiles = '';
-      if (space && space.rect && !space.noSize) {
-        const a = Math.abs(space.rect[2] - space.rect[0]);
-        const b = Math.abs(space.rect[3] - space.rect[1]);
-        tiles += `<div class="wx-tile"><span>${t('dims')}</span><b>${t('metres', fmt(Math.min(a, b)), fmt(Math.max(a, b)))}</b></div><div class="wx-tile"><span>${t('area')}</span><b>${t('about', num(Math.round(a * b * 2) / 2))}</b></div>`;
-      }
-      if (space && typeof space.floor === 'string') tiles += `<div class="wx-tile"><span>${t('floorMat')}</span><b>${tr(space.floor)}</b></div>`;
-      if (space && typeof space.walls === 'string') tiles += `<div class="wx-tile"><span>${t('wallMat')}</span><b>${tr(space.walls)}</b></div>`;
-      const about = space && space.note ? num(tr(space.note)) : '';
-      detailsEl.classList.add('is-desk');
-      detailsEl.innerHTML = `
-        <div class="wx-details-head"><span class="wx-details-floor">${floorTitle(level || 0)}</span><button class="wx-close" type="button" data-x="close" aria-label="${t('close')}">${ICON.close}</button></div>
-        <h2 id="wx-details-title">${roomName(key)}</h2>
-        ${tiles ? `<div class="wx-tiles">${tiles}</div>` : ''}
-        ${about ? `<h3>${t('aboutRoom')}</h3><p class="wx-details-text">${about}</p>` : ''}
-        <div class="wx-details-acts"><button class="wx-main" type="button" data-x="locate">${t('locate', roomName(key))}</button><button class="wx-second" type="button" data-x="visit">${t('visitBtn')}</button></div>
-        <div class="wx-details-lang"><span class="wx-details-brand">${t('brand')} A28</span><button class="wx-text" type="button" data-x="lang" lang="${ar() ? 'en' : 'ar'}">${t('lang')}</button></div>`;
-      detailsEl.querySelector('[data-x="visit"]').addEventListener('click', () => { closeDetails(false); showVisit(); });
-      detailsEl.querySelector('[data-x="close"]').addEventListener('click', () => closeDetails(true));
-      detailsEl.querySelector('[data-x="locate"]').addEventListener('click', () => { closeDetails(false); openPlanFromRoom(); });
-      detailsEl.querySelector('[data-x="lang"]').addEventListener('click', () => { switchLanguage(); const btn = detailsEl && detailsEl.querySelector('[data-x="lang"]'); if (btn) btn.focus(); });
-      return;
-    }
-    detailsEl.classList.remove('is-desk');
-    const finishes = space ? [space.floor, space.walls].filter((v) => typeof v === 'string').map(tr) : [];
-    const note = space && space.note ? tr(space.note) : '';
-    const text = num([finishes.join(ar() ? '، ' : ', '), note].filter(Boolean).join('. '));
+    ((space && space.features) || []).forEach((f) => tiles.push(tile(said(f.label), said(f.value))));
+    if (space && typeof space.floor === 'string') tiles.push(tile(t('floorMat'), num(tr(space.floor))));
+    if (space && typeof space.walls === 'string') tiles.push(tile(t('wallMat'), num(tr(space.walls))));
+    const about = space && space.note ? num(tr(space.note)) : '';
+    const side = desk();
+    detailsEl.classList.toggle('is-desk', side);
     detailsEl.innerHTML = `
-      <div class="wx-details-head"><span class="wx-details-brand">${t('brand')} A28</span><button class="wx-close" type="button" data-x="close" aria-label="${t('close')}">${ICON.close}</button></div>
+      <div class="wx-details-head"><span class="wx-details-floor">${space && space.plot ? `${t('brand')} A28` : floorTitle(level || 0)}</span><button class="wx-close" type="button" data-x="close" aria-label="${t('close')}">${ICON.close}</button></div>
       <h2 id="wx-details-title">${roomName(key)}</h2>
-      <p class="wx-details-floor">${floorTitle(level || 0)}</p>
-      <div class="wx-rule"></div>
-      ${dims}
-      ${text ? `<h3>${t('finishes')}</h3><p class="wx-details-text">${text}</p>` : ''}
-      <button class="wx-main" type="button" data-x="locate">${t('locate', roomName(key))}</button>
-      <div class="wx-details-lang"><button class="wx-text" type="button" data-x="visit">${t('visitBtn')}</button><button class="wx-text" type="button" data-x="lang" lang="${ar() ? 'en' : 'ar'}">${t('lang')}</button></div>`;
+      ${tiles.length ? `<div class="wx-tiles">${tiles.join('')}</div>` : ''}
+      ${about ? `<h3>${t(space.plot ? 'aboutHouse' : 'aboutRoom')}</h3><p class="wx-details-text">${about}</p>` : ''}
+      <div class="wx-details-acts"><button class="wx-main" type="button" data-x="locate">${space && space.plot ? t('locateHere') : t('locate', roomName(key))}</button><button class="wx-second" type="button" data-x="visit">${t('visitBtn')}</button></div>
+      <div class="wx-details-lang"><span class="wx-details-brand">${space && space.plot ? '' : `${t('brand')} A28`}</span><button class="wx-text" type="button" data-x="lang" lang="${ar() ? 'en' : 'ar'}">${t('lang')}</button></div>`;
     detailsEl.querySelector('[data-x="visit"]').addEventListener('click', () => { closeDetails(false); showVisit(); });
     detailsEl.querySelector('[data-x="close"]').addEventListener('click', () => closeDetails(true));
     detailsEl.querySelector('[data-x="locate"]').addEventListener('click', () => { closeDetails(false); openPlanFromRoom(); });

@@ -36,23 +36,23 @@
   const HOUSE = [
     line('01-1', 3, { house: { near: 1, elev: 23, seconds: 2 }, rest: 1 }),
     line('01-2', 9.4, { house: { near: 1.12, elev: 26, seconds: 8 }, rest: 1, cues: [
-      { t: 0.1, fact: { en: '300 m²|Plot', ar: '٣٠٠ م²|مساحة الأرض' } },
-      { t: 4, fact: { en: '~364 m²|Built area', ar: 'نحو ٣٦٤ م²|مساحة البناء' } },
+      { t: 0.1, fact: 'plot' },
+      { t: 4, fact: 'built' },
     ] }),
     line('01-3', 4.8, { rest: 1, cues: [
-      { t: 0.3, fact: { en: '4|Bedrooms', ar: '٤|غرف نوم' } },
-      { t: 2.6, fact: { en: '8|Bathrooms', ar: '٨|دورات مياه' } },
+      { t: 0.3, fact: 'beds' },
+      { t: 2.6, fact: 'baths' },
     ] }),
     line('01-4', 4.8, { rest: 1.5, house: { near: 1.12, elev: 56, seconds: 5, at: 2.2 }, cues: [
       { t: 0, clearFacts: true, floors: [0] },
       { t: 0.6, floors: [1] },
       { t: 1.2, floors: [2] },
-      { t: 2.8, fact: { en: '|Inner courtyard', ar: '|الفناء الداخلي' }, floors: [] },
+      { t: 2.8, fact: 'courtyard', floors: [] },
     ] }),
   ];
   const ALL_PARTS = [
     { id: 'plan', plan: 0, steps: [
-      line('02-1', 4.1, { lead: 0.3, rest: 1, facts: [[0.1, { en: '~150 m²|Ground floor', ar: 'نحو ١٥٠ م²|الدور الأرضي' }]] }),
+      line('02-1', 4.1, { lead: 0.3, rest: 1, facts: [[0.1, 'ground']] }),
       line('02-2', 4.2, { rest: 1, lights: [[0.6, ['Majlis']], [1.5, ['Majlis', 'Dining']]] }),
       line('02-3', 7.9, { rest: 1, lights: [[0.3, ['Courtyard']], [2.4, ['Family Living']], [4.2, ['Family Living', 'Kitchen']], [5.4, ['Family Living', 'Kitchen', 'Rear Garden']]] }),
       line('02-4', 3.9, { lights: [[0, ['Service Room']], [2, ['Service Room', 'Guard Room']], [99, []]], facts: [[99, null]] }),
@@ -97,7 +97,7 @@
        15_ ... 26_ (12-11 evening); a missing file runs silent on ESTIMATED timing (FakeVoice). ---- */
     /* walkLine: "now we go up to the first floor", said as the view leaves the garden */
     { id: 'plan1', file: '15_first_floor_plan.mp3', plan: 1, from: 'garden', walkLine: 'alpha-10-1.mp3', steps: [
-      { from: 0, to: 2.78, facts: [[0.2, { en: '~155 m²|First floor', ar: 'حوالي ١٥٥ م²|الدور الأول' }]] },
+      { from: 0, to: 2.78, facts: [[0.2, 'first']] },
       { from: 3.13, to: 4.14, lights: [[0, ['Primary Suite', 'Bedroom 02', 'Bedroom 03', 'Bedroom 04']]] },
       { from: 4.43, to: 6.27, lights: [[0, ['Primary Suite']]] },
       { from: 6.68, to: 8.12, lights: [[0, ['Family Lounge']]] },
@@ -124,7 +124,7 @@
       { from: 4.56, to: 7.32 },
     ] },
     { id: 'plan2', file: '22_roof_plan.mp3', plan: 2, steps: [
-      { from: 0, to: 2.75, facts: [[0.4, { en: '~59 m²|Roof', ar: 'حوالي ٥٩ م²|السطح' }]] },
+      { from: 0, to: 2.75, facts: [[0.4, 'roof']] },
       { from: 3.18, to: 4.06, lights: [[0, ['Roof Majlis']]] },
       { from: 4.29, to: 5.7, lights: [[0, ['Roof Majlis', 'Front Terrace', 'Side Terrace', 'Service Terrace']]] },
       { from: 6.04, to: 6.9, lights: [[0, ['Laundry']]] },
@@ -655,9 +655,12 @@
   const sync = () => emit('state', { index: current, paused, running: current >= 0 });
 
   /* ---------- Figures he names: handed to the interface's caption ---------- */
-  const showFact = (fact) => {
-    const [value, label] = (ar() ? fact.ar : fact.en).split('|');
-    emit('fact', { value: value || '', label: label || '', text: [label, value].filter(Boolean).join(' ') });
+  /* A fact is the name of a figure in content.js (SiteFigures), so what he names on screen is the same everywhere. */
+  const showFact = (name) => {
+    const figure = window.SiteFigures && SiteFigures[name];
+    if (!figure) return;
+    const [value, label] = [figure.value, figure.label].map((pair) => pair[ar() ? 0 : 1]);
+    emit('fact', { value, label, text: [label, value].filter(Boolean).join(' ') });
   };
   const clearFacts = () => emit('fact', { value: '', label: '', text: '' });
   const lightFloors = (levels) => { const h = H(); if (h && h.lightFloors) h.lightFloors(levels); };
