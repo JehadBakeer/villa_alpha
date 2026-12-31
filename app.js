@@ -379,7 +379,7 @@
     if (drag && event.pointerId === drag.id) {
       if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 6) {
         drag.moved = true;
-        if (house) { app.classList.add('dragging'); setHover(null); window.dispatchEvent(new CustomEvent('site-house-drag')); }
+        if (house) { app.classList.add('dragging'); setHover(null); }
         else window.dispatchEvent(new CustomEvent('site-orbit-wanted'));
       }
       if (drag.moved && house && !busy) {
